@@ -1,13 +1,13 @@
-# GoodMondays · 개인 홈페이지 (v3.1 — 탭형 대시보드 · 밝은 테마 · 비번 비서실 · AI 팀 비서실)
+# GoodMondays · 개인 홈페이지 (v3.6 — 탭형 대시보드 · 밝은 테마 · 비번 비서실 · AI 팀 비서실)
 
-소개 · 인스타 채널 허브 · 포항 단기임대 안내 · 프로젝트/노트 아카이브에 **피클이 LIVE 오피스 대시보드**와
+소개 · 자동화 LIVE 보드 · 포항 단기임대 안내 · 프로젝트/노트 아카이브에 **피클이 LIVE 오피스 대시보드**와
 **비밀번호로 잠긴 비서실(사적 영역)**을 더한 정적 사이트입니다.
 구글 드라이브에 올리는 배포본은 이미지·CSS·JS를 모두 인라인한 단일 `index.html` 한 파일입니다.
 
 ## v3 개편 (2026-11-30)
 
 - 긴 세로 나열(공개 7,415px / 모바일 11,066px)을 **상단 컴팩트 히어로 + 탭형 대시보드**로 바꿨습니다.
-  탭: `한눈에 보기` · `LIVE` · `인스타 채널` · `스테이 · 프로젝트` · `아카이브` · `🔒 비서실`.
+  탭: `한눈에 보기` · `LIVE` · `스테이 · 프로젝트` · `아카이브` · `🔒 비서실` (v3.5에서 `인스타 채널` 탭 제거).
 - 배경을 화이트/슬레이트(`#ffffff`·`#f7fafc`)로 밝히고, 비서실도 민트 틴트의 라이트 카드로 통일했습니다.
 - 탭은 해시(`#live`, `#office` …)와 연결되어 링크로 바로 열립니다. 잠금 해제는 비서실 탭 안에서만 동작합니다.
 
@@ -15,7 +15,7 @@
 
 - 비서실(잠금 해제 후)의 'AI 비서 바로가기'를 **'AI 팀 비서실 (피클이 × 부이 × 키링)'** 보드로 올렸습니다.
   상단에 3D 클레이 일러스트(`assets/ai-team-office.png`), 아래에 세 비서 카드(데스크톱 3열 · 모바일 1열).
-- 피클이(ㅍ)는 가동 중 상태와 담당(인스타 3채널 · 단기임대 · 시트/메일 자동화), 부이(`vooy.com/ko`)·키링(`agentic.shopport.ai/keyring/landing`)은 새 탭으로 열립니다.
+- 피클이(ㅍ)는 가동 중 상태와 담당(경매 대항력 분석 · 단기임대 · 시트/메일 자동화), 부이(`vooy.com/ko`)·키링(`agentic.shopport.ai/keyring/landing`)은 새 탭으로 열립니다.
 - 비밀번호 잠금(AES-256-GCM · PBKDF2-SHA256)과 오늘 챙길 일 · 단기임대 · 일정 데이터 구조는 그대로입니다.
 
 ## v3.2 — 업무 분장 · 원클릭 요청문 (2026-12-01)
@@ -32,14 +32,39 @@
 - LIVE 왼쪽에 **주간 루틴**(월·목 강좌 / 월·금 현금 파이프라인 / 일 노션 아카이브) 카드를 더하고, `한눈에 보기`의 오늘 발행·자동화 카드도 같은 기준으로 맞췄습니다.
 - 공개 영역에는 여전히 게스트 실명·연락처, 호실·도어락 PIN, 계정 비밀번호를 넣지 않았습니다.
 
+## v3.4 — 판별기 · 데일리 리포트 연결 (2026-12-05)
+
+- 비서실(잠금 해제 후) 맨 위에 **「⚖️ 판별기 · 데일리 리포트」 카드**를 넣었습니다. 두 버튼이 암호화된 판별기 페이지 `./daehang.html`(추천 물건 탭은 `./daehang.html#daily`)로 바로 열립니다.
+- 그 페이지는 `programs/daehang_extinction/index.html` 전체를 **비서실과 같은 PBKDF2-SHA256(310,000회) + AES-256-GCM**으로 잠근 별도 파일입니다. 비밀번호는 비서실과 같은 것을 쓰고, 잠금 화면에서는 비밀번호 입력만 보이다가 맞으면 판별기·추천 물건·사례 135건이 그려집니다. `🏠 홈으로`(`./`) 링크 포함.
+- 비서실 현황을 **2026-12-05 00:10 KST**로 갱신했습니다 — 자리톡 **103·202호 모두 운영중**(202호는 12-01 15:34 재검수 통과) · 오늘 할 일 4건.
+- 재빌드: `python3 personal-homepage/build_single.py --password '…' --forbid '1730'` → `tmp/drive_homepage/index.html`. 판별기 페이지는 `python3 programs/daehang_extinction/build_encrypted_page.py`(비밀번호는 `secrets/homepage_vault_password.txt` 또는 `PICKLE_VAULT_PASSWORD`), 매일 리포트 반영 때는 `apply_daily_report.py --publish`가 둘 다 처리합니다.
+
+## v3.5 — 인스타 채널 정리 · 현재 루틴 반영 (2026-12-05)
+
+- 2026-12-04 08:07 정호 님이 인스타 콘텐츠 생성을 중단하면서 **「인스타 채널」 템플릿·탭을 통째로 제거**했습니다. 탭은 `한눈에 보기 / LIVE / 스테이 · 프로젝트 / 아카이브 / 🔒 비서실` 5개이고, 해시 라우팅(`#live`·`#stay`·`#notes`·`#office`)도 5탭 기준으로 정리했습니다.
+- `한눈에 보기`·`LIVE`·비서실 문구를 **실제 돌아가는 루틴**으로 바꿨습니다: 07:29 아침 브리핑 / 08:00 텔레그램 AI 뉴스 / 평일 09:00 전국 경매 대항력 분석(요일별 권역, 주거 7·상가 3) / 20:00 단기임대 3사 웹 대조 / 5분 시트 작업함·예약 메일 동기화. 주간 고정 루틴(월·목 AI 강좌, 월·금 현금 파이프라인, 일 노션 아카이브)은 그대로입니다.
+- 인스타 3계정 링크·배지·카드·LIVE 링크를 모두 걷어내고, 문의 카드의 링크 칩은 GitHub · PLAY11 · 경매·스테이로 교체했습니다. `아카이브`의 '콘텐츠·수익화' 필터는 '자동화·수익화'로, 대표 글도 자동화 루틴 설계기로 바꿨습니다.
+- 비서실 데이터(`data/pickle-office-private.json`)의 피클이 담당 설명·가동 스케줄 수(10개)·크레딧 표기·오늘 할 일을 12-05 기준으로 갱신했습니다.
+
 ## v3.6 — 비서실 '매도·세금 관리' 암호 페이지 (2026-12-05)
 
-- 단기임대 관리(`JH-web-project`)의 설정 안에 있던 **매도·세금** 탭을 비서실 전용 암호 페이지 `sale-tax.html`로 옮겼습니다.
-  JH-web-project 쪽은 메뉴를 **`설정`** 하나로 정리하고 매도·세금·엑셀 업로드 탭을 제거했습니다(Firestore `appData`/`saleTaxData` 동기화는 그대로 유지).
-- `sale-tax.html`은 `daehang.html`과 같은 방식(**PBKDF2-SHA256 310,000회 + AES-256-GCM**, AAD `sale-tax-v1`)으로 페이지 전체를 암호화했고,
-  비서실에서 잠금을 풀고 이어서 열면 `sessionStorage(gm_office_session_pw)`로 **비밀번호 재입력 없이** 바로 열립니다. 직접 주소로 들어오면 잠금 화면이 나옵니다.
-- 담긴 내용: ① 양도세 3시나리오(2026.11 이전 60% / 이후 기본세율 / 1세대 1주택) ② 경매취득 원가 계산기(취득 6항목 + 자본적지출 9항목 + 도배·장판 합산 옵션) ③ 7세대 임대차 현황표·수익률 ④ 매도 서류·절차 체크리스트(18항목).
-- 입력값은 브라우저 `localStorage`(`POHANG_DAEDO_SALE_TAX_V1`)에 자동 저장되며, JH-web-project와 같은 오리진이라 기존 입력값이 그대로 이어집니다.
+- 단기임대 관리(JH-web-project)의 '설정' 안에 있던 **매도·세금** 탭을 비서실 전용 암호 페이지로 옮겼습니다. JH-web-project는 메뉴를 `설정`으로 정리하고 매도·세금·엑셀 업로드 탭을 제거했지만, Firestore `appData`/`saleTaxData` 동기화와 `POHANG_DAEDO_SALE_TAX_V1` 키는 그대로 둬서 저장 데이터는 유실되지 않습니다.
+- 새 파일: `sale-tax-src.html`(평문 원본) → `build_sale_tax_page.py` → `sale-tax.html`(암호화 배포본, `daehang.html`과 같은 PBKDF2-SHA256 310,000회 + AES-256-GCM, AAD `sale-tax-v1`). 비밀번호는 `secrets/homepage_vault_password.txt` 하나로 비서실·판별기·매도·세금이 같습니다.
+- 비서실 `#office`의 바로가기 목록에 **🧾 매도·세금 관리(`./sale-tax.html`)** 카드를 넣었습니다. 비서실에서 잠금을 풀고 넘어오면 `sessionStorage(gm_office_session_pw)`로 비밀번호 재입력 없이 열리고, 직접 주소로 들어오면 잠금 화면이 나옵니다.
+- 내용: 양도세 3시나리오 · 경매취득 원가 계산기(취득 6 + 자본적지출 9 + 도배·장판 옵션) · 7세대 임대차표·수익률 · 매도 체크리스트 18항목. 입력값은 `localStorage(POHANG_DAEDO_SALE_TAX_V1)`에 자동 저장되고, JH-web-project와 같은 오리진이라 기존 값이 그대로 이어집니다.
+- 재빌드·검사:
+  ```bash
+  python3 personal-homepage/build_sale_tax_page.py
+  python3 personal-homepage/build_single.py --password "$(cat secrets/homepage_vault_password.txt)"
+  python3 personal-homepage/verify_no_plaintext.py tmp/drive_homepage/index.html personal-homepage/sale-tax.html
+  ```
+
+## v3.7 — 내 로고 · 미니게임 미리보기 · 아카이브 대표 그림 (2026-12-06)
+
+- 상단 배지·히어로의 피클이 로고를 **정호 님 개인 로고**(드라이브 `J_HO LOGO.png` — 초록 잎 리본)로 바꿨습니다. 서명(`J_HO`)을 잘라낸 잎 마크를 `assets/brand-mark.jpg`로 만들고 헤더 배지·히어로 브랜드 카드에 쓰며, 파비콘(ㅍ)도 `assets/brand-favicon.png`(잎 마크)로 교체했습니다. 피클이 아바타·팀 오피스 일러스트는 비서실(`#office`) 안에만 남겼습니다.
+- `PLAY11` 표기를 **`미니게임`**으로 바꿨습니다. 링크 URL은 `play11-site` 그대로이고, 사이트가 16개 게임으로 늘어난 만큼 `11가지`·`11 games`·아트 숫자도 16으로 맞췄습니다.
+- `만들어서 쓰는 것들`의 **미니게임** 항목을 누르면 메인화면 **미리보기 모달**이 뜹니다(`assets/preview-minigame.jpg`, 390px 모바일 캡처 560×1212). 모달에서 `새 탭으로 열기 ↗`로 이동하고, ESC·배경 클릭·✕로 닫힙니다. 페이지가 아니라 아직 글인 나머지 두 항목(AppSheet 파이프라인·경매 노트)은 지금처럼 `프로젝트` 섹션으로 이동합니다.
+- `아카이브`(`#panel-notes`) 상단에 대표 일러스트 `assets/archive-notes.jpg`(1536×659, `images`로 생성)와 캡션을 넣었습니다.
 
 ## 파일
 | 파일 | 역할 |
@@ -48,9 +73,9 @@
 | `styles.css` | 디자인 토큰·레이아웃·반응형·다크모드·LIVE 보드·비서실 |
 | `app.js` | 테마, 모바일 메뉴, 스크롤 리빌, 글 목록, 이메일 복사, **비서실 복호화(AES-GCM)** |
 | `data/pickle-office-private.json` | 비서실에 넣을 사적 데이터(평문 원본, 빌드 때만 사용) |
-| `sale-tax.html` | 비서실 전용 암호 페이지 — 매도·세금 관리(양도세·경매취득 원가·임대차표·체크리스트) |
+| `sale-tax-src.html` · `build_sale_tax_page.py` · `sale-tax.html` | 매도·세금 관리 원본 / 암호화 빌드 스크립트 / 암호화 배포본 |
 | `build_single.py` | 단일 파일 빌드 + 비밀번호 암호화 스크립트 |
-| `assets/` | `pickle-office-logo.(png|jpg)` 히어로 일러스트, `pickle-office-icon`, `pickle-office-badge`(원형 로고/파비콘), `ai-team-office.png`(AI 팀 비서실 일러스트) |
+| `assets/` | `brand-mark.jpg` · `brand-favicon.png`(내 로고·파비콘), `archive-notes.jpg`(아카이브 대표 그림), `preview-minigame.jpg`(미니게임 메인화면 미리보기), `pickle-office-badge`(비서실 피클이 아바타), `ai-team-office.png`(AI 팀 비서실 일러스트) |
 
 ## 단일 파일 빌드 (구글 드라이브 배포본)
 
