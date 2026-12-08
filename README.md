@@ -4,6 +4,14 @@
 **비밀번호로 잠긴 비서실(사적 영역)**을 더한 정적 사이트입니다.
 구글 드라이브에 올리는 배포본은 이미지·CSS·JS를 모두 인라인한 단일 `index.html` 한 파일입니다.
 
+## v3.8 — 아카이브 웹앱 리스트 · 강의 녹음기 (2026-12-08)
+
+- **아카이브 탭을 웹앱 리스트로 바꿨습니다.** 기존 글 카드 6편·카테고리 필터·대표 일러스트(`archive-notes.jpg`)를 모두 지우고, `03 — Web Apps · 직접 만들어 쓰는 웹앱` 아래에 직접 만든 웹앱 7개를 카드로 늘어놓았습니다 (단기임대 `JH-web-project` · Secure Vault `vault-jh` · 미니게임 `play11-site` · 명함 `card-studio` · 강의 녹음기 `lecture-recorder` · 대항력 판별기 `daehang.html` · 매도·세금 `sale-tax.html`).
+- 카드를 누르면 **메인화면 캡처 + 장점 4가지 + 앱 열기** 모달(`#app-modal`)이 열립니다. 캡처는 실제 사이트를 브라우저로 열어 찍어 `assets/app-*.jpg`(총 240KB)로 넣었고, 목록의 썸네일을 그대로 모달에 옮겨 쓰기 때문에 단일 파일 빌드에서도 data URI로 그대로 보입니다.
+- 판별기·매도·세금은 **잠금 화면만** 캡처했습니다(개인정보 0). `verify_no_plaintext.py` 통과.
+- **강의 녹음기 추가**: 드라이브 `강의 녹음기/index.html`(170,959 bytes, React+Babel 단일 파일)을 `lecture-recorder/index.html`로 배포하고, 비서실 바로가기(`vault-tools-list`)에 `🎙️ 강의 녹음기` 카드를 넣었습니다. 주소: `/homepage/lecture-recorder/`.
+- 다시 빌드: `python3 personal-homepage/build_single.py --password "$(cat secrets/homepage_vault_password.txt)"` → `python3 personal-homepage/verify_no_plaintext.py` → `tmp/drive_homepage/index.html`(1,360KB)을 `tmp/homepage-repo/index.html`과 드라이브 `index.html`(`14KY-y0hh_TtPDxN5CXBwx81ih-1VeUaP`)에 덮어씁니다.
+
 ## v3 개편 (2026-11-30)
 
 - 긴 세로 나열(공개 7,415px / 모바일 11,066px)을 **상단 컴팩트 히어로 + 탭형 대시보드**로 바꿨습니다.
