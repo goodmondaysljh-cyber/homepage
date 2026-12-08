@@ -51,7 +51,8 @@
 - 단기임대 관리(JH-web-project)의 '설정' 안에 있던 **매도·세금** 탭을 비서실 전용 암호 페이지로 옮겼습니다. JH-web-project는 메뉴를 `설정`으로 정리하고 매도·세금·엑셀 업로드 탭을 제거했지만, Firestore `appData`/`saleTaxData` 동기화와 `POHANG_DAEDO_SALE_TAX_V1` 키는 그대로 둬서 저장 데이터는 유실되지 않습니다.
 - 새 파일: `sale-tax-src.html`(평문 원본) → `build_sale_tax_page.py` → `sale-tax.html`(암호화 배포본, `daehang.html`과 같은 PBKDF2-SHA256 310,000회 + AES-256-GCM, AAD `sale-tax-v1`). 비밀번호는 `secrets/homepage_vault_password.txt` 하나로 비서실·판별기·매도·세금이 같습니다.
 - 비서실 `#office`의 바로가기 목록에 **🧾 매도·세금 관리(`./sale-tax.html`)** 카드를 넣었습니다. 비서실에서 잠금을 풀고 넘어오면 `sessionStorage(gm_office_session_pw)`로 비밀번호 재입력 없이 열리고, 직접 주소로 들어오면 잠금 화면이 나옵니다.
-- 내용: 양도세 3시나리오 · 경매취득 원가 계산기(취득 6 + 자본적지출 9 + 도배·장판 옵션) · 7세대 임대차표·수익률 · 매도 체크리스트 18항목. 입력값은 `localStorage(POHANG_DAEDO_SALE_TAX_V1)`에 자동 저장되고, JH-web-project와 같은 오리진이라 기존 값이 그대로 이어집니다.
+- 내용: 양도세 3시나리오 · 경매취득 원가 계산기(취득 6 + 자본적지출 9 + 도배·장판 옵션) · 임대차표·수익률 · 매도 체크리스트 18항목.
+- **2026-12-08 개편**: 특정 물건(포항 대도동) 표기·기본값을 모두 지우고, 상단 **물건 1~5 선택 바 + 물건 제목 입력칸**으로 5건을 따로 저장·수정합니다. 저장 키는 `localStorage(GM_SALE_TAX_MULTI_V2)`(물건별 `title`·`expectedSalePrice`·`brokerageFee`·`auctionCosts`·`auctionDocsChecked`·`tenancyUnits`·`checkedItems`). 임대차표는 `+ 세대 추가`/행 `삭제`로 세대 수를 자유롭게 맞춥니다. 예전 `POHANG_DAEDO_SALE_TAX_V1` 값은 읽지 않되 지우지도 않습니다.
 - 재빌드·검사:
   ```bash
   python3 personal-homepage/build_sale_tax_page.py
