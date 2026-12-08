@@ -1,0 +1,632 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#4f46e5" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <title>CardCraft Studio — PC·모바일 명함 &amp; 로고 제작 스튜디오</title>
+  <link rel="manifest" href="./manifest.json" />
+
+  <!-- Web Fonts (Online enhancement; graceful offline fallback to system Korean fonts) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Gowun+Batang:wght@400;700&family=Gowun+Dodum&family=Montserrat:wght@500;600;700&family=Noto+Sans+KR:wght@400;500;600;700&family=Noto+Serif+KR:wght@400;600;700&family=Playfair+Display:wght@600;700&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet" />
+
+  <link rel="stylesheet" href="./css/styles.css" />
+</head>
+<body>
+  <!-- ====================================================================
+       TOP HEADER
+       ==================================================================== -->
+  <header class="app-header">
+    <div class="brand">
+      <div class="brand-mark">C</div>
+      <div>
+        <div class="brand-title">CardCraft Studio</div>
+        <div class="brand-sub">PC·모바일 명함 &amp; 개인 로고 제작</div>
+      </div>
+    </div>
+
+    <nav class="mode-tabs" aria-label="작업 모드 전환">
+      <button class="mode-tab active" data-view="card">
+        <span>🪪</span> 명함 스튜디오
+      </button>
+      <button class="mode-tab" data-view="logo">
+        <span>✨</span> 개인 로고 제작
+      </button>
+      <button class="mode-tab" data-view="export">
+        <span>📤</span> 크기·용량 조정 &amp; 전송
+      </button>
+    </nav>
+
+    <div class="header-actions">
+      <button id="btn-undo" class="icon-btn" title="실행 취소 (Ctrl+Z)" disabled>↩</button>
+      <button id="btn-redo" class="icon-btn" title="다시 실행 (Ctrl+Y)" disabled>↪</button>
+      <button id="btn-projects" class="btn btn-secondary btn-sm" title="저장 및 불러오기">
+        💾 <span class="header-desktop-label">내 프로젝트</span>
+      </button>
+      <button id="btn-goto-export" class="btn btn-primary btn-sm">
+        📤 <span class="header-desktop-label">저장·전송</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- ====================================================================
+       MAIN WORKSPACE
+       ==================================================================== -->
+  <main class="app-main">
+
+    <!-- ==================================================================
+         VIEW 1: BUSINESS CARD STUDIO
+         ================================================================== -->
+    <section id="view-card" class="view card-studio active">
+
+      <!-- Left Tool Panel -->
+      <aside id="card-left-panel" class="left-panel mobile-open">
+        <div class="panel-tabs">
+          <button class="panel-tab active" data-left-tab="templates">
+            <span>🎨</span><span>템플릿</span>
+          </button>
+          <button class="panel-tab" data-left-tab="info">
+            <span>👤</span><span>내 정보</span>
+          </button>
+          <button class="panel-tab" data-left-tab="photo">
+            <span>🖼️</span><span>사진</span>
+          </button>
+          <button class="panel-tab" data-left-tab="elements">
+            <span>➕</span><span>요소</span>
+          </button>
+          <button class="panel-tab" data-left-tab="layers">
+            <span>📑</span><span>레이어</span>
+          </button>
+        </div>
+
+        <div class="panel-body">
+          <!-- Tab 1: Templates -->
+          <div id="left-pane-templates" class="left-pane active">
+            <div class="section-card">
+              <div class="section-title">명함 방향 (한국 표준 규격)</div>
+              <div class="grid-2">
+                <button id="btn-orient-h" class="btn btn-soft btn-sm">가로형 (90×50mm)</button>
+                <button id="btn-orient-v" class="btn btn-secondary btn-sm">세로형 (50×90mm)</button>
+              </div>
+            </div>
+
+            <div class="section-title" style="margin-top:4px;">기본 디자인 템플릿</div>
+            <div id="template-grid" class="template-grid"></div>
+          </div>
+
+          <!-- Tab 2: Quick Profile Info -->
+          <div id="left-pane-info" class="left-pane">
+            <div class="info-banner" style="margin-bottom:12px;">
+              아래 정보를 입력하면 명함 <strong>앞면·뒷면 텍스트</strong>와 <strong>QR코드(연락처 자동 저장)</strong>에 실시간 반영됩니다.
+            </div>
+            <div class="section-card">
+              <div class="field-group">
+                <label class="field-label">이름</label>
+                <input class="input" data-profile="name" placeholder="예: 김서연" />
+              </div>
+              <div class="field-group">
+                <label class="field-label">영문명</label>
+                <input class="input" data-profile="engName" placeholder="예: SEOYEON KIM" />
+              </div>
+              <div class="field-group">
+                <label class="field-label">직함 / 직책</label>
+                <input class="input" data-profile="title" placeholder="예: 크리에이티브 디렉터" />
+              </div>
+              <div class="field-group">
+                <label class="field-label">회사 / 브랜드명</label>
+                <input class="input" data-profile="company" placeholder="예: 스튜디오 온" />
+              </div>
+              <div class="field-group">
+                <label class="field-label">전화번호</label>
+                <input class="input" data-profile="phone" placeholder="예: 010-2345-6789" />
+              </div>
+              <div class="field-group">
+                <label class="field-label">이메일</label>
+                <input class="input" data-profile="email" placeholder="예: hello@studio-on.kr" />
+              </div>
+              <div class="field-group">
+                <label class="field-label">웹사이트 / SNS</label>
+                <input class="input" data-profile="website" placeholder="예: www.studio-on.kr" />
+              </div>
+              <div class="field-group">
+                <label class="field-label">주소</label>
+                <input class="input" data-profile="address" placeholder="예: 서울시 강남구 테헤란로 123" />
+              </div>
+              <div class="field-group">
+                <label class="field-label">슬로건 / 한 줄 소개</label>
+                <input class="input" data-profile="tagline" placeholder="예: 브랜드의 가치를 디자인합니다" />
+              </div>
+            </div>
+          </div>
+
+          <!-- Tab 3: Photo Upload & Copyright-Safe Restyling -->
+          <div id="left-pane-photo" class="left-pane">
+            <div class="section-card">
+              <div class="section-title">사진 첨부 &amp; 자동 저작권 보호 변환</div>
+              <label id="photo-dropzone" class="upload-zone" for="photo-file-input">
+                <div style="font-size:26px;">📷</div>
+                <div class="upload-zone-title">사진 선택 또는 끌어다 놓기</div>
+                <div class="upload-zone-sub">JPG · PNG · WebP 지원 (PC·모바일 갤러리)</div>
+              </label>
+              <input id="photo-file-input" type="file" accept="image/*" hidden />
+
+              <label style="display:flex; align-items:center; gap:8px; margin-top:10px; font-size:12px; font-weight:600; cursor:pointer;">
+                <input id="chk-auto-restyle" type="checkbox" checked />
+                첨부 시 자동으로 저작권 보호 아트워크 스타일 적용
+              </label>
+            </div>
+
+            <div class="section-card">
+              <div class="section-title">빠른 사진 배치 (상·하·좌·우)</div>
+              <div class="grid-2">
+                <button class="btn btn-secondary btn-sm" data-quick-layout="photo-left">◀ 좌측 사진형</button>
+                <button class="btn btn-secondary btn-sm" data-quick-layout="photo-right">▶ 우측 사진형</button>
+                <button class="btn btn-secondary btn-sm" data-quick-layout="photo-top">▲ 상단 배너형</button>
+                <button class="btn btn-secondary btn-sm" data-quick-layout="photo-bottom">▼ 하단 배너형</button>
+                <button class="btn btn-secondary btn-sm" data-quick-layout="center-profile">● 중앙 프로필형</button>
+                <button class="btn btn-secondary btn-sm" data-quick-layout="full-bg">▣ 배경 오버레이</button>
+              </div>
+            </div>
+
+            <div class="warn-banner">
+              <strong>저작권 보호 리스타일링 안내</strong><br />
+              사진을 첨부하면 일러스트·수채화·듀오톤·하프톤·색조/구도 변환으로 시각적 재구성이 자동 적용됩니다. 상업적 대량 인쇄 시에는 직접 촬영한 사진이나 라이선스 프리 이미지 사용을 권장합니다.
+            </div>
+          </div>
+
+          <!-- Tab 4: Elements & Logo -->
+          <div id="left-pane-elements" class="left-pane">
+            <div class="section-card">
+              <div class="section-title">개인 로고</div>
+              <button id="btn-open-logo-from-card" class="btn btn-accent btn-full" style="margin-bottom:8px;">
+                ✨ 개인 로고 만들기 / 수정하기
+              </button>
+              <button id="btn-insert-current-logo" class="btn btn-soft btn-full btn-sm">
+                ＋ 현재 로고 명함에 바로 넣기
+              </button>
+            </div>
+
+            <div class="section-card">
+              <div class="section-title">디자인 요소 추가</div>
+              <div class="grid-2">
+                <button id="btn-add-text" class="btn btn-secondary btn-sm">T 텍스트 추가</button>
+                <button id="btn-add-qr" class="btn btn-secondary btn-sm">⊞ QR코드 추가</button>
+                <button id="btn-add-rect" class="btn btn-secondary btn-sm">▢ 사각 도형</button>
+                <button id="btn-add-circle" class="btn btn-secondary btn-sm">◯ 원형 도형</button>
+                <button id="btn-add-line" class="btn btn-secondary btn-sm" style="grid-column: span 2;">━ 구분선 추가</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Tab 5: Layers -->
+          <div id="left-pane-layers" class="left-pane">
+            <div class="section-title">현재 면 레이어 (위쪽이 맨 앞)</div>
+            <div id="layer-list" class="layer-list"></div>
+          </div>
+        </div>
+      </aside>
+
+      <!-- Center Interactive Canvas Stage -->
+      <div class="stage-area">
+        <div class="stage-toolbar">
+          <div class="toolbar-group">
+            <div class="seg-control">
+              <button id="btn-side-front" class="seg-btn active">앞면 (Front)</button>
+              <button id="btn-side-back" class="seg-btn">뒷면 (Back)</button>
+            </div>
+          </div>
+
+          <div class="toolbar-group">
+            <button id="btn-toggle-grid" class="toggle-chip" title="그리드 및 인쇄 안전선">⊞ 그리드</button>
+            <button id="btn-toggle-snap" class="toggle-chip active" title="자동 정렬 스냅 가이드">🧲 스냅</button>
+            <button id="btn-mobile-inspector" class="toggle-chip" style="display:none;">⚙️ 선택 속성</button>
+          </div>
+        </div>
+
+        <div class="canvas-viewport">
+          <div id="canvas-frame" class="canvas-frame horizontal">
+            <canvas id="card-canvas"></canvas>
+          </div>
+
+          <!-- Floating Quick Alignment Bar when an element is selected -->
+          <div id="quick-float-bar" class="quick-float-bar hidden">
+            <button class="btn btn-secondary btn-sm" data-align="left" title="왼쪽 정렬">◧ 좌</button>
+            <button class="btn btn-secondary btn-sm" data-align="center-x" title="가로 중앙">◫ 가로중앙</button>
+            <button class="btn btn-secondary btn-sm" data-align="right" title="오른쪽 정렬">◨ 우</button>
+            <button class="btn btn-secondary btn-sm" data-align="top" title="위쪽 정렬">⬆ 상</button>
+            <button class="btn btn-secondary btn-sm" data-align="center-y" title="세로 중앙">⬌ 세로중앙</button>
+            <button class="btn btn-secondary btn-sm" data-align="bottom" title="아래쪽 정렬">⬇ 하</button>
+            <button id="btn-float-dup" class="btn btn-soft btn-sm">복제</button>
+            <button id="btn-float-del" class="btn btn-danger-soft btn-sm">삭제</button>
+          </div>
+
+          <div class="stage-hint">
+            요소를 드래그해 자유롭게 이동하고, 모서리 핸들로 크기·회전을 조절하세요 · 방향키 미세 이동 지원
+          </div>
+        </div>
+      </div>
+
+      <!-- Right Inspector Panel -->
+      <aside id="card-right-panel" class="right-panel">
+        <div class="inspector-header">
+          <span id="inspector-title" class="inspector-title">명함 배경 및 배치</span>
+          <span id="inspector-badge" class="inspector-badge">배경</span>
+        </div>
+        <div id="inspector-body" class="inspector-body">
+          <!-- Dynamically populated by app.js based on selected element -->
+        </div>
+      </aside>
+    </section>
+
+    <!-- ==================================================================
+         VIEW 2: PERSONAL LOGO STUDIO
+         ================================================================== -->
+    <section id="view-logo" class="view logo-studio-view">
+      <div class="logo-stage">
+        <div class="toolbar-group">
+          <div class="seg-control">
+            <button class="seg-btn active" data-logo-stage-bg="checker">투명 격자</button>
+            <button class="seg-btn" data-logo-stage-bg="light">밝은 배경</button>
+            <button class="seg-btn" data-logo-stage-bg="dark">어두운 배경</button>
+          </div>
+          <span id="logo-editing-badge" class="inspector-badge" style="display:none;">명함 로고 수정 중</span>
+        </div>
+
+        <div id="logo-preview-box" class="logo-preview-box checker">
+          <!-- Live SVG injected here -->
+        </div>
+
+        <div class="toolbar-group" style="justify-content:center;">
+          <button id="btn-logo-apply-card" class="btn btn-primary">
+            🪪 명함에 바로 적용
+          </button>
+          <button id="btn-logo-save-lib" class="btn btn-secondary">
+            💾 로고 보관함에 저장
+          </button>
+          <button id="btn-logo-download-opt" class="btn btn-accent">
+            ⬇️ 로고 다운로드 (크기·용량 조정)
+          </button>
+        </div>
+      </div>
+
+      <aside class="logo-controls">
+        <!-- Presets -->
+        <div class="section-card">
+          <div class="section-title">빠른 로고 스타일 프리셋</div>
+          <div id="logo-preset-list" class="chip-grid"></div>
+        </div>
+
+        <!-- Mode & Layout -->
+        <div class="section-card">
+          <div class="section-title">로고 유형 &amp; 배치</div>
+          <div class="field-group">
+            <label class="field-label">구성 방식</label>
+            <div class="grid-2">
+              <button class="style-chip" data-logo-mode="symbol-text">심볼 + 텍스트</button>
+              <button class="style-chip" data-logo-mode="monogram">이니셜 모노그램</button>
+              <button class="style-chip" data-logo-mode="symbol-only">심볼 전용</button>
+              <button class="style-chip" data-logo-mode="wordmark">텍스트 워드마크</button>
+            </div>
+          </div>
+          <div class="field-group">
+            <label class="field-label">심볼 위치 (상·하·좌·우)</label>
+            <div class="grid-4">
+              <button class="style-chip" data-logo-layout="top" style="text-align:center;">▲ 위</button>
+              <button class="style-chip" data-logo-layout="bottom" style="text-align:center;">▼ 아래</button>
+              <button class="style-chip" data-logo-layout="left" style="text-align:center;">◀ 왼쪽</button>
+              <button class="style-chip" data-logo-layout="right" style="text-align:center;">▶ 오른쪽</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Text & Monogram -->
+        <div class="section-card">
+          <div class="section-title">텍스트 &amp; 이니셜</div>
+          <div class="grid-2">
+            <div class="field-group">
+              <label class="field-label">브랜드명</label>
+              <input id="logo-brand-text" class="input" placeholder="STUDIO ON" />
+            </div>
+            <div class="field-group">
+              <label class="field-label">이니셜 (모노그램)</label>
+              <input id="logo-initials" class="input" maxlength="3" placeholder="SO" />
+            </div>
+          </div>
+          <div class="field-group">
+            <label class="field-label">서브 타이틀 (선택)</label>
+            <input id="logo-sub-text" class="input" placeholder="CREATIVE LAB" />
+          </div>
+          <div class="field-group">
+            <label class="field-label">글꼴</label>
+            <select id="logo-font-family" class="select"></select>
+          </div>
+          <div class="grid-2">
+            <div class="field-group">
+              <label class="field-label">글자 크기 <span id="val-logo-fontsize" class="field-val">38</span></label>
+              <input id="logo-font-size" class="range" type="range" min="16" max="72" />
+            </div>
+            <div class="field-group">
+              <label class="field-label">자간 <span id="val-logo-spacing" class="field-val">3</span></label>
+              <input id="logo-letter-spacing" class="range" type="range" min="-2" max="16" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Vector Icon Picker -->
+        <div class="section-card">
+          <div class="section-title">심볼 아이콘 선택</div>
+          <div id="logo-icon-grid" class="icon-picker-grid"></div>
+          <div class="grid-2" style="margin-top:10px;">
+            <div class="field-group">
+              <label class="field-label">심볼 크기 <span id="val-logo-iconsize" class="field-val">48</span></label>
+              <input id="logo-icon-size" class="range" type="range" min="24" max="88" />
+            </div>
+            <div class="field-group">
+              <label class="field-label">회전 각도 <span id="val-logo-iconrot" class="field-val">0°</span></label>
+              <input id="logo-icon-rotation" class="range" type="range" min="-180" max="180" />
+            </div>
+          </div>
+          <div class="field-group">
+            <label class="field-label">요소 간격 <span id="val-logo-gap" class="field-val">18</span></label>
+            <input id="logo-gap" class="range" type="range" min="4" max="50" />
+          </div>
+        </div>
+
+        <!-- Frame & Colors -->
+        <div class="section-card">
+          <div class="section-title">프레임 &amp; 컬러 스타일</div>
+          <div class="field-group">
+            <label class="field-label">프레임 모양</label>
+            <select id="logo-frame" class="select"></select>
+          </div>
+          <div class="grid-2">
+            <div class="field-group">
+              <label class="field-label">메인 컬러</label>
+              <div class="color-row">
+                <input id="logo-primary-color" class="color-input" type="color" />
+                <input id="logo-secondary-color" class="color-input" type="color" title="그라데이션 보조색" />
+              </div>
+            </div>
+            <div class="field-group">
+              <label class="field-label">텍스트 / 아이콘 색</label>
+              <div class="color-row">
+                <input id="logo-text-color" class="color-input" type="color" title="텍스트 색" />
+                <input id="logo-icon-color" class="color-input" type="color" title="아이콘 색" />
+              </div>
+            </div>
+          </div>
+          <div class="grid-2">
+            <label style="display:flex; align-items:center; gap:6px; font-size:12px; font-weight:600; cursor:pointer;">
+              <input id="logo-use-gradient" type="checkbox" /> 그라데이션 적용
+            </label>
+            <label style="display:flex; align-items:center; gap:6px; font-size:12px; font-weight:600; cursor:pointer;">
+              <input id="logo-shadow" type="checkbox" /> 입체 그림자
+            </label>
+          </div>
+          <div class="field-group" style="margin-top:10px;">
+            <label class="field-label">로고 배경</label>
+            <div class="grid-3">
+              <button class="style-chip" data-logo-bgmode="transparent" style="text-align:center;">투명</button>
+              <button class="style-chip" data-logo-bgmode="solid" style="text-align:center;">단색</button>
+              <button class="style-chip" data-logo-bgmode="gradient" style="text-align:center;">그라데이션</button>
+            </div>
+          </div>
+          <div class="grid-2" style="margin-top:8px;">
+            <div class="field-group">
+              <label class="field-label">배경색 1</label>
+              <input id="logo-bg-color" class="color-input" type="color" />
+            </div>
+            <div class="field-group">
+              <label class="field-label">배경색 2 / 모서리 둥글기</label>
+              <div class="color-row">
+                <input id="logo-bg-color2" class="color-input" type="color" />
+                <input id="logo-border-radius" class="range" type="range" min="0" max="60" />
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Saved Logos Library -->
+        <div class="section-card">
+          <div class="section-title">내 로고 보관함 (재수정 가능)</div>
+          <div id="saved-logo-grid" class="saved-logo-grid"></div>
+        </div>
+      </aside>
+    </section>
+
+    <!-- ==================================================================
+         VIEW 3: EXPORT OPTIMIZER & EMAIL / SNS SHARE
+         ================================================================== -->
+    <section id="view-export" class="view export-view">
+      <div class="export-preview-col">
+        <div class="export-preview-frame">
+          <img id="export-preview-img" alt="내보내기 미리보기" />
+        </div>
+        <div class="export-stats">
+          <span class="stat-pill">해상도: <strong id="stat-dim">-</strong></span>
+          <span class="stat-pill">예상 용량: <strong id="stat-size">계산 중...</strong></span>
+          <span class="stat-pill">포맷: <strong id="stat-fmt">PNG</strong></span>
+          <span class="stat-pill">적용 품질: <strong id="stat-qual">100%</strong></span>
+        </div>
+        <div class="toolbar-group" style="justify-content:center;">
+          <button id="btn-export-download" class="btn btn-primary">⬇️ 파일 다운로드</button>
+          <button id="btn-export-native-share" class="btn btn-accent">📱 기기 바로 공유 (카톡·SNS·메일)</button>
+          <button id="btn-export-copy-img" class="btn btn-secondary">📋 이미지 복사 (Ctrl+V)</button>
+          <button id="btn-export-vcard" class="btn btn-soft">📇 연락처(.vcf) 저장</button>
+        </div>
+      </div>
+
+      <aside class="export-controls-col">
+        <!-- 1. Target -->
+        <div class="section-card">
+          <div class="section-title">1. 내보낼 항목 선택</div>
+          <div class="grid-2">
+            <button class="style-chip active" data-export-target="card-front">🪪 명함 앞면</button>
+            <button class="style-chip" data-export-target="card-back">🪪 명함 뒷면</button>
+            <button class="style-chip" data-export-target="card-both-v">📑 앞+뒤 합본(세로)</button>
+            <button class="style-chip" data-export-target="card-both-h">📑 앞+뒤 합본(가로)</button>
+            <button class="style-chip" data-export-target="logo" style="grid-column: span 2;">✨ 내가 만든 개인 로고</button>
+          </div>
+        </div>
+
+        <!-- 2. Image Resolution & Dimensions -->
+        <div class="section-card">
+          <div class="section-title">2. 이미지 크기 (해상도 px)</div>
+          <div id="export-size-presets" class="grid-2" style="margin-bottom:10px;">
+            <button class="btn btn-secondary btn-sm" data-size-preset="print">인쇄용 300DPI</button>
+            <button class="btn btn-secondary btn-sm" data-size-preset="hd">고화질 SNS용</button>
+            <button class="btn btn-secondary btn-sm" data-size-preset="mobile">모바일 공유용</button>
+            <button class="btn btn-secondary btn-sm" data-size-preset="compact">초경량 썸네일</button>
+          </div>
+          <div class="grid-2">
+            <div class="field-group">
+              <label class="field-label">가로 너비 (px)</label>
+              <input id="export-width" class="input" type="number" min="64" max="4096" value="1800" />
+            </div>
+            <div class="field-group">
+              <label class="field-label">세로 높이 (px)</label>
+              <input id="export-height" class="input" type="number" min="64" max="4096" value="1000" />
+            </div>
+          </div>
+          <label style="display:flex; align-items:center; gap:6px; font-size:12px; font-weight:600; cursor:pointer; margin-top:6px;">
+            <input id="export-keep-ratio" type="checkbox" checked /> 가로·세로 비율 유지
+          </label>
+        </div>
+
+        <!-- 3. Format, Quality & Target KB Optimizer -->
+        <div class="section-card">
+          <div class="section-title">3. 포맷 · 화질 · 파일 용량 조정</div>
+          <div class="field-group">
+            <label class="field-label">파일 포맷</label>
+            <select id="export-format" class="select">
+              <option value="image/png">PNG (고화질 · 투명 배경 지원)</option>
+              <option value="image/jpeg">JPG (이메일·SNS 최적화 · 작은 용량)</option>
+              <option value="image/webp">WebP (웹·모바일 초고효율 압축)</option>
+              <option value="application/pdf">PDF (인쇄소 제출용 · 재단선 포함 가능)</option>
+              <option value="image/svg+xml">SVG (개인 로고 전용 무손실 벡터)</option>
+            </select>
+          </div>
+
+          <div id="export-pdf-options" class="field-group" style="display:none;">
+            <label style="display:flex; align-items:center; gap:6px; font-size:12px; font-weight:600; cursor:pointer;">
+              <input id="export-crop-marks" type="checkbox" checked /> 인쇄용 재단선(Crop Marks) 포함
+            </label>
+          </div>
+
+          <div id="export-quality-wrap" class="field-group">
+            <label class="field-label">압축 화질 (JPG/WebP) <span id="val-export-quality" class="field-val">92%</span></label>
+            <input id="export-quality" class="range" type="range" min="10" max="100" value="92" />
+          </div>
+
+          <div id="export-targetkb-wrap" class="field-group">
+            <label class="field-label">목표 용량 자동 맞춤 (KB 이하)</label>
+            <div class="grid-3" style="margin-bottom:6px;">
+              <button class="btn btn-soft btn-sm" data-kb="0">제한 없음</button>
+              <button class="btn btn-secondary btn-sm" data-kb="100">100 KB</button>
+              <button class="btn btn-secondary btn-sm" data-kb="300">300 KB</button>
+              <button class="btn btn-secondary btn-sm" data-kb="500">500 KB</button>
+              <button class="btn btn-secondary btn-sm" data-kb="1024">1 MB</button>
+              <input id="export-target-kb" class="input" type="number" min="0" max="10000" value="0" placeholder="직접 KB" style="padding:5px 7px; font-size:12px;" />
+            </div>
+            <div style="font-size:11px; color:var(--text-muted);">
+              목표 용량을 설정하면 화질과 해상도를 자동 계산해 지정한 KB 이하로 압축합니다.
+            </div>
+          </div>
+        </div>
+
+        <!-- 4. Email & SNS Sending -->
+        <div class="section-card">
+          <div class="section-title">4. 이메일로 바로 전송</div>
+          <div class="field-group">
+            <label class="field-label">받는 사람 이메일</label>
+            <input id="email-to" class="input" type="email" placeholder="recipient@example.com" />
+          </div>
+          <div class="field-group">
+            <label class="field-label">메일 제목</label>
+            <input id="email-subject" class="input" placeholder="안녕하세요, 디지털 명함 전달드립니다." />
+          </div>
+          <div class="field-group">
+            <label class="field-label">메일 본문</label>
+            <textarea id="email-body" class="textarea" rows="3"></textarea>
+          </div>
+          <button id="btn-send-email" class="btn btn-primary btn-full">
+            ✉️ 메일 앱 열기 (명함 이미지 자동 저장)
+          </button>
+        </div>
+
+        <div class="section-card">
+          <div class="section-title">5. SNS &amp; 메신저 전송</div>
+          <div class="sns-grid">
+            <button class="sns-btn" data-sns="native">💬 카톡/모바일</button>
+            <button class="sns-btn" data-sns="line">🟢 LINE</button>
+            <button class="sns-btn" data-sns="whatsapp">📞 WhatsApp</button>
+            <button class="sns-btn" data-sns="twitter">𝕏 X(트위터)</button>
+            <button class="sns-btn" data-sns="facebook">📘 Facebook</button>
+            <button class="sns-btn" data-sns="linkedin">💼 LinkedIn</button>
+            <button class="sns-btn" data-sns="naver">📗 네이버</button>
+            <button class="sns-btn" data-sns="copytext" style="grid-column: span 2;">📝 명함 연락처 텍스트 복사</button>
+          </div>
+        </div>
+      </aside>
+    </section>
+  </main>
+
+  <!-- ====================================================================
+       MOBILE BOTTOM NAVIGATION (<= 980px)
+       ==================================================================== -->
+  <nav class="mobile-bottom-nav" aria-label="모바일 하단 메뉴">
+    <button class="mob-nav-btn active" data-mob-nav="tools">
+      <span class="mob-nav-icon">🎨</span>
+      <span>도구·템플릿</span>
+    </button>
+    <button class="mob-nav-btn" data-mob-nav="photo">
+      <span class="mob-nav-icon">🖼️</span>
+      <span>사진·리믹스</span>
+    </button>
+    <button class="mob-nav-btn" data-mob-nav="inspector">
+      <span class="mob-nav-icon">📐</span>
+      <span>배치·속성</span>
+    </button>
+    <button class="mob-nav-btn" data-mob-nav="logo">
+      <span class="mob-nav-icon">✨</span>
+      <span>로고 제작</span>
+    </button>
+    <button class="mob-nav-btn" data-mob-nav="export">
+      <span class="mob-nav-icon">📤</span>
+      <span>저장·전송</span>
+    </button>
+  </nav>
+
+  <!-- ====================================================================
+       PROJECTS SAVE / LOAD MODAL
+       ==================================================================== -->
+  <div id="projects-modal" class="modal-backdrop">
+    <div class="modal">
+      <div class="modal-header">
+        <strong>💾 내 명함 프로젝트 저장 / 불러오기</strong>
+        <button id="btn-close-projects" class="icon-btn">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="color-row">
+          <input id="project-name-input" class="input" placeholder="프로젝트 이름 (예: 대표 명함 최종본)" />
+          <button id="btn-save-project" class="btn btn-primary">저장</button>
+        </div>
+        <div id="project-list" class="project-list"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Scripts (Classic scripts so it works seamlessly via both file:// and http(s)://) -->
+  <script src="./js/utils.js"></script>
+  <script src="./js/photo-processor.js"></script>
+  <script src="./js/logo-studio.js"></script>
+  <script src="./js/templates.js"></script>
+  <script src="./js/card-editor.js"></script>
+  <script src="./js/export-share.js"></script>
+  <script src="./js/app.js"></script>
+</body>
+</html>
