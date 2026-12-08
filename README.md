@@ -4,6 +4,13 @@
 **비밀번호로 잠긴 비서실(사적 영역)**을 더한 정적 사이트입니다.
 구글 드라이브에 올리는 배포본은 이미지·CSS·JS를 모두 인라인한 단일 `index.html` 한 파일입니다.
 
+## v3.9 — 드라이브 웹앱 아카이브 연동 (2026-12-08)
+
+- 구글 드라이브 루트에 **`웹앱 아카이브`** 폴더를 만들고 `01_완료된_웹앱`(7) · `02_진행중인_웹앱`(7)로 나눠 정리했습니다. 파일은 지우지 않고 `gog drive move`로 이동만 했고, `아카이브_현황.md`를 폴더 안에 두었습니다.
+  - 아카이브 <https://drive.google.com/drive/folders/1yOrcOGAhQbayJjpDrmByGhzq9MFhBNWZ> · 완료 <https://drive.google.com/drive/folders/1EgXmjCUnrBTsp1CZ_OgWrve7DP3fp4gG> · 진행 중 <https://drive.google.com/drive/folders/11Xz29nQQ6-oNOqpITDEJoG0XnFw_b8nc>
+- 아카이브 탭에 **상태 필터**(`전체 14` / `완료된 웹앱 7` / `진행 중인 웹앱 7`), 상단 드라이브 바로가기, 앱마다 `드라이브 폴더` 버튼을 넣었습니다. 진행 중 카드는 캡처 대신 아이콘 타일 + `진행 중` 배지이고, 모달에서 “아직 배포 전” 안내와 드라이브 폴더를 보여 줍니다.
+- 앱 데이터는 `personal-homepage/app.js`의 `webApps`(status·drive 폴더 ID·pros)에서 옵니다. 카드를 추가할 때 `data-app-id`만 맞추면 됩니다.
+
 ## v3.8 — 아카이브 웹앱 리스트 · 강의 녹음기 (2026-12-08)
 
 - **아카이브 탭을 웹앱 리스트로 바꿨습니다.** 기존 글 카드 6편·카테고리 필터·대표 일러스트(`archive-notes.jpg`)를 모두 지우고, `03 — Web Apps · 직접 만들어 쓰는 웹앱` 아래에 직접 만든 웹앱 7개를 카드로 늘어놓았습니다 (단기임대 `JH-web-project` · Secure Vault `vault-jh` · 미니게임 `play11-site` · 명함 `card-studio` · 강의 녹음기 `lecture-recorder` · 대항력 판별기 `daehang.html` · 매도·세금 `sale-tax.html`).
