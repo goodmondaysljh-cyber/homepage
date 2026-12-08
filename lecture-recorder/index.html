@@ -1,0 +1,3733 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>노션 스타일 스마트 보이스 노트 — 실시간 요약 · 정리 브리핑</title>
+
+  <!-- Inter & Noto Sans KR Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'Noto Sans KR', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+          },
+          colors: {
+            notion: {
+              bg: '#FFFFFF',
+              sidebar: '#F7F7F5',
+              hover: '#EFEFED',
+              border: '#E9E9E7',
+              text: '#37352F',
+              muted: '#787774',
+              subtle: '#9B9A97',
+              callout: '#F1F1EF',
+              blue: '#2383E2',
+              yellow: '#FBF3DB',
+            },
+          },
+        },
+      },
+    };
+  </script>
+
+  <!-- React 18 & ReactDOM CDN -->
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+
+  <!-- Babel Standalone for JSX -->
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+  <!-- PDF.js CDN (선택적 PDF 슬라이드 연동용) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      background-color: #ffffff;
+      color: #37352f;
+      font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+    }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #d8d8d5; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #b8b8b4; }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: #37352f;
+      cursor: pointer;
+      border: 2px solid #ffffff;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+    }
+    @keyframes eqBar {
+      0%, 100% { transform: scaleY(0.35); }
+      50% { transform: scaleY(1); }
+    }
+    .eq-bar {
+      transform-origin: bottom;
+      animation: eqBar 0.8s ease-in-out infinite;
+    }
+  </style>
+</head>
+<body class="antialiased selection:bg-[#D3E5EF] selection:text-[#37352F]">
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useState, useEffect, useRef, useCallback, useMemo } = React;
+
+    // PDF.js 워커 설정
+    if (window.pdfjsLib) {
+      window.pdfjsLib.GlobalWorkerOptions.workerSrc =
+        'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+    }
+
+    // =========================================================================
+    // 1. 미니멀 인라인 아이콘 세트 (Notion 스타일)
+    // =========================================================================
+    const Icon = {
+      Menu: (props) => (
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" {...props}>
+          <path d="M4 6h16M4 12h16M4 18h16" />
+        </svg>
+      ),
+      Plus: (props) => (
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" {...props}>
+          <path d="M12 5v14M5 12h14" />
+        </svg>
+      ),
+      Mic: (props) => (
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" {...props}>
+          <rect x="9" y="2" width="6" height="12" rx="3" />
+          <path d="M5 10a7 7 0 0 0 14 0M12 17v5M8 22h8" />
+        </svg>
+      ),
+      Stop: (props) => (
+        <svg viewBox="0 0 24 24" fill="currentColor" {...props}>
+          <rect x="6" y="6" width="12" height="12" rx="2" />
+        </svg>
+      ),
+      Pause: (props) => (
+        <svg viewBox="0 0 24 24" fill="currentColor" {...props}>
+          <rect x="6" y="5" width="4" height="14" rx="1" />
+          <rect x="14" y="5" width="4" height="14" rx="1" />
+        </svg>
+      ),
+      Play: (props) => (
+        <svg viewBox="0 0 24 24" fill="currentColor" {...props}>
+          <path d="M7 5.5v13l11-6.5z" />
+        </svg>
+      ),
+      Volume: (props) => (
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" {...props}>
+          <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+          <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+          <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
+        </svg>
+      ),
+      Sparkles: (props) => (
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" {...props}>
+          <path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3z" />
+          <path d="M19 16l.9 2.1L22 19l-2.1.9L19 22l-.9-2.1L16 19l2.1-.9L19 16z" />
+        </svg>
+      ),
+      Copy: (props) => (
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" {...props}>
+          <rect x="9" y="9" width="13" height="13" rx="2" />
+          <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+        </svg>
+      ),
+      Check: (props) => (
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" {...props}>
+          <polyline points="20 6 9 17 4 12" />
+        </svg>
+      ),
+      Trash: (props) => (
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" {...props}>
+          <path d="M3 6h18M8 6V4h8v2M6 6l1 14a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-14" />
+        </svg>
+      ),
+      FileText: (props) => (
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" {...props}>
+          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+          <polyline points="14 2 14 8 20 8" />
+          <line x1="8" y1="13" x2="16" y2="13" />
+          <line x1="8" y1="17" x2="13" y2="17" />
+        </svg>
+      ),
+      ChevronRight: (props) => (
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}>
+          <polyline points="9 18 15 12 9 6" />
+        </svg>
+      ),
+      ChevronDown: (props) => (
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}>
+          <polyline points="6 9 12 15 18 9" />
+        </svg>
+      ),
+      Download: (props) => (
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" {...props}>
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+          <polyline points="7 10 12 15 17 10" />
+          <line x1="12" y1="15" x2="12" y2="3" />
+        </svg>
+      ),
+      Settings: (props) => (
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" {...props}>
+          <circle cx="12" cy="12" r="3" />
+          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+        </svg>
+      ),
+      SkipBack: (props) => (
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" {...props}>
+          <polygon points="19 20 9 12 19 4 19 20" />
+          <line x1="5" y1="19" x2="5" y2="5" />
+        </svg>
+      ),
+      SkipForward: (props) => (
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" {...props}>
+          <polygon points="5 4 15 12 5 20 5 4" />
+          <line x1="19" y1="5" x2="19" y2="19" />
+        </svg>
+      ),
+      Search: (props) => (
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" {...props}>
+          <circle cx="11" cy="11" r="7" />
+          <line x1="21" y1="21" x2="16.65" y2="16.65" />
+        </svg>
+      ),
+      Tag: (props) => (
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" {...props}>
+          <path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z" />
+          <line x1="7" y1="7" x2="7.01" y2="7" />
+        </svg>
+      ),
+      Sidebar: (props) => (
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" {...props}>
+          <rect x="3" y="3" width="18" height="18" rx="2" />
+          <line x1="9" y1="3" x2="9" y2="21" />
+        </svg>
+      ),
+    };
+
+    // =========================================================================
+    // 2. 상수 및 유틸리티
+    // =========================================================================
+    const MAX_RECORD_SEC = 10800; // 최대 3시간
+    const DEFAULT_TITLE = '제목 없는 노트';
+    const RADAR_KEYWORDS = ['시험', '중요', '핵심', '마감', '결정', '필수', '기한', '과제', '출제', '확인', '확정', '일정'];
+
+    const SAMPLE_UTTERANCES = [
+      '오늘 회의의 가장 핵심 목표는 4분기 신규 AI 학습 서비스 런칭 일정을 최종 확정하는 것입니다.',
+      '특히 이번 주 금요일 오후 6시까지 디자인 시안 마감을 반드시 지켜주셔야 합니다.',
+      '다음 주 중간고사 시험에는 수요의 가격탄력성 공식과 그래프 비교 문제가 꼭 출제됩니다.',
+      '결제 모듈 연동 건은 김대리님이 내일까지 API 스펙을 확인하고 팀에 공유하기로 결정했습니다.',
+      '이 개념은 실무와 시험 모두에서 정말 중요하니까 필수 체크리스트로 따로 정리해 두세요.',
+      '최종 프로젝트 보고서 제출 기한은 다음 달 15일이며, 과제 누락 시 감점이 있으니 주의하세요.',
+    ];
+
+    function formatHMS(totalSeconds) {
+      const sec = Math.max(0, Math.floor(totalSeconds || 0));
+      const h = Math.floor(sec / 3600);
+      const m = Math.floor((sec % 3600) / 60);
+      const s = sec % 60;
+      return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+    }
+
+    function formatMS(totalSeconds) {
+      const sec = Math.max(0, Math.floor(totalSeconds || 0));
+      const h = Math.floor(sec / 3600);
+      const m = Math.floor((sec % 3600) / 60);
+      const s = sec % 60;
+      if (h > 0) return `${h}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+      return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+    }
+
+    function formatDateShort(isoStr) {
+      if (!isoStr) return '';
+      const d = new Date(isoStr);
+      return `${d.getMonth() + 1}월 ${d.getDate()}일 ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+    }
+
+    function formatDateFull(isoStr) {
+      const d = isoStr ? new Date(isoStr) : new Date();
+      return `${d.getFullYear()}년 ${d.getMonth() + 1}월 ${d.getDate()}일`;
+    }
+
+    function detectKeywords(text) {
+      if (!text) return [];
+      return RADAR_KEYWORDS.filter((kw) => text.includes(kw));
+    }
+
+    // 발화 텍스트 정제 (구어체 군더더기 정리)
+    function cleanSpokenText(raw) {
+      if (!raw) return '';
+      return raw
+        .replace(/^(음+|어+|그+|저기|그러니까|약간|이제|자,?|네,?)\s+/g, '')
+        .replace(/\s{2,}/g, ' ')
+        .trim();
+    }
+
+    // 텍스트 내 강조 키워드 하이라이트 렌더링
+    function renderHighlightedText(text) {
+      if (!text) return null;
+      const regex = new RegExp(`(${RADAR_KEYWORDS.join('|')})`, 'g');
+      const parts = text.split(regex);
+      return parts.map((part, idx) =>
+        RADAR_KEYWORDS.includes(part) ? (
+          <mark key={idx} className="bg-[#FBF3DB] text-[#37352F] font-medium px-1 rounded-sm">
+            {part}
+          </mark>
+        ) : (
+          <React.Fragment key={idx}>{part}</React.Fragment>
+        )
+      );
+    }
+
+    // =========================================================================
+    // 3. 노션 스타일 실시간 자동 제목 & 서머리 구조화 엔진
+    //    (텍스트가 변환되는 즉시 제목·한줄요약·주제별 섹션·결정사항·할일 정리)
+    // =========================================================================
+    function inferSmartTitle(transcriptList) {
+      if (!transcriptList || transcriptList.length === 0) return DEFAULT_TITLE;
+
+      // 목표/주제/핵심 문장 우선 탐색
+      const prioritized =
+        transcriptList.find((t) => /(목표|주제|핵심|강의|회의|런칭|시험|프로젝트|일정)/.test(t.text)) ||
+        transcriptList[0];
+
+      let base = cleanSpokenText(prioritized.text);
+
+      // "오늘 회의의 가장 핵심 목표는 ~ 확정하는 것입니다" -> 핵심 구 추출
+      const targetMatch = base.match(/(?:목표는|주제는|핵심은|오늘은|내용은)\s*(.+?)(?:입니다|합니다|하는 것입니다|것입니다|이에요|예요|\.)?$/);
+      if (targetMatch && targetMatch[1] && targetMatch[1].trim().length >= 5) {
+        base = targetMatch[1].trim();
+      }
+
+      base = base
+        .replace(/(하는 것입니다|것입니다|입니다|합니다|됩니다|하세요|바랍니다|해주세요|있습니다|있어요)\.?$/g, '')
+        .replace(/(최종|반드시|정말|매우|가장|특히)\s+/g, '')
+        .replace(/[.,!?]+$/g, '')
+        .trim();
+
+      if (base.length > 26) {
+        base = base.slice(0, 26).trim() + '…';
+      }
+
+      return base.length >= 3 ? base : '실시간 음성 노트';
+    }
+
+    function extractOwnerAndDue(text) {
+      const ownerMatch = text.match(/([가-힣]{1,4}(?:님|대리님|과장님|팀장님|교수님|매니저님|담당자))/);
+      const dueMatch = text.match(
+        /(오늘|내일|모레|이번\s*주\s*[월화수목금토일]요일(?:\s*(?:오전|오후)?\s*\d+시)?|다음\s*주(?:\s*[월화수목금토일]요일)?|다음\s*달\s*\d+일|\d+월\s*\d+일|\d+일까지)/
+      );
+      return {
+        owner: ownerMatch ? ownerMatch[1] : '본인',
+        due: dueMatch ? dueMatch[1] : '추후 확인',
+      };
+    }
+
+    function buildLiveNotionSummary(transcriptList, tagsList, currentTitle) {
+      const suggestedTitle = inferSmartTitle(transcriptList);
+      const displayTitle =
+        currentTitle && currentTitle !== DEFAULT_TITLE ? currentTitle : suggestedTitle;
+
+      if (transcriptList.length === 0 && tagsList.length === 0) {
+        return {
+          suggestedTitle: DEFAULT_TITLE,
+          oneLineSummary: '',
+          summary: [],
+          sections: [],
+          decisions: [],
+          actionItems: [],
+          quizzes: [],
+          isEmpty: true,
+        };
+      }
+
+      // 1) 문장 정제 및 분류
+      const buckets = {
+        overview: [],
+        decisions: [],
+        examKey: [],
+        schedule: [],
+      };
+
+      const seenTexts = new Set();
+      transcriptList.forEach((item) => {
+        const cleaned = cleanSpokenText(item.text);
+        if (!cleaned || seenTexts.has(cleaned)) return;
+        seenTexts.add(cleaned);
+
+        const entry = { text: cleaned, timeSec: item.timeSec, page: item.page };
+        const isDecision = /(결정|확정|합의|하기로|공유하기로|진행하기로|채택)/.test(cleaned);
+        const isSchedule = /(마감|기한|제출|과제|까지|일정|금요일|내일|다음\s*달|다음\s*주)/.test(cleaned);
+        const isExamKey = /(시험|출제|중간고사|기말고사|공식|그래프|중요|필수|체크리스트|개념)/.test(cleaned);
+
+        if (isDecision) buckets.decisions.push(entry);
+        if (isSchedule) buckets.schedule.push(entry);
+        if (isExamKey) buckets.examKey.push(entry);
+        if (!isDecision && !isSchedule && !isExamKey) {
+          buckets.overview.push(entry);
+        }
+      });
+
+      // 2) 주제별 노션 섹션 구성
+      const sections = [];
+      if (buckets.overview.length > 0) {
+        sections.push({
+          id: 'sec_overview',
+          heading: '주요 논의 내용',
+          items: buckets.overview,
+        });
+      }
+      if (buckets.decisions.length > 0) {
+        sections.push({
+          id: 'sec_decisions',
+          heading: '결정 및 확정 사항',
+          items: buckets.decisions,
+        });
+      }
+      if (buckets.examKey.length > 0) {
+        sections.push({
+          id: 'sec_exam',
+          heading: '핵심 · 시험 강조 포인트',
+          items: buckets.examKey,
+        });
+      }
+      if (buckets.schedule.length > 0) {
+        sections.push({
+          id: 'sec_schedule',
+          heading: '일정 · 마감 및 과제',
+          items: buckets.schedule,
+        });
+      }
+
+      // 3) 핵심 요약 불릿 (정보 밀도 상위 3~5개 선정)
+      const scored = transcriptList
+        .map((item, idx) => {
+          const cleaned = cleanSpokenText(item.text);
+          let score = detectKeywords(cleaned).length * 3;
+          if (idx === 0) score += 2;
+          if (/(결정|확정|마감|출제|목표|기한)/.test(cleaned)) score += 2;
+          return { cleaned, timeSec: item.timeSec, score, idx };
+        })
+        .filter((x) => x.cleaned.length > 0);
+
+      const topSummary = scored
+        .sort((a, b) => b.score - a.score || a.idx - b.idx)
+        .slice(0, 4)
+        .sort((a, b) => a.idx - b.idx)
+        .map((x) => x.cleaned);
+
+      // 4) 한 줄 요약 (Notion Callout)
+      const statParts = [];
+      if (buckets.decisions.length > 0) statParts.push(`결정 사항 ${buckets.decisions.length}건`);
+      if (buckets.examKey.length > 0) statParts.push(`핵심 포인트 ${buckets.examKey.length}건`);
+      if (buckets.schedule.length > 0) statParts.push(`일정·마감 ${buckets.schedule.length}건`);
+
+      const leadSentence = topSummary[0] || `총 ${transcriptList.length}개 문장이 기록되었습니다.`;
+      const oneLineSummary =
+        statParts.length > 0
+          ? `${leadSentence} (자동 정리: ${statParts.join(', ')})`
+          : leadSentence;
+
+      // 5) 실행 체크리스트 (Action Items) 자동 추출
+      const actionItems = [];
+      const actionSet = new Set();
+
+      tagsList.forEach((tg) => {
+        if (tg.type.includes('할 일') || tg.type.includes('질문')) {
+          const key = tg.memo.trim();
+          if (!actionSet.has(key)) {
+            actionSet.add(key);
+            actionItems.push({
+              task: tg.memo,
+              owner: '본인',
+              due: `${formatMS(tg.timeSec)} 태그`,
+              timeSec: tg.timeSec,
+            });
+          }
+        }
+      });
+
+      transcriptList.forEach((item) => {
+        const cleaned = cleanSpokenText(item.text);
+        if (/(까지|마감|확인하고|공유하기로|제출|정리해|과제|준비)/.test(cleaned)) {
+          const { owner, due } = extractOwnerAndDue(cleaned);
+          const compactTask = cleaned.length > 54 ? cleaned.slice(0, 54).trim() + '…' : cleaned;
+          if (!actionSet.has(compactTask)) {
+            actionSet.add(compactTask);
+            actionItems.push({
+              task: compactTask,
+              owner,
+              due,
+              timeSec: item.timeSec,
+            });
+          }
+        }
+      });
+
+      // 6) 로컬 복습 퀴즈 자동 생성
+      const kwLines = transcriptList.filter((t) => detectKeywords(t.text).length > 0);
+      const quizzes = [];
+      if (kwLines.length > 0) {
+        const firstKw = kwLines[0];
+        const kws = detectKeywords(firstKw.text);
+        quizzes.push({
+          type: 'OX',
+          question: `"${displayTitle}"에서 '${kws[0]}'과 관련된 핵심 언급이 기록되었다.`,
+          options: ['O', 'X'],
+          answerIndex: 0,
+          explanation: `[${formatMS(firstKw.timeSec)}] "${cleanSpokenText(firstKw.text)}"에서 확인됩니다.`,
+        });
+      }
+      if (actionItems.length > 0) {
+        const ai = actionItems[0];
+        quizzes.push({
+          type: '핵심 확인',
+          question: `다음 중 이번 노트에서 도출된 실행 항목의 담당자/기한 정보로 올바른 것은? ("${ai.task.slice(0, 28)}…")`,
+          options: [
+            `담당: ${ai.owner} / 기한: ${ai.due}`,
+            '담당: 미정 / 기한: 무기한',
+            '실행 항목이 도출되지 않음',
+            '이미 완료되어 제외됨',
+          ],
+          answerIndex: 0,
+          explanation: `스크립트 및 태그 분석 결과 담당은 '${ai.owner}', 기한은 '${ai.due}'로 정리되었습니다.`,
+        });
+      }
+
+      return {
+        suggestedTitle,
+        oneLineSummary,
+        summary: topSummary,
+        sections,
+        decisions: buckets.decisions.map((d) => d.text),
+        actionItems,
+        quizzes,
+        isEmpty: false,
+      };
+    }
+
+    // =========================================================================
+    // 4. 정리된 내용 읽어주기 (TTS 브리핑) 문장 시퀀스 생성기
+    // =========================================================================
+    function buildReadingSegments(mode, title, notionData, transcriptList, tagsList) {
+      const segments = [];
+      const safeTitle = title && title !== DEFAULT_TITLE ? title : notionData.suggestedTitle || '녹음 노트';
+      const ordinals = ['첫째', '둘째', '셋째', '넷째', '다섯째', '여섯째'];
+
+      if (mode === 'summary') {
+        if (notionData.isEmpty) return [];
+        segments.push({
+          id: 'tts_intro',
+          badge: '제목',
+          text: `${safeTitle}. 정리된 요약 브리핑을 읽어드리겠습니다.`,
+        });
+        if (notionData.oneLineSummary) {
+          segments.push({
+            id: 'tts_oneline',
+            badge: '한 줄 요약',
+            text: `한 줄 요약입니다. ${notionData.oneLineSummary}`,
+          });
+        }
+        if (notionData.summary?.length > 0) {
+          segments.push({
+            id: 'tts_sum_head',
+            badge: '핵심 요약',
+            text: `핵심 내용 ${notionData.summary.length}가지를 정리했습니다.`,
+          });
+          notionData.summary.forEach((line, i) => {
+            const prefix = ordinals[i] ? `${ordinals[i]}, ` : `${i + 1}번, `;
+            segments.push({
+              id: `tts_sum_${i}`,
+              badge: `요약 ${i + 1}`,
+              text: `${prefix}${cleanSpokenText(line)}`,
+            });
+          });
+        }
+        if (notionData.decisions?.length > 0) {
+          segments.push({
+            id: 'tts_dec_head',
+            badge: '결정 사항',
+            text: `주요 결정 사항은 다음과 같습니다.`,
+          });
+          notionData.decisions.forEach((dec, i) => {
+            segments.push({
+              id: `tts_dec_${i}`,
+              badge: `결정 ${i + 1}`,
+              text: cleanSpokenText(dec),
+            });
+          });
+        }
+        if (notionData.actionItems?.length > 0) {
+          segments.push({
+            id: 'tts_act_head',
+            badge: '할 일',
+            text: `실행할 할 일 ${notionData.actionItems.length}건입니다.`,
+          });
+          notionData.actionItems.forEach((item, i) => {
+            segments.push({
+              id: `tts_act_${i}`,
+              badge: `할 일 ${i + 1}`,
+              text: `${cleanSpokenText(item.task)}. 담당은 ${item.owner}, 기한은 ${item.due}입니다.`,
+            });
+          });
+        }
+        segments.push({
+          id: 'tts_outro',
+          badge: '완료',
+          text: '이상으로 노트 요약 브리핑을 마칩니다.',
+        });
+        return segments;
+      }
+
+      if (mode === 'organized') {
+        if (notionData.isEmpty) return [];
+        segments.push({
+          id: 'tts_org_intro',
+          badge: '제목',
+          text: `${safeTitle}. 주제별로 정리된 전체 내용을 읽어드립니다.`,
+        });
+        if (notionData.sections?.length > 0) {
+          notionData.sections.forEach((sec, sIdx) => {
+            segments.push({
+              id: `tts_sec_h_${sIdx}`,
+              badge: sec.heading,
+              text: `다음 주제는 ${sec.heading}입니다.`,
+            });
+            sec.items.forEach((it, iIdx) => {
+              const txt = typeof it === 'string' ? it : it.text;
+              segments.push({
+                id: `tts_sec_${sIdx}_${iIdx}`,
+                badge: sec.heading,
+                text: cleanSpokenText(txt),
+                timeSec: typeof it === 'object' ? it.timeSec : undefined,
+              });
+            });
+          });
+        } else {
+          transcriptList.forEach((t, idx) => {
+            segments.push({
+              id: `tts_raw_${idx}`,
+              badge: formatMS(t.timeSec),
+              text: cleanSpokenText(t.text),
+              timeSec: t.timeSec,
+            });
+          });
+        }
+        segments.push({
+          id: 'tts_org_outro',
+          badge: '완료',
+          text: '정리된 전체 내용 읽기를 마쳤습니다.',
+        });
+        return segments;
+      }
+
+      if (mode === 'highlights') {
+        const kwLines = transcriptList.filter((t) => detectKeywords(t.text).length > 0);
+        if (kwLines.length === 0 && tagsList.length === 0) return [];
+        segments.push({
+          id: 'tts_hl_intro',
+          badge: '핵심 모음',
+          text: `${safeTitle}에서 감지된 핵심 문장과 태그만 모아 읽어드립니다.`,
+        });
+        kwLines.forEach((item, i) => {
+          segments.push({
+            id: `tts_hl_kw_${i}`,
+            badge: formatMS(item.timeSec),
+            text: cleanSpokenText(item.text),
+            timeSec: item.timeSec,
+          });
+        });
+        tagsList.forEach((tg, i) => {
+          segments.push({
+            id: `tts_hl_tg_${i}`,
+            badge: tg.type,
+            text: `${tg.type} 메모. ${tg.memo}`,
+            timeSec: tg.timeSec,
+          });
+        });
+        return segments;
+      }
+
+      return segments;
+    }
+
+    // 노션 마크다운 문자열 생성 (노션에 바로 붙여넣기 최적화)
+    function buildNotionMarkdown(title, durationSec, createdAt, notionData, tags, transcript, checkedTasks) {
+      const lines = [];
+      lines.push(`# ${title}`);
+      lines.push('');
+      lines.push(`- **작성일**: ${formatDateFull(createdAt)}`);
+      lines.push(`- **녹음 길이**: ${formatHMS(durationSec)}`);
+      lines.push('');
+
+      if (notionData.oneLineSummary) {
+        lines.push(`> 💡 **한 줄 요약**`);
+        lines.push(`> ${notionData.oneLineSummary}`);
+        lines.push('');
+      }
+
+      if (notionData.summary?.length > 0) {
+        lines.push(`## 핵심 요약`);
+        notionData.summary.forEach((s) => lines.push(`- ${s}`));
+        lines.push('');
+      }
+
+      if (notionData.sections?.length > 0) {
+        lines.push(`## 주제별 정리`);
+        notionData.sections.forEach((sec) => {
+          lines.push(`### ${sec.heading}`);
+          sec.items.forEach((it) => {
+            const txt = typeof it === 'string' ? it : it.text;
+            const ts = typeof it === 'object' && it.timeSec !== undefined ? ` \`${formatMS(it.timeSec)}\`` : '';
+            lines.push(`- ${txt}${ts}`);
+          });
+          lines.push('');
+        });
+      }
+
+      if (notionData.decisions?.length > 0) {
+        lines.push(`## 결정 사항`);
+        notionData.decisions.forEach((d) => lines.push(`- ${d}`));
+        lines.push('');
+      }
+
+      if (notionData.actionItems?.length > 0) {
+        lines.push(`## 할 일 (Action Items)`);
+        notionData.actionItems.forEach((item, idx) => {
+          const check = checkedTasks[idx] ? 'x' : ' ';
+          lines.push(`- [${check}] ${item.task} *(담당: ${item.owner} · 기한: ${item.due})*`);
+        });
+        lines.push('');
+      }
+
+      if (tags.length > 0) {
+        lines.push(`## 스마트 태그`);
+        tags.forEach((tg) => lines.push(`- \`${formatMS(tg.timeSec)}\` **${tg.type}** — ${tg.memo}`));
+        lines.push('');
+      }
+
+      if (transcript.length > 0) {
+        lines.push(`---`);
+        lines.push(`## 전체 스크립트`);
+        transcript.forEach((t) => lines.push(`- \`${formatMS(t.timeSec)}\` ${t.text}`));
+        lines.push('');
+      }
+
+      return lines.join('\n');
+    }
+
+    // =========================================================================
+    // 5. IndexedDB 영구 저장소 래퍼 (기존 DB 호환 유지)
+    // =========================================================================
+    const DB_NAME = 'SmartVoiceNoteDB_v1';
+    const STORE_NAME = 'recordings';
+
+    function openDB() {
+      return new Promise((resolve, reject) => {
+        const req = indexedDB.open(DB_NAME, 1);
+        req.onupgradeneeded = (e) => {
+          const db = e.target.result;
+          if (!db.objectStoreNames.contains(STORE_NAME)) {
+            db.createObjectStore(STORE_NAME, { keyPath: 'id' });
+          }
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    async function dbGetAllRecordings() {
+      const db = await openDB();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(STORE_NAME, 'readonly');
+        const req = tx.objectStore(STORE_NAME).getAll();
+        req.onsuccess = () => {
+          const list = req.result || [];
+          list.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+          resolve(list);
+        };
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    async function dbSaveRecording(record) {
+      const db = await openDB();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(STORE_NAME, 'readwrite');
+        tx.objectStore(STORE_NAME).put(record);
+        tx.oncomplete = () => resolve(true);
+        tx.onerror = () => reject(tx.error);
+      });
+    }
+
+    async function dbDeleteRecording(id) {
+      const db = await openDB();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(STORE_NAME, 'readwrite');
+        tx.objectStore(STORE_NAME).delete(id);
+        tx.oncomplete = () => resolve(true);
+        tx.onerror = () => reject(tx.error);
+      });
+    }
+
+    // =========================================================================
+    // 6. Gemini AI 노션 심화 요약 연동 (API 키 없을 시 로컬 즉시 폴백)
+    // =========================================================================
+    async function analyzeWithGemini(title, transcriptList, tagsList, userApiKey = '') {
+      const apiKey = (userApiKey || '').trim();
+      const localResult = buildLiveNotionSummary(transcriptList, tagsList, title);
+
+      // API 키가 없으면 대기 없이 즉시 로컬 노션 스타일 심화 결과 반환
+      if (!apiKey) {
+        await new Promise((r) => setTimeout(r, 280));
+        return {
+          ...localResult,
+          _isFallback: true,
+        };
+      }
+
+      const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
+      const fullScript = transcriptList.map((t) => `[${formatMS(t.timeSec)}] ${t.text}`).join('\n');
+      const tagSummary = tagsList.map((tg) => `[${formatMS(tg.timeSec)}][${tg.type}] ${tg.memo}`).join('\n');
+
+      const prompt = `다음은 "${title}" 녹음의 실시간 텍스트 스크립트와 스마트 태그입니다.
+노션(Notion) AI 회의록/강의노트 스타일로 간결하고 구조화된 한국어 JSON 결과를 만들어 주세요.
+1) suggestedTitle: 핵심을 담은 12~26자 내외의 깔끔한 제목
+2) oneLineSummary: 전체 맥락을 한두 문장으로 요약한 콜아웃 문장
+3) summary: 핵심 요약 불릿 3~5개
+4) sections: 주제별로 묶은 소제목(heading)과 항목 리스트(items)
+5) decisions: 확정되거나 결정된 사항
+6) actionItems: 실행할 일(task, owner, due)
+7) quizzes: 복습용 객관식/OX 퀴즈 2~3문제
+
+[스크립트]
+${fullScript || '(텍스트 없음)'}
+
+[사용자 스마트 태그]
+${tagSummary || '(태그 없음)'}`;
+
+      const payload = {
+        contents: [{ parts: [{ text: prompt }] }],
+        generationConfig: {
+          responseMimeType: 'application/json',
+          responseSchema: {
+            type: 'OBJECT',
+            properties: {
+              suggestedTitle: { type: 'STRING' },
+              oneLineSummary: { type: 'STRING' },
+              summary: { type: 'ARRAY', items: { type: 'STRING' } },
+              sections: {
+                type: 'ARRAY',
+                items: {
+                  type: 'OBJECT',
+                  properties: {
+                    heading: { type: 'STRING' },
+                    items: { type: 'ARRAY', items: { type: 'STRING' } },
+                  },
+                  required: ['heading', 'items'],
+                },
+              },
+              decisions: { type: 'ARRAY', items: { type: 'STRING' } },
+              actionItems: {
+                type: 'ARRAY',
+                items: {
+                  type: 'OBJECT',
+                  properties: {
+                    task: { type: 'STRING' },
+                    owner: { type: 'STRING' },
+                    due: { type: 'STRING' },
+                  },
+                  required: ['task', 'owner', 'due'],
+                },
+              },
+              quizzes: {
+                type: 'ARRAY',
+                items: {
+                  type: 'OBJECT',
+                  properties: {
+                    type: { type: 'STRING' },
+                    question: { type: 'STRING' },
+                    options: { type: 'ARRAY', items: { type: 'STRING' } },
+                    answerIndex: { type: 'INTEGER' },
+                    explanation: { type: 'STRING' },
+                  },
+                  required: ['type', 'question', 'options', 'answerIndex', 'explanation'],
+                },
+              },
+            },
+            required: ['suggestedTitle', 'oneLineSummary', 'summary', 'sections', 'decisions', 'actionItems', 'quizzes'],
+          },
+        },
+      };
+
+      const delays = [800, 1600];
+      for (let attempt = 0; attempt <= delays.length; attempt++) {
+        try {
+          const res = await fetch(apiUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload),
+          });
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          const data = await res.json();
+          const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+          if (!rawText) throw new Error('Empty Gemini response');
+          const parsed = JSON.parse(rawText);
+          // 섹션 ID 보정
+          parsed.sections = (parsed.sections || []).map((sec, idx) => ({
+            id: `ai_sec_${idx}`,
+            heading: sec.heading,
+            items: (sec.items || []).map((txt) => ({ text: txt })),
+          }));
+          parsed._isFallback = false;
+          return parsed;
+        } catch (err) {
+          if (attempt < delays.length) {
+            await new Promise((r) => setTimeout(r, delays[attempt]));
+          } else {
+            return { ...localResult, _isFallback: true, _apiError: true };
+          }
+        }
+      }
+    }
+
+    // =========================================================================
+    // 6-B. MCP 부드러운 목소리 클라이언트 (Streamable HTTP JSON-RPC 2.0)
+    // =========================================================================
+    const DEFAULT_MCP_VOICE_URL = 'http://127.0.0.1:8765/mcp';
+    const FALLBACK_MCP_VOICES = [
+      {
+        id: 'ko-KR-SunHiNeural',
+        name: '선희',
+        label: '선희 · 부드러운 여성',
+        gender: 'Female',
+        mood: '따뜻하고 부드러운 기본 여성 목소리',
+        sample: '안녕하세요, 오늘 정리된 노트 핵심 요약을 부드럽게 읽어드릴게요.',
+      },
+      {
+        id: 'ko-KR-InJoonNeural',
+        name: '인준',
+        label: '인준 · 차분한 남성',
+        gender: 'Male',
+        mood: '안정적이고 차분한 한국어 남성 목소리',
+        sample: '오늘 정리된 핵심 요약과 실행 항목을 차분하게 안내해 드리겠습니다.',
+      },
+      {
+        id: 'en-US-AvaMultilingualNeural',
+        name: '에이바',
+        label: '에이바 · 감성적 다국어 여성',
+        gender: 'Female',
+        mood: '포근하고 감성적인 다국어 톤 (한국어 지원)',
+        sample: '안녕하세요, 에이바입니다. 정리된 내용을 포근하고 부드럽게 들려드릴게요.',
+      },
+      {
+        id: 'en-US-EmmaMultilingualNeural',
+        name: '엠마',
+        label: '엠마 · 잔잔한 다국어 여성',
+        gender: 'Female',
+        mood: '잔잔하고 편안한 오디오북 느낌 (한국어 지원)',
+        sample: '오늘의 노션 요약 노트를 잔잔하고 편안한 목소리로 읽어드립니다.',
+      },
+      {
+        id: 'en-US-AndrewMultilingualNeural',
+        name: '앤드류',
+        label: '앤드류 · 따뜻한 저음 남성',
+        gender: 'Male',
+        mood: '부드러운 중저음 다국어 남성 (한국어 지원)',
+        sample: '안녕하세요, 핵심 내용과 일정을 부드러운 목소리로 정리해 드릴게요.',
+      },
+      {
+        id: 'en-US-BrianMultilingualNeural',
+        name: '브라이언',
+        label: '브라이언 · 차분한 브리핑 남성',
+        gender: 'Male',
+        mood: '안정적인 브리핑 스타일 (한국어 지원)',
+        sample: '정리된 노트 브리핑을 시작합니다. 핵심 포인트부터 확인해 볼까요.',
+      },
+    ];
+    const FALLBACK_MCP_STYLES = [
+      { id: 'soft', label: '부드럽게', description: '따뜻하고 여유로운 호흡' },
+      { id: 'calm', label: '차분한 나레이션', description: '느긋한 오디오북 톤' },
+      { id: 'natural', label: '자연스럽게', description: '원래 음성 그대로' },
+      { id: 'clear', label: '또렷하게', description: '명료한 브리핑 전달' },
+    ];
+
+    let mcpSeqId = 1;
+    async function mcpRpcCall(mcpUrl, method, params = {}, timeoutMs = 15000) {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), timeoutMs);
+      try {
+        const res = await fetch(mcpUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            jsonrpc: '2.0',
+            id: mcpSeqId++,
+            method,
+            params,
+          }),
+          signal: controller.signal,
+        });
+        if (!res.ok) throw new Error(`MCP HTTP ${res.status}`);
+        const data = await res.json();
+        if (data.error) throw new Error(data.error.message || 'MCP 오류');
+        return data.result;
+      } finally {
+        clearTimeout(timer);
+      }
+    }
+
+    function parseMcpToolPayload(toolResult) {
+      if (toolResult?.structuredContent) return toolResult.structuredContent;
+      const textItem = toolResult?.content?.find((c) => c.type === 'text');
+      if (textItem?.text) return JSON.parse(textItem.text);
+      return {};
+    }
+
+    function base64ToBlobUrl(b64, mimeType = 'audio/mpeg') {
+      const binary = atob(b64);
+      const len = binary.length;
+      const bytes = new Uint8Array(len);
+      for (let i = 0; i < len; i++) bytes[i] = binary.charCodeAt(i);
+      const blob = new Blob([bytes], { type: mimeType });
+      return URL.createObjectURL(blob);
+    }
+
+    // =========================================================================
+    // 7. 메인 App 컴포넌트
+    // =========================================================================
+    function App() {
+      // 사이드바 & UI 상태
+      const [recordings, setRecordings] = useState([]);
+      const [searchQuery, setSearchQuery] = useState('');
+      const [activeRecordId, setActiveRecordId] = useState(null);
+      const [sidebarOpen, setSidebarOpen] = useState(true);
+      const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
+      const [deleteTarget, setDeleteTarget] = useState(null);
+      const [showExportMenu, setShowExportMenu] = useState(false);
+      const [showSettingsModal, setShowSettingsModal] = useState(false);
+      const [showTagBar, setShowTagBar] = useState(false);
+      const [copiedNotion, setCopiedNotion] = useState(false);
+
+      // Gemini API 키 & MCP 음성 서버 설정 (localStorage 저장)
+      const [geminiApiKey, setGeminiApiKey] = useState(() => localStorage.getItem('svn_gemini_key') || '');
+      const [tempApiKey, setTempApiKey] = useState('');
+      const [mcpUrl, setMcpUrl] = useState(() => localStorage.getItem('svn_mcp_url') || DEFAULT_MCP_VOICE_URL);
+      const [tempMcpUrl, setTempMcpUrl] = useState('');
+      const [mcpConnected, setMcpConnected] = useState(false);
+      const [mcpConnecting, setMcpConnecting] = useState(false);
+      const [mcpVoices, setMcpVoices] = useState(FALLBACK_MCP_VOICES);
+      const [mcpStyles, setMcpStyles] = useState(FALLBACK_MCP_STYLES);
+      const [selectedMcpVoiceId, setSelectedMcpVoiceId] = useState(
+        () => localStorage.getItem('svn_mcp_voice') || 'ko-KR-SunHiNeural'
+      );
+      const [selectedMcpStyle, setSelectedMcpStyle] = useState(
+        () => localStorage.getItem('svn_mcp_style') || 'soft'
+      );
+      const [showVoicePicker, setShowVoicePicker] = useState(false);
+      const [ttsLoading, setTtsLoading] = useState(false);
+      const [previewingVoiceId, setPreviewingVoiceId] = useState(null);
+
+      // 현재 노트 메타데이터
+      const [title, setTitle] = useState(DEFAULT_TITLE);
+      const [isTitleManual, setIsTitleManual] = useState(false);
+      const [createdAt, setCreatedAt] = useState(() => new Date().toISOString());
+      const [mode, setMode] = useState('voice'); // 'voice' | 'pdf'
+      const [sttLang, setSttLang] = useState('ko-KR');
+
+      // 녹음 상태 (최대 3시간)
+      const [recStatus, setRecStatus] = useState('idle'); // 'idle' | 'recording' | 'paused' | 'stopped'
+      const [isVirtualMode, setIsVirtualMode] = useState(false);
+      const [elapsedSec, setElapsedSec] = useState(0);
+      const [audioBlob, setAudioBlob] = useState(null);
+      const [audioUrl, setAudioUrl] = useState(null);
+
+      // 실시간 STT & 스마트 태그 & 수동 문장 추가
+      const [transcript, setTranscript] = useState([]);
+      const [interimText, setInterimText] = useState('');
+      const [editingId, setEditingId] = useState(null);
+      const [manualLine, setManualLine] = useState('');
+      const [tags, setTags] = useState([]);
+      const [quickMemo, setQuickMemo] = useState('');
+      const [sampleIdx, setSampleIdx] = useState(0);
+
+      // PDF 상태 (선택적)
+      const [pdfDoc, setPdfDoc] = useState(null);
+      const [pdfFileName, setPdfFileName] = useState('');
+      const [currentPage, setCurrentPage] = useState(1);
+      const [totalPages, setTotalPages] = useState(0);
+      const [pageTimestamps, setPageTimestamps] = useState([]);
+
+      // 메인 탭 ('notion' | 'script' | 'review')
+      const [activeTab, setActiveTab] = useState('notion');
+
+      // 노션 토글 섹션 펼침/접힘 상태 & 할 일 추가
+      const [collapsedSections, setCollapsedSections] = useState({});
+      const [customTodos, setCustomTodos] = useState([]);
+      const [newTodoText, setNewTodoText] = useState('');
+
+      // AI 심화 분석 결과 (없으면 실시간 로컬 노션 요약 자동 표시)
+      const [aiAnalysis, setAiAnalysis] = useState(null);
+      const [isAnalyzing, setIsAnalyzing] = useState(false);
+      const [checkedTasks, setCheckedTasks] = useState({});
+      const [quizAnswers, setQuizAnswers] = useState({});
+
+      // 원본 녹음 오디오 플레이어 상태
+      const [isPlaying, setIsPlaying] = useState(false);
+      const [playTime, setPlayTime] = useState(0);
+      const [duration, setDuration] = useState(0);
+      const [playbackRate, setPlaybackRate] = useState(1.0);
+
+      // 정리해서 읽어주기 (TTS 브리핑) 상태
+      const [ttsMode, setTtsMode] = useState('summary'); // 'summary' | 'organized' | 'highlights'
+      const [ttsStatus, setTtsStatus] = useState('idle'); // 'idle' | 'speaking' | 'paused'
+      const [ttsIndex, setTtsIndex] = useState(0);
+      const [ttsActiveSeg, setTtsActiveSeg] = useState(null);
+      const [ttsRate, setTtsRate] = useState(1.05);
+      const [voices, setVoices] = useState([]);
+      const [selectedVoiceURI, setSelectedVoiceURI] = useState('');
+      const [showTtsPlaylist, setShowTtsPlaylist] = useState(false);
+
+      // 토스트 알림
+      const [toast, setToast] = useState(null);
+
+      // Refs
+      const mediaRecorderRef = useRef(null);
+      const audioChunksRef = useRef([]);
+      const streamRef = useRef(null);
+      const recognitionRef = useRef(null);
+      const timerRef = useRef(null);
+      const elapsedRef = useRef(0);
+      const recStatusRef = useRef('idle');
+      const currentPageRef = useRef(1);
+      const modeRef = useRef('voice');
+      const audioRef = useRef(null);
+      const virtualPlayTimerRef = useRef(null);
+      const fileInputRef = useRef(null);
+      const pdfCanvasRef = useRef(null);
+      const pdfContainerRef = useRef(null);
+
+      // TTS 제어용 Refs (경쟁 상태 방지 & MCP MP3 오디오 캐시/프리페치)
+      const ttsRunIdRef = useRef(0);
+      const ttsSegmentsRef = useRef([]);
+      const ttsRateRef = useRef(ttsRate);
+      const selectedVoiceURIRef = useRef(selectedVoiceURI);
+      const voicesRef = useRef(voices);
+      const ttsAudioRef = useRef(null);
+      const mcpAudioCacheRef = useRef(new Map());
+      const mcpConnectedRef = useRef(mcpConnected);
+      const mcpUrlRef = useRef(mcpUrl);
+      const selectedMcpVoiceRef = useRef(selectedMcpVoiceId);
+      const selectedMcpStyleRef = useRef(selectedMcpStyle);
+
+      useEffect(() => { recStatusRef.current = recStatus; }, [recStatus]);
+      useEffect(() => { currentPageRef.current = currentPage; }, [currentPage]);
+      useEffect(() => { modeRef.current = mode; }, [mode]);
+      useEffect(() => { ttsRateRef.current = ttsRate; }, [ttsRate]);
+      useEffect(() => { selectedVoiceURIRef.current = selectedVoiceURI; }, [selectedVoiceURI]);
+      useEffect(() => { voicesRef.current = voices; }, [voices]);
+      useEffect(() => { mcpConnectedRef.current = mcpConnected; }, [mcpConnected]);
+      useEffect(() => { mcpUrlRef.current = mcpUrl; }, [mcpUrl]);
+      useEffect(() => { selectedMcpVoiceRef.current = selectedMcpVoiceId; }, [selectedMcpVoiceId]);
+      useEffect(() => { selectedMcpStyleRef.current = selectedMcpStyle; }, [selectedMcpStyle]);
+
+      const showToast = useCallback((message, type = 'info') => {
+        setToast({ message, type, id: Date.now() });
+      }, []);
+
+      useEffect(() => {
+        if (!toast) return;
+        const t = setTimeout(() => setToast(null), 3000);
+        return () => clearTimeout(t);
+      }, [toast]);
+
+      // -----------------------------------------------------------------------
+      // 실시간 노션 요약 파생 데이터 (변환되는 즉시 제목 & 서머리 갱신)
+      // -----------------------------------------------------------------------
+      const liveNotionData = useMemo(
+        () => buildLiveNotionSummary(transcript, tags, title),
+        [transcript, tags, title]
+      );
+
+      // AI 심화 분석 결과가 있으면 우선 사용하되, 구버전 저장 데이터도 누락 없이 병합
+      const activeNotionData = useMemo(() => {
+        const base = aiAnalysis
+          ? {
+              ...liveNotionData,
+              ...aiAnalysis,
+              suggestedTitle: aiAnalysis.suggestedTitle || liveNotionData.suggestedTitle,
+              oneLineSummary: aiAnalysis.oneLineSummary || liveNotionData.oneLineSummary,
+              sections:
+                aiAnalysis.sections && aiAnalysis.sections.length > 0
+                  ? aiAnalysis.sections
+                  : liveNotionData.sections,
+              decisions:
+                aiAnalysis.decisions && aiAnalysis.decisions.length > 0
+                  ? aiAnalysis.decisions
+                  : liveNotionData.decisions,
+              isEmpty: liveNotionData.isEmpty && !(aiAnalysis.summary?.length > 0),
+            }
+          : liveNotionData;
+        const mergedActions = [...(base.actionItems || []), ...customTodos];
+        return {
+          ...base,
+          actionItems: mergedActions,
+          isAiEnhanced: Boolean(aiAnalysis && !aiAnalysis._isFallback),
+        };
+      }, [aiAnalysis, liveNotionData, customTodos]);
+
+      // 텍스트가 변환될 때 사용자가 제목을 직접 수정하지 않았다면 자동으로 노션 제목 반영
+      useEffect(() => {
+        if (!isTitleManual && liveNotionData.suggestedTitle && liveNotionData.suggestedTitle !== DEFAULT_TITLE) {
+          setTitle(liveNotionData.suggestedTitle);
+        }
+      }, [liveNotionData.suggestedTitle, isTitleManual]);
+
+      // 키워드 감지 목록 & 키워드 태그 집계
+      const radarItems = useMemo(
+        () => transcript.filter((t) => detectKeywords(t.text).length > 0),
+        [transcript]
+      );
+
+      const detectedTagsSummary = useMemo(() => {
+        const set = new Set();
+        transcript.forEach((t) => detectKeywords(t.text).forEach((kw) => set.add(kw)));
+        return Array.from(set).slice(0, 8);
+      }, [transcript]);
+
+      // TTS 읽기 세그먼트 리스트
+      const ttsSegments = useMemo(
+        () => buildReadingSegments(ttsMode, title, activeNotionData, transcript, tags),
+        [ttsMode, title, activeNotionData, transcript, tags]
+      );
+      useEffect(() => { ttsSegmentsRef.current = ttsSegments; }, [ttsSegments]);
+
+      // -----------------------------------------------------------------------
+      // MCP 부드러운 목소리 서버 연결 및 도구 호출 (list_soft_voices / synthesize_soft_speech)
+      // -----------------------------------------------------------------------
+      const connectMcpVoiceServer = useCallback(async (targetUrl, silent = false) => {
+        const url = (targetUrl || mcpUrlRef.current || DEFAULT_MCP_VOICE_URL).trim();
+        setMcpConnecting(true);
+        try {
+          await mcpRpcCall(
+            url,
+            'initialize',
+            {
+              protocolVersion: '2025-03-26',
+              capabilities: {},
+              clientInfo: { name: 'smart-voice-note-web', version: '1.0.0' },
+            },
+            3500
+          );
+          const listRes = await mcpRpcCall(
+            url,
+            'tools/call',
+            { name: 'list_soft_voices', arguments: {} },
+            4500
+          );
+          const payload = parseMcpToolPayload(listRes);
+          if (Array.isArray(payload.voices) && payload.voices.length > 0) {
+            setMcpVoices(payload.voices);
+          }
+          if (Array.isArray(payload.styles) && payload.styles.length > 0) {
+            setMcpStyles(payload.styles);
+          }
+          setMcpConnected(true);
+          mcpConnectedRef.current = true;
+          if (!silent) {
+            showToast('MCP 부드러운 목소리 서버에 연결되었습니다.', 'success');
+          }
+          return true;
+        } catch (err) {
+          setMcpConnected(false);
+          mcpConnectedRef.current = false;
+          if (!silent) {
+            showToast('MCP 음성 서버가 꺼져 있어 브라우저 기본 음성을 사용합니다. (start_voice_mcp.bat 실행)', 'warning');
+          }
+          return false;
+        } finally {
+          setMcpConnecting(false);
+        }
+      }, [showToast]);
+
+      useEffect(() => {
+        connectMcpVoiceServer(mcpUrl, true);
+      }, [mcpUrl, connectMcpVoiceServer]);
+
+      // MCP 도구로 MP3 오디오 URL 가져오기 (클라이언트 캐시 지원)
+      const fetchMcpAudioUrl = useCallback(async (text, voiceId, style, rate) => {
+        const key = `${voiceId}|${style}|${rate}|${text}`;
+        if (mcpAudioCacheRef.current.has(key)) {
+          return mcpAudioCacheRef.current.get(key);
+        }
+        const toolRes = await mcpRpcCall(
+          mcpUrlRef.current,
+          'tools/call',
+          {
+            name: 'synthesize_soft_speech',
+            arguments: {
+              text,
+              voice_id: voiceId,
+              style,
+              rate,
+            },
+          },
+          20000
+        );
+        const payload = parseMcpToolPayload(toolRes);
+        if (!payload.audio_base64) throw new Error('MCP 오디오 응답이 비어 있습니다.');
+        const blobUrl = base64ToBlobUrl(payload.audio_base64, payload.mime_type || 'audio/mpeg');
+        mcpAudioCacheRef.current.set(key, blobUrl);
+        if (mcpAudioCacheRef.current.size > 60) {
+          const oldestKey = mcpAudioCacheRef.current.keys().next().value;
+          const oldestUrl = mcpAudioCacheRef.current.get(oldestKey);
+          if (oldestUrl) URL.revokeObjectURL(oldestUrl);
+          mcpAudioCacheRef.current.delete(oldestKey);
+        }
+        return blobUrl;
+      }, []);
+
+      // -----------------------------------------------------------------------
+      // Web Speech Synthesis (폴백용) 초기화 및 언마운트 정리
+      // -----------------------------------------------------------------------
+      useEffect(() => {
+        if (typeof window === 'undefined' || !window.speechSynthesis) return;
+        const loadVoices = () => {
+          const all = window.speechSynthesis.getVoices() || [];
+          const sorted = [...all].sort((a, b) => {
+            const aKo = a.lang.toLowerCase().startsWith('ko') ? 0 : a.lang.toLowerCase().startsWith('en') ? 1 : 2;
+            const bKo = b.lang.toLowerCase().startsWith('ko') ? 0 : b.lang.toLowerCase().startsWith('en') ? 1 : 2;
+            return aKo - bKo;
+          });
+          setVoices(sorted);
+          if (!selectedVoiceURIRef.current && sorted.length > 0) {
+            const preferred =
+              sorted.find((v) => v.lang.toLowerCase().startsWith('ko') && /natural|google|yuna|sunhi|heami/i.test(v.name)) ||
+              sorted.find((v) => v.lang.toLowerCase().startsWith('ko')) ||
+              sorted[0];
+            if (preferred) setSelectedVoiceURI(preferred.voiceURI);
+          }
+        };
+        loadVoices();
+        window.speechSynthesis.onvoiceschanged = loadVoices;
+        return () => {
+          window.speechSynthesis.cancel();
+          if (ttsAudioRef.current) {
+            ttsAudioRef.current.pause();
+            ttsAudioRef.current = null;
+          }
+        };
+      }, []);
+
+      const stopTts = useCallback(() => {
+        ttsRunIdRef.current += 1;
+        if (window.speechSynthesis) {
+          window.speechSynthesis.cancel();
+        }
+        if (ttsAudioRef.current) {
+          ttsAudioRef.current.onended = null;
+          ttsAudioRef.current.onerror = null;
+          ttsAudioRef.current.pause();
+          ttsAudioRef.current = null;
+        }
+        setTtsLoading(false);
+        setPreviewingVoiceId(null);
+        setTtsStatus('idle');
+        setTtsIndex(0);
+        setTtsActiveSeg(null);
+      }, []);
+
+      const speakFromIndex = useCallback((startIndex, overrideSegments = null) => {
+        const list = overrideSegments || ttsSegmentsRef.current;
+        if (!list || list.length === 0) {
+          showToast('읽어줄 정리된 내용이 없습니다. 먼저 녹음하거나 샘플 발화를 추가해 보세요.', 'warning');
+          return;
+        }
+
+        // 원본 녹음 재생 중이면 정지하여 음성이 겹치지 않게 함
+        if (audioRef.current && !audioRef.current.paused) {
+          audioRef.current.pause();
+        }
+        setIsPlaying(false);
+
+        const clampedIdx = Math.max(0, Math.min(startIndex, list.length - 1));
+        ttsRunIdRef.current += 1;
+        const myRunId = ttsRunIdRef.current;
+
+        if (window.speechSynthesis) window.speechSynthesis.cancel();
+        if (ttsAudioRef.current) {
+          ttsAudioRef.current.onended = null;
+          ttsAudioRef.current.onerror = null;
+          ttsAudioRef.current.pause();
+          ttsAudioRef.current = null;
+        }
+        setPreviewingVoiceId(null);
+        setTtsStatus('speaking');
+
+        // 폴백: 브라우저 기본 Web Speech API
+        const playBrowserStep = (idx) => {
+          if (ttsRunIdRef.current !== myRunId) return;
+          if (!window.speechSynthesis) {
+            showToast('브라우저 음성 합성(TTS)을 사용할 수 없습니다.', 'error');
+            setTtsStatus('idle');
+            return;
+          }
+          if (idx >= list.length) {
+            setTtsStatus('idle');
+            setTtsIndex(0);
+            setTtsActiveSeg(null);
+            return;
+          }
+          const seg = list[idx];
+          setTtsIndex(overrideSegments ? 0 : idx);
+          setTtsActiveSeg(seg);
+          const utter = new SpeechSynthesisUtterance(seg.text);
+          utter.rate = ttsRateRef.current;
+          utter.lang = sttLang;
+          const chosenVoice = voicesRef.current.find((v) => v.voiceURI === selectedVoiceURIRef.current);
+          if (chosenVoice) utter.voice = chosenVoice;
+
+          utter.onend = () => {
+            if (ttsRunIdRef.current !== myRunId) return;
+            playBrowserStep(idx + 1);
+          };
+          utter.onerror = (e) => {
+            if (ttsRunIdRef.current !== myRunId) return;
+            if (e.error === 'interrupted' || e.error === 'canceled') return;
+            setTtsStatus('idle');
+            setTtsActiveSeg(null);
+          };
+          window.speechSynthesis.speak(utter);
+        };
+
+        // 기본 경로: MCP 부드러운 Neural 음성 (다음 구간 백그라운드 프리페치 포함)
+        const playMcpStep = async (idx) => {
+          if (ttsRunIdRef.current !== myRunId) return;
+          if (idx >= list.length) {
+            setTtsLoading(false);
+            setTtsStatus('idle');
+            setTtsIndex(0);
+            setTtsActiveSeg(null);
+            return;
+          }
+          const seg = list[idx];
+          const voiceId = selectedMcpVoiceRef.current;
+          const style = selectedMcpStyleRef.current;
+          const rate = ttsRateRef.current;
+
+          setTtsIndex(overrideSegments ? 0 : idx);
+          setTtsActiveSeg(seg);
+          setTtsLoading(true);
+
+          try {
+            const audioBlobUrl = await fetchMcpAudioUrl(seg.text, voiceId, style, rate);
+            if (ttsRunIdRef.current !== myRunId) return;
+            setTtsLoading(false);
+
+            // 다음 문장 미리 합성해 두어 문장 간 끊김 최소화
+            if (idx + 1 < list.length) {
+              fetchMcpAudioUrl(list[idx + 1].text, voiceId, style, rate).catch(() => {});
+            }
+
+            const audio = new Audio(audioBlobUrl);
+            ttsAudioRef.current = audio;
+            audio.onended = () => {
+              if (ttsRunIdRef.current !== myRunId) return;
+              playMcpStep(idx + 1);
+            };
+            audio.onerror = () => {
+              if (ttsRunIdRef.current !== myRunId) return;
+              playBrowserStep(idx);
+            };
+            await audio.play();
+          } catch (err) {
+            if (ttsRunIdRef.current !== myRunId) return;
+            setTtsLoading(false);
+            setMcpConnected(false);
+            mcpConnectedRef.current = false;
+            showToast('MCP 서버 응답이 없어 브라우저 기본 음성으로 이어서 읽습니다.', 'warning');
+            playBrowserStep(idx);
+          }
+        };
+
+        if (mcpConnectedRef.current) {
+          playMcpStep(clampedIdx);
+        } else {
+          playBrowserStep(clampedIdx);
+        }
+      }, [fetchMcpAudioUrl, showToast, sttLang]);
+
+      const toggleTtsPlayPause = () => {
+        if (ttsStatus === 'speaking') {
+          if (mcpConnectedRef.current && ttsAudioRef.current && !ttsAudioRef.current.paused) {
+            ttsAudioRef.current.pause();
+            setTtsStatus('paused');
+            return;
+          }
+          ttsRunIdRef.current += 1;
+          window.speechSynthesis?.cancel();
+          setTtsLoading(false);
+          setTtsStatus('paused');
+        } else if (ttsStatus === 'paused') {
+          if (mcpConnectedRef.current && ttsAudioRef.current) {
+            ttsAudioRef.current.play().catch(() => speakFromIndex(ttsIndex));
+            setTtsStatus('speaking');
+            return;
+          }
+          speakFromIndex(ttsIndex);
+        } else {
+          speakFromIndex(0);
+        }
+      };
+
+      // MCP 목소리 미리듣기 (목소리 선택 UI에서 즉시 비교)
+      const previewMcpVoice = async (voiceObj) => {
+        if (!voiceObj) return;
+        stopTts();
+        if (!mcpConnectedRef.current) {
+          const ok = await connectMcpVoiceServer(mcpUrlRef.current, true);
+          if (!ok) {
+            showToast('미리듣기를 위해 start_voice_mcp.bat로 MCP 음성 서버를 먼저 실행해 주세요.', 'warning');
+            return;
+          }
+        }
+        const myRunId = ++ttsRunIdRef.current;
+        setPreviewingVoiceId(voiceObj.id);
+        try {
+          const sampleText =
+            voiceObj.sample || `안녕하세요, ${voiceObj.name}입니다. 정리된 요약을 부드럽게 읽어드릴게요.`;
+          const url = await fetchMcpAudioUrl(sampleText, voiceObj.id, selectedMcpStyleRef.current, ttsRateRef.current);
+          if (ttsRunIdRef.current !== myRunId) return;
+          const audio = new Audio(url);
+          ttsAudioRef.current = audio;
+          audio.onended = () => {
+            if (ttsRunIdRef.current === myRunId) setPreviewingVoiceId(null);
+          };
+          audio.onerror = () => {
+            if (ttsRunIdRef.current === myRunId) setPreviewingVoiceId(null);
+          };
+          await audio.play();
+        } catch (err) {
+          setPreviewingVoiceId(null);
+          showToast('음성 미리듣기에 실패했습니다.', 'error');
+        }
+      };
+
+      const selectMcpVoice = (voiceId) => {
+        setSelectedMcpVoiceId(voiceId);
+        selectedMcpVoiceRef.current = voiceId;
+        localStorage.setItem('svn_mcp_voice', voiceId);
+        if (ttsStatus === 'speaking') {
+          speakFromIndex(ttsIndex);
+        }
+      };
+
+      const selectMcpStyle = (styleId) => {
+        setSelectedMcpStyle(styleId);
+        selectedMcpStyleRef.current = styleId;
+        localStorage.setItem('svn_mcp_style', styleId);
+        if (ttsStatus === 'speaking') {
+          speakFromIndex(ttsIndex);
+        }
+      };
+
+      // 단발성 문장/섹션 바로 듣기
+      const speakSingleText = (text, label = '읽어주기') => {
+        if (!text) return;
+        speakFromIndex(0, [{ id: 'single', badge: label, text: cleanSpokenText(text) }]);
+      };
+
+      // 배속이나 음성 변경 시 재생 중이면 현재 문장부터 즉시 새 설정으로 재개
+      const handleTtsRateChange = (newRate) => {
+        setTtsRate(newRate);
+        ttsRateRef.current = newRate;
+        if (ttsStatus === 'speaking') {
+          speakFromIndex(ttsIndex);
+        }
+      };
+
+      const handleVoiceChange = (uri) => {
+        setSelectedVoiceURI(uri);
+        selectedVoiceURIRef.current = uri;
+        if (ttsStatus === 'speaking') {
+          speakFromIndex(ttsIndex);
+        }
+      };
+
+      const handleTtsModeChange = (newMode) => {
+        setTtsMode(newMode);
+        if (ttsStatus !== 'idle') {
+          stopTts();
+        }
+      };
+
+      // -----------------------------------------------------------------------
+      // IndexedDB 로드 & 저장
+      // -----------------------------------------------------------------------
+      const refreshRecordings = useCallback(async () => {
+        try {
+          const list = await dbGetAllRecordings();
+          setRecordings(list);
+        } catch (err) {
+          console.error('IndexedDB 로드 실패:', err);
+        }
+      }, []);
+
+      useEffect(() => {
+        refreshRecordings();
+      }, [refreshRecordings]);
+
+      // PDF 렌더링
+      const renderPdfPage = useCallback(async (doc, pageNum) => {
+        if (!doc || !pdfCanvasRef.current || !pdfContainerRef.current) return;
+        try {
+          const page = await doc.getPage(pageNum);
+          const containerWidth = Math.max(pdfContainerRef.current.clientWidth - 20, 260);
+          const unscaled = page.getViewport({ scale: 1 });
+          const scale = Math.min(Math.max(containerWidth / unscaled.width, 0.5), 1.8);
+          const viewport = page.getViewport({ scale });
+
+          const canvas = pdfCanvasRef.current;
+          const ctx = canvas.getContext('2d');
+          const dpr = window.devicePixelRatio || 1;
+          canvas.width = Math.floor(viewport.width * dpr);
+          canvas.height = Math.floor(viewport.height * dpr);
+          canvas.style.width = `${Math.floor(viewport.width)}px`;
+          canvas.style.height = `${Math.floor(viewport.height)}px`;
+
+          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+          await page.render({ canvasContext: ctx, viewport }).promise;
+        } catch (err) {
+          console.error('PDF 렌더 오류:', err);
+        }
+      }, []);
+
+      useEffect(() => {
+        if (mode === 'pdf' && pdfDoc) {
+          renderPdfPage(pdfDoc, currentPage);
+        }
+      }, [mode, pdfDoc, currentPage, renderPdfPage]);
+
+      const handlePdfUpload = async (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        if (file.type !== 'application/pdf') {
+          showToast('PDF 파일만 연동할 수 있습니다.', 'error');
+          return;
+        }
+        try {
+          const buffer = await file.arrayBuffer();
+          const loadedPdf = await window.pdfjsLib.getDocument({ data: buffer }).promise;
+          setPdfDoc(loadedPdf);
+          setPdfFileName(file.name);
+          setTotalPages(loadedPdf.numPages);
+          setCurrentPage(1);
+          setMode('pdf');
+          if (!isTitleManual && title === DEFAULT_TITLE) {
+            setTitle(file.name.replace(/\.pdf$/i, ''));
+          }
+          showToast(`PDF "${file.name}" (${loadedPdf.numPages}p) 연동 완료`, 'success');
+        } catch (err) {
+          showToast('PDF 파일을 불러오지 못했습니다.', 'error');
+        } finally {
+          e.target.value = '';
+        }
+      };
+
+      const goToPage = (target) => {
+        if (!pdfDoc) return;
+        const clamped = Math.max(1, Math.min(totalPages, target));
+        if (clamped === currentPage) return;
+        setCurrentPage(clamped);
+
+        if (recStatus === 'recording' || recStatus === 'paused') {
+          const nowSec = elapsedRef.current;
+          setPageTimestamps((prev) => {
+            const next = [...prev];
+            if (next.length > 0) {
+              next[next.length - 1] = { ...next[next.length - 1], endSec: nowSec };
+            }
+            next.push({ id: `pt_${Date.now()}`, page: clamped, startSec: nowSec, endSec: null });
+            return next;
+          });
+        }
+      };
+
+      // -----------------------------------------------------------------------
+      // Web Speech API (실시간 STT)
+      // -----------------------------------------------------------------------
+      const startSpeechRecognition = useCallback(() => {
+        const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+        if (!SpeechRecognition) return;
+        try {
+          const recog = new SpeechRecognition();
+          recog.lang = sttLang;
+          recog.continuous = true;
+          recog.interimResults = true;
+
+          recog.onresult = (event) => {
+            let interim = '';
+            for (let i = event.resultIndex; i < event.results.length; i++) {
+              const result = event.results[i];
+              const text = result[0].transcript.trim();
+              if (result.isFinal && text) {
+                const nowSec = elapsedRef.current;
+                setTranscript((prev) => [
+                  ...prev,
+                  {
+                    id: `tr_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+                    timeSec: nowSec,
+                    text,
+                    page: modeRef.current === 'pdf' ? currentPageRef.current : null,
+                  },
+                ]);
+                // 새 발화가 들어오면 실시간 요약이 반영되도록 기존 AI 캐시 리셋
+                setAiAnalysis(null);
+              } else {
+                interim += text + ' ';
+              }
+            }
+            setInterimText(interim.trim());
+          };
+
+          recog.onend = () => {
+            if (recStatusRef.current === 'recording') {
+              try { recog.start(); } catch (_) {}
+            }
+          };
+
+          recognitionRef.current = recog;
+          recog.start();
+        } catch (err) {
+          console.warn('STT 시작 불가:', err);
+        }
+      }, [sttLang]);
+
+      const stopSpeechRecognition = () => {
+        if (recognitionRef.current) {
+          try {
+            recognitionRef.current.onend = null;
+            recognitionRef.current.stop();
+          } catch (_) {}
+          recognitionRef.current = null;
+        }
+        setInterimText('');
+      };
+
+      const persistCurrentSession = useCallback(
+        async (overrides = {}) => {
+          const id = overrides.id || activeRecordId || `rec_${Date.now()}`;
+          const finalTitle = overrides.title ?? (title.trim() || DEFAULT_TITLE);
+          const record = {
+            id,
+            title: finalTitle,
+            isTitleManual: overrides.isTitleManual ?? isTitleManual,
+            mode: overrides.mode ?? mode,
+            pdfFileName: overrides.pdfFileName ?? pdfFileName,
+            durationSec: overrides.durationSec ?? (duration || elapsedRef.current),
+            isVirtualMode: overrides.isVirtualMode ?? isVirtualMode,
+            audioBlob: overrides.audioBlob !== undefined ? overrides.audioBlob : audioBlob,
+            transcript: overrides.transcript ?? transcript,
+            tags: overrides.tags ?? tags,
+            pageTimestamps: overrides.pageTimestamps ?? pageTimestamps,
+            aiAnalysis: overrides.aiAnalysis !== undefined ? overrides.aiAnalysis : aiAnalysis,
+            checkedTasks: overrides.checkedTasks ?? checkedTasks,
+            customTodos: overrides.customTodos ?? customTodos,
+            createdAt: overrides.createdAt || createdAt || new Date().toISOString(),
+          };
+          await dbSaveRecording(record);
+          setActiveRecordId(id);
+          await refreshRecordings();
+          return record;
+        },
+        [
+          activeRecordId, title, isTitleManual, mode, pdfFileName, duration, isVirtualMode,
+          audioBlob, transcript, tags, pageTimestamps, aiAnalysis, checkedTasks, customTodos,
+          createdAt, refreshRecordings,
+        ]
+      );
+
+      // 녹음 종료 및 자동 저장
+      const stopRecording = useCallback(
+        (isAutoLimit = false) => {
+          clearInterval(timerRef.current);
+          stopSpeechRecognition();
+          const finalSec = Math.max(1, elapsedRef.current);
+          setDuration(finalSec);
+          setRecStatus('stopped');
+
+          let finalizedPageTs = pageTimestamps;
+          if (pageTimestamps.length > 0) {
+            finalizedPageTs = pageTimestamps.map((pt, idx) =>
+              idx === pageTimestamps.length - 1 ? { ...pt, endSec: finalSec } : pt
+            );
+            setPageTimestamps(finalizedPageTs);
+          }
+
+          if (!isVirtualMode && mediaRecorderRef.current && mediaRecorderRef.current.state !== 'inactive') {
+            mediaRecorderRef.current.onstop = async () => {
+              const blob = new Blob(audioChunksRef.current, { type: 'audio/webm' });
+              const url = URL.createObjectURL(blob);
+              setAudioBlob(blob);
+              setAudioUrl(url);
+              if (streamRef.current) {
+                streamRef.current.getTracks().forEach((t) => t.stop());
+              }
+              await persistCurrentSession({
+                durationSec: finalSec,
+                audioBlob: blob,
+                pageTimestamps: finalizedPageTs,
+              });
+              showToast(
+                isAutoLimit ? '최대 3시간 도달로 자동 저장되었습니다.' : '녹음 및 노션 요약이 자동 저장되었습니다.',
+                'success'
+              );
+            };
+            mediaRecorderRef.current.stop();
+          } else {
+            persistCurrentSession({
+              durationSec: finalSec,
+              audioBlob: null,
+              pageTimestamps: finalizedPageTs,
+            }).then(() => {
+              showToast(
+                isAutoLimit ? '최대 3시간 도달로 자동 저장되었습니다.' : '노트가 자동 저장되었습니다.',
+                'success'
+              );
+            });
+          }
+        },
+        [isVirtualMode, pageTimestamps, persistCurrentSession, showToast]
+      );
+
+      const startTimer = useCallback(() => {
+        clearInterval(timerRef.current);
+        timerRef.current = setInterval(() => {
+          elapsedRef.current += 1;
+          setElapsedSec(elapsedRef.current);
+          if (elapsedRef.current >= MAX_RECORD_SEC) {
+            stopRecording(true);
+          }
+        }, 1000);
+      }, [stopRecording]);
+
+      const startNewNote = () => {
+        if (recStatus === 'recording' || recStatus === 'paused') {
+          showToast('녹음을 먼저 종료해 주세요.', 'warning');
+          return;
+        }
+        stopTts();
+        if (audioUrl) URL.revokeObjectURL(audioUrl);
+        setActiveRecordId(null);
+        setTitle(DEFAULT_TITLE);
+        setIsTitleManual(false);
+        setCreatedAt(new Date().toISOString());
+        setMode('voice');
+        setPdfDoc(null);
+        setPdfFileName('');
+        setTotalPages(0);
+        setCurrentPage(1);
+        setPageTimestamps([]);
+        setRecStatus('idle');
+        setIsVirtualMode(false);
+        elapsedRef.current = 0;
+        setElapsedSec(0);
+        setDuration(0);
+        setPlayTime(0);
+        setIsPlaying(false);
+        setAudioBlob(null);
+        setAudioUrl(null);
+        setTranscript([]);
+        setTags([]);
+        setAiAnalysis(null);
+        setCheckedTasks({});
+        setCustomTodos([]);
+        setQuizAnswers({});
+        setCollapsedSections({});
+        setActiveTab('notion');
+        setMobileSidebarOpen(false);
+      };
+
+      const startRecording = async () => {
+        stopTts();
+        if (audioUrl) {
+          URL.revokeObjectURL(audioUrl);
+          setAudioUrl(null);
+          setAudioBlob(null);
+        }
+        setActiveRecordId(`rec_${Date.now()}`);
+        setCreatedAt(new Date().toISOString());
+        setIsPlaying(false);
+        setPlayTime(0);
+        setDuration(0);
+        elapsedRef.current = 0;
+        setElapsedSec(0);
+        setTranscript([]);
+        setTags([]);
+        setAiAnalysis(null);
+        setCheckedTasks({});
+        setCustomTodos([]);
+        setQuizAnswers({});
+        if (!isTitleManual) setTitle(DEFAULT_TITLE);
+
+        if (mode === 'pdf' && pdfDoc) {
+          setPageTimestamps([{ id: `pt_${Date.now()}`, page: currentPage, startSec: 0, endSec: null }]);
+        } else {
+          setPageTimestamps([]);
+        }
+
+        if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+          try {
+            const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+            streamRef.current = stream;
+            const mimeOptions = [
+              { mimeType: 'audio/webm;codecs=opus', audioBitsPerSecond: 24000 },
+              { mimeType: 'audio/webm', audioBitsPerSecond: 32000 },
+              {},
+            ];
+            let recorder = null;
+            for (const opt of mimeOptions) {
+              if (!opt.mimeType || MediaRecorder.isTypeSupported(opt.mimeType)) {
+                recorder = new MediaRecorder(stream, opt);
+                break;
+              }
+            }
+            audioChunksRef.current = [];
+            recorder.ondataavailable = (ev) => {
+              if (ev.data.size > 0) audioChunksRef.current.push(ev.data);
+            };
+            mediaRecorderRef.current = recorder;
+            recorder.start(1000);
+
+            setIsVirtualMode(false);
+            setRecStatus('recording');
+            startTimer();
+            startSpeechRecognition();
+            showToast('녹음 시작 — 말하는 즉시 제목과 노션 요약이 정리됩니다.', 'success');
+            return;
+          } catch (err) {
+            console.warn('마이크 미지원/거부 -> 가상 모드 전환:', err);
+          }
+        }
+
+        setIsVirtualMode(true);
+        setRecStatus('recording');
+        startTimer();
+        showToast('가상 모드로 시작했습니다. [샘플 발화] 버튼으로 실시간 요약을 체험해 보세요.', 'warning');
+      };
+
+      const togglePause = () => {
+        if (recStatus === 'recording') {
+          clearInterval(timerRef.current);
+          stopSpeechRecognition();
+          if (!isVirtualMode && mediaRecorderRef.current?.state === 'recording') {
+            mediaRecorderRef.current.pause();
+          }
+          setRecStatus('paused');
+        } else if (recStatus === 'paused') {
+          if (!isVirtualMode && mediaRecorderRef.current?.state === 'paused') {
+            mediaRecorderRef.current.resume();
+          }
+          startTimer();
+          if (!isVirtualMode) startSpeechRecognition();
+          setRecStatus('recording');
+        }
+      };
+
+      // 샘플 발화 추가 (실시간 제목/서머리 자동 정리 체험)
+      const addSampleUtterance = () => {
+        const text = SAMPLE_UTTERANCES[sampleIdx % SAMPLE_UTTERANCES.length];
+        setSampleIdx((prev) => prev + 1);
+        const nowSec =
+          recStatus === 'recording' || recStatus === 'paused'
+            ? elapsedRef.current
+            : transcript.length * 14;
+        setTranscript((prev) => [
+          ...prev,
+          {
+            id: `tr_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+            timeSec: nowSec,
+            text,
+            page: mode === 'pdf' ? currentPage : null,
+          },
+        ]);
+        setAiAnalysis(null);
+      };
+
+      // 수동 텍스트 문장 추가
+      const addManualUtterance = (e) => {
+        e.preventDefault();
+        const trimmed = manualLine.trim();
+        if (!trimmed) return;
+        const nowSec =
+          recStatus === 'recording' || recStatus === 'paused'
+            ? elapsedRef.current
+            : Math.floor(playTime) || transcript.length * 10;
+        setTranscript((prev) => [
+          ...prev,
+          {
+            id: `tr_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+            timeSec: nowSec,
+            text: trimmed,
+            page: mode === 'pdf' ? currentPage : null,
+          },
+        ]);
+        setAiAnalysis(null);
+        setManualLine('');
+      };
+
+      // 스마트 태그 추가
+      const addSmartTag = (type) => {
+        const nowSec = recStatus === 'recording' || recStatus === 'paused' ? elapsedRef.current : Math.floor(playTime);
+        const defaultMemos = {
+          '중요': '핵심 포인트 / 시험 출제 유력',
+          '할 일': '후속 실행 액션 아이템',
+          '질문': '추가 확인이 필요한 질문',
+        };
+        const memo = quickMemo.trim() || defaultMemos[type];
+        setTags((prev) => [
+          ...prev,
+          {
+            id: `tag_${Date.now()}`,
+            timeSec: nowSec,
+            type,
+            memo,
+            page: mode === 'pdf' ? currentPage : null,
+          },
+        ]);
+        setQuickMemo('');
+        showToast(`[${type}] 태그 기록 (${formatMS(nowSec)})`, 'success');
+      };
+
+      const updateTranscriptText = (id, newText) => {
+        setTranscript((prev) => prev.map((item) => (item.id === id ? { ...item, text: newText } : item)));
+        setAiAnalysis(null);
+      };
+
+      // AI 심화 노션 요약 실행
+      const runAiSummary = async () => {
+        if (transcript.length === 0 && tags.length === 0) {
+          showToast('정리할 텍스트가 없습니다. 녹음하거나 [샘플 발화]를 눌러보세요.', 'warning');
+          return;
+        }
+        setIsAnalyzing(true);
+        setActiveTab('notion');
+        try {
+          const result = await analyzeWithGemini(title, transcript, tags, geminiApiKey);
+          setAiAnalysis(result);
+          if (!isTitleManual && result.suggestedTitle) {
+            setTitle(result.suggestedTitle);
+          }
+          setQuizAnswers({});
+          if (activeRecordId || recStatus === 'stopped') {
+            await persistCurrentSession({
+              title: !isTitleManual && result.suggestedTitle ? result.suggestedTitle : title,
+              aiAnalysis: result,
+            });
+          }
+          if (result._apiError) {
+            showToast('Gemini API 호출에 실패해 로컬 노션 요약으로 정리했습니다.', 'warning');
+          } else if (result._isFallback) {
+            showToast('로컬 노션 스마트 요약 및 퀴즈 정리가 완료되었습니다.', 'success');
+          } else {
+            showToast('Gemini AI 노션 심화 요약이 완료되었습니다.', 'success');
+          }
+        } catch (err) {
+          showToast('요약 분석 중 오류가 발생했습니다.', 'error');
+        } finally {
+          setIsAnalyzing(false);
+        }
+      };
+
+      // 저장된 노트 불러오기
+      const loadRecording = (rec) => {
+        if (recStatus === 'recording' || recStatus === 'paused') {
+          showToast('현재 녹음을 먼저 종료해 주세요.', 'warning');
+          return;
+        }
+        stopTts();
+        if (audioUrl) URL.revokeObjectURL(audioUrl);
+
+        setActiveRecordId(rec.id);
+        setTitle(rec.title || DEFAULT_TITLE);
+        setIsTitleManual(rec.isTitleManual ?? true);
+        setCreatedAt(rec.createdAt || new Date().toISOString());
+        setMode(rec.mode || 'voice');
+        setPdfFileName(rec.pdfFileName || '');
+        setPdfDoc(null);
+        setPageTimestamps(rec.pageTimestamps || []);
+        setDuration(rec.durationSec || 0);
+        setElapsedSec(rec.durationSec || 0);
+        elapsedRef.current = rec.durationSec || 0;
+        setIsVirtualMode(!!rec.isVirtualMode || !rec.audioBlob);
+        setTranscript(rec.transcript || []);
+        setTags(rec.tags || []);
+        setAiAnalysis(rec.aiAnalysis || null);
+        setCheckedTasks(rec.checkedTasks || {});
+        setCustomTodos(rec.customTodos || []);
+        setQuizAnswers({});
+        setCollapsedSections({});
+        setRecStatus('stopped');
+        setIsPlaying(false);
+        setPlayTime(0);
+
+        if (rec.audioBlob) {
+          const url = URL.createObjectURL(rec.audioBlob);
+          setAudioBlob(rec.audioBlob);
+          setAudioUrl(url);
+        } else {
+          setAudioBlob(null);
+          setAudioUrl(null);
+        }
+        setMobileSidebarOpen(false);
+      };
+
+      const confirmDelete = async () => {
+        if (!deleteTarget) return;
+        await dbDeleteRecording(deleteTarget.id);
+        if (activeRecordId === deleteTarget.id) {
+          startNewNote();
+        }
+        setDeleteTarget(null);
+        await refreshRecordings();
+        showToast('노트가 삭제되었습니다.', 'success');
+      };
+
+      // 구간 점프 재생
+      const jumpToTime = (sec, page = null) => {
+        if (page && mode === 'pdf' && pdfDoc) {
+          setCurrentPage(page);
+        }
+        if (recStatus !== 'stopped') {
+          showToast(`${formatMS(sec)} 지점 (녹음 종료 후 오디오 재생 가능)`, 'info');
+          return;
+        }
+        stopTts();
+        const safeSec = Math.min(sec, duration || sec);
+        setPlayTime(safeSec);
+        if (!isVirtualMode && audioRef.current) {
+          audioRef.current.currentTime = safeSec;
+          audioRef.current.playbackRate = playbackRate;
+          audioRef.current.play().catch(() => {});
+          setIsPlaying(true);
+        } else {
+          setIsPlaying(true);
+        }
+      };
+
+      // 오디오 엘리먼트 동기화
+      useEffect(() => {
+        const audio = audioRef.current;
+        if (!audio) return;
+        const onTime = () => setPlayTime(audio.currentTime);
+        const onMeta = () => {
+          if (isFinite(audio.duration) && audio.duration > 0) {
+            setDuration(Math.floor(audio.duration));
+          }
+        };
+        const onEnd = () => setIsPlaying(false);
+        audio.addEventListener('timeupdate', onTime);
+        audio.addEventListener('loadedmetadata', onMeta);
+        audio.addEventListener('ended', onEnd);
+        return () => {
+          audio.removeEventListener('timeupdate', onTime);
+          audio.removeEventListener('loadedmetadata', onMeta);
+          audio.removeEventListener('ended', onEnd);
+        };
+      }, [audioUrl]);
+
+      // 가상 재생 시뮬레이션
+      useEffect(() => {
+        if (!isVirtualMode || recStatus !== 'stopped') return;
+        if (isPlaying) {
+          clearInterval(virtualPlayTimerRef.current);
+          virtualPlayTimerRef.current = setInterval(() => {
+            setPlayTime((prev) => {
+              const next = prev + 0.25 * playbackRate;
+              if (next >= (duration || 1)) {
+                setIsPlaying(false);
+                return duration || 1;
+              }
+              return next;
+            });
+          }, 250);
+        } else {
+          clearInterval(virtualPlayTimerRef.current);
+        }
+        return () => clearInterval(virtualPlayTimerRef.current);
+      }, [isVirtualMode, recStatus, isPlaying, playbackRate, duration]);
+
+      const togglePlay = () => {
+        if (recStatus !== 'stopped') return;
+        if (!isPlaying) stopTts();
+        if (!isVirtualMode && audioRef.current) {
+          if (isPlaying) {
+            audioRef.current.pause();
+            setIsPlaying(false);
+          } else {
+            audioRef.current.playbackRate = playbackRate;
+            audioRef.current.play().catch(() => {});
+            setIsPlaying(true);
+          }
+        } else {
+          if (playTime >= duration) setPlayTime(0);
+          setIsPlaying((p) => !p);
+        }
+      };
+
+      // 노션 마크다운 클립보드 복사
+      const copyNotionMarkdown = async () => {
+        if (transcript.length === 0 && tags.length === 0) {
+          showToast('복사할 내용이 아직 없습니다.', 'warning');
+          return;
+        }
+        const md = buildNotionMarkdown(
+          title,
+          duration || elapsedSec,
+          createdAt,
+          activeNotionData,
+          tags,
+          transcript,
+          checkedTasks
+        );
+        try {
+          await navigator.clipboard.writeText(md);
+          setCopiedNotion(true);
+          setTimeout(() => setCopiedNotion(false), 2000);
+          showToast('노션 마크다운 형식으로 복사되었습니다. 노션에 바로 붙여넣으세요!', 'success');
+        } catch {
+          showToast('클립보드 복사에 실패했습니다. .MD 내보내기를 이용해 주세요.', 'error');
+        }
+      };
+
+      // 파일 다운로드 (.MD / .TXT / .WEBM)
+      const downloadTextFile = (ext) => {
+        const content = buildNotionMarkdown(
+          title,
+          duration || elapsedSec,
+          createdAt,
+          activeNotionData,
+          tags,
+          transcript,
+          checkedTasks
+        );
+        const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `${(title || 'note').replace(/[^\w가-힣\s-]/g, '').replace(/\s+/g, '_')}.${ext}`;
+        a.click();
+        URL.revokeObjectURL(url);
+        setShowExportMenu(false);
+        showToast(`${ext.toUpperCase()} 파일 다운로드 완료`, 'success');
+      };
+
+      const downloadAudio = () => {
+        setShowExportMenu(false);
+        if (!audioUrl) {
+          showToast('가상 모드에서는 오디오 파일이 생성되지 않습니다.', 'warning');
+          return;
+        }
+        const a = document.createElement('a');
+        a.href = audioUrl;
+        a.download = `${(title || 'recording').replace(/\s+/g, '_')}.webm`;
+        a.click();
+      };
+
+      // 커스텀 할 일 추가
+      const handleAddTodo = (e) => {
+        e.preventDefault();
+        const trimmed = newTodoText.trim();
+        if (!trimmed) return;
+        setCustomTodos((prev) => [...prev, { task: trimmed, owner: '본인', due: '직접 추가' }]);
+        setNewTodoText('');
+      };
+
+      // 설정 저장 (MCP 서버 URL + Gemini API 키)
+      const saveApiKey = async () => {
+        const cleanedKey = tempApiKey.trim();
+        const cleanedMcp = (tempMcpUrl.trim() || DEFAULT_MCP_VOICE_URL);
+        setGeminiApiKey(cleanedKey);
+        if (cleanedKey) {
+          localStorage.setItem('svn_gemini_key', cleanedKey);
+        } else {
+          localStorage.removeItem('svn_gemini_key');
+        }
+        setMcpUrl(cleanedMcp);
+        mcpUrlRef.current = cleanedMcp;
+        localStorage.setItem('svn_mcp_url', cleanedMcp);
+        setShowSettingsModal(false);
+        await connectMcpVoiceServer(cleanedMcp, false);
+      };
+
+      // 저장된 노트 편집 시 자동 동기화 (디바운스 700ms)
+      useEffect(() => {
+        if (!activeRecordId || recStatus !== 'stopped') return;
+        const timer = setTimeout(() => {
+          persistCurrentSession().catch(() => {});
+        }, 700);
+        return () => clearTimeout(timer);
+      }, [activeRecordId, recStatus, title, transcript, tags, checkedTasks, customTodos, persistCurrentSession]);
+
+      const filteredRecordings = useMemo(() => {
+        const q = searchQuery.trim().toLowerCase();
+        if (!q) return recordings;
+        return recordings.filter((r) => (r.title || '').toLowerCase().includes(q));
+      }, [recordings, searchQuery]);
+
+      const progressPct = Math.min(100, (elapsedSec / MAX_RECORD_SEC) * 100);
+      const currentTtsSegment = ttsActiveSeg || ttsSegments[ttsIndex] || null;
+      const showSuggestedTitleChip =
+        isTitleManual &&
+        activeNotionData.suggestedTitle &&
+        activeNotionData.suggestedTitle !== DEFAULT_TITLE &&
+        activeNotionData.suggestedTitle !== title;
+
+      // =========================================================================
+      // 렌더링 (간결한 Notion 스타일 워크스페이스)
+      // =========================================================================
+      return (
+        <div className="min-h-screen flex bg-white text-[#37352F]">
+          {/* 토스트 알림 */}
+          {toast && (
+            <div className="fixed bottom-5 right-5 z-50 max-w-sm">
+              <div className="px-4 py-2.5 rounded-lg bg-[#37352F] text-white text-xs font-medium shadow-lg flex items-center gap-2">
+                <span
+                  className={`w-1.5 h-1.5 rounded-full shrink-0 ${
+                    toast.type === 'success'
+                      ? 'bg-emerald-400'
+                      : toast.type === 'error'
+                      ? 'bg-rose-400'
+                      : toast.type === 'warning'
+                      ? 'bg-amber-400'
+                      : 'bg-sky-400'
+                  }`}
+                />
+                <span>{toast.message}</span>
+              </div>
+            </div>
+          )}
+
+          {/* 삭제 확인 모달 */}
+          {deleteTarget && (
+            <div className="fixed inset-0 z-50 bg-black/30 backdrop-blur-[1px] flex items-center justify-center p-4">
+              <div className="bg-white rounded-xl max-w-sm w-full p-5 shadow-xl border border-[#E9E9E7] space-y-4">
+                <h3 className="text-sm font-semibold text-[#37352F]">노트를 삭제할까요?</h3>
+                <p className="text-xs text-[#787774] leading-relaxed">
+                  <strong>"{deleteTarget.title}"</strong>의 오디오, 스크립트, 요약 데이터가 브라우저 저장소에서 영구 삭제됩니다.
+                </p>
+                <div className="flex justify-end gap-2">
+                  <button
+                    onClick={() => setDeleteTarget(null)}
+                    className="px-3 py-1.5 rounded-md text-xs font-medium text-[#787774] hover:bg-[#EFEFED] transition cursor-pointer"
+                  >
+                    취소
+                  </button>
+                  <button
+                    onClick={confirmDelete}
+                    className="px-3 py-1.5 rounded-md text-xs font-medium text-white bg-[#E03E3E] hover:bg-rose-700 transition cursor-pointer"
+                  >
+                    삭제
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* MCP 부드러운 목소리 & Gemini 설정 모달 */}
+          {showSettingsModal && (
+            <div className="fixed inset-0 z-50 bg-black/30 backdrop-blur-[1px] flex items-center justify-center p-4">
+              <div className="bg-white rounded-xl max-w-md w-full p-5 shadow-xl border border-[#E9E9E7] space-y-5">
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between">
+                    <h3 className="text-sm font-semibold text-[#37352F]">MCP 부드러운 목소리 서버</h3>
+                    <span
+                      className={`inline-flex items-center gap-1.5 text-[11px] font-medium ${
+                        mcpConnected ? 'text-emerald-700' : 'text-[#9B9A97]'
+                      }`}
+                    >
+                      <span
+                        className={`w-1.5 h-1.5 rounded-full ${
+                          mcpConnected ? 'bg-emerald-500' : 'bg-[#C7C7C4]'
+                        }`}
+                      />
+                      {mcpConnected ? '연결됨' : '미연결'}
+                    </span>
+                  </div>
+                  <p className="text-xs text-[#787774] leading-relaxed">
+                    로컬 MCP 서버(<code className="px-1 py-0.5 bg-[#F1F1EF] rounded text-[11px]">start_voice_mcp.bat</code>)를 실행하면 무료 Neural 부드러운 목소리 6종을 사용할 수 있습니다.
+                  </p>
+                  <input
+                    type="text"
+                    value={tempMcpUrl}
+                    onChange={(e) => setTempMcpUrl(e.target.value)}
+                    placeholder="http://127.0.0.1:8765/mcp"
+                    className="w-full px-3 py-2 text-xs font-mono border border-[#E9E9E7] rounded-md focus:outline-none focus:border-[#37352F]"
+                  />
+                </div>
+
+                <div className="space-y-2 pt-3 border-t border-[#E9E9E7]">
+                  <h3 className="text-sm font-semibold text-[#37352F]">Gemini AI 심화 요약 (선택)</h3>
+                  <p className="text-xs text-[#787774] leading-relaxed">
+                    API 키 없이도 실시간 노션 요약과 MCP 음성 브리핑이 동작합니다. 더 정교한 요약을 원할 때만 입력하세요.
+                  </p>
+                  <input
+                    type="password"
+                    value={tempApiKey}
+                    onChange={(e) => setTempApiKey(e.target.value)}
+                    placeholder="AIzaSy... (비워두면 로컬 요약 사용)"
+                    className="w-full px-3 py-2 text-xs border border-[#E9E9E7] rounded-md focus:outline-none focus:border-[#37352F]"
+                  />
+                </div>
+
+                <div className="flex justify-end gap-2">
+                  <button
+                    onClick={() => setShowSettingsModal(false)}
+                    className="px-3 py-1.5 rounded-md text-xs font-medium text-[#787774] hover:bg-[#EFEFED] cursor-pointer"
+                  >
+                    닫기
+                  </button>
+                  <button
+                    onClick={saveApiKey}
+                    className="px-3 py-1.5 rounded-md text-xs font-medium text-white bg-[#37352F] hover:bg-black cursor-pointer"
+                  >
+                    저장 및 연결
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* 숨겨진 오디오 & PDF 파일 입력 */}
+          {audioUrl && <audio ref={audioRef} src={audioUrl} className="hidden" />}
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept="application/pdf"
+            onChange={handlePdfUpload}
+            className="hidden"
+          />
+
+          {/* 모바일 사이드바 백드롭 */}
+          {mobileSidebarOpen && (
+            <div
+              onClick={() => setMobileSidebarOpen(false)}
+              className="fixed inset-0 bg-black/25 z-30 lg:hidden"
+            />
+          )}
+
+          {/* 좌측 노션 스타일 사이드바 */}
+          <aside
+            className={`fixed lg:static inset-y-0 left-0 z-40 bg-[#F7F7F5] border-r border-[#E9E9E7] flex flex-col transition-all duration-200 ${
+              mobileSidebarOpen ? 'translate-x-0 w-64' : '-translate-x-full lg:translate-x-0'
+            } ${sidebarOpen ? 'lg:w-64' : 'lg:w-0 lg:overflow-hidden lg:border-r-0'}`}
+          >
+            <div className="h-12 px-3.5 flex items-center justify-between shrink-0">
+              <div className="flex items-center gap-2 min-w-0">
+                <div className="w-5 h-5 rounded bg-[#37352F] text-white flex items-center justify-center text-[11px] font-bold shrink-0">
+                  N
+                </div>
+                <span className="text-xs font-semibold text-[#37352F] truncate">보이스 노트</span>
+              </div>
+              <button
+                onClick={() => {
+                  setSidebarOpen(false);
+                  setMobileSidebarOpen(false);
+                }}
+                className="p-1 rounded hover:bg-[#EFEFED] text-[#787774] cursor-pointer"
+                title="사이드바 접기"
+              >
+                <Icon.Sidebar className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="px-2.5 pb-2 space-y-1.5">
+              <button
+                onClick={startNewNote}
+                className="w-full py-1.5 px-2.5 rounded-md hover:bg-[#EFEFED] text-[#37352F] text-xs font-medium flex items-center gap-2 transition cursor-pointer"
+              >
+                <Icon.Plus className="w-3.5 h-3.5 text-[#787774]" />
+                <span>새 노트</span>
+              </button>
+
+              <div className="relative">
+                <Icon.Search className="w-3.5 h-3.5 text-[#9B9A97] absolute left-2.5 top-1/2 -translate-y-1/2" />
+                <input
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="노트 검색"
+                  className="w-full pl-8 pr-2.5 py-1.5 text-xs bg-white/70 border border-[#E9E9E7] rounded-md text-[#37352F] placeholder:text-[#9B9A97] focus:outline-none focus:bg-white focus:border-[#C7C7C4]"
+                />
+              </div>
+            </div>
+
+            <div className="flex-1 overflow-y-auto px-2 py-2 space-y-0.5">
+              <div className="px-2 py-1 text-[11px] font-medium text-[#9B9A97]">
+                내 노트 ({filteredRecordings.length})
+              </div>
+              {filteredRecordings.length === 0 ? (
+                <p className="px-2 py-6 text-[11px] text-[#9B9A97] leading-relaxed">
+                  저장된 노트가 없습니다. 녹음을 종료하면 자동으로 저장됩니다.
+                </p>
+              ) : (
+                filteredRecordings.map((rec) => {
+                  const isActive = rec.id === activeRecordId;
+                  return (
+                    <div
+                      key={rec.id}
+                      onClick={() => loadRecording(rec)}
+                      className={`group px-2 py-1.5 rounded-md flex items-center justify-between gap-1.5 cursor-pointer transition ${
+                        isActive ? 'bg-[#EFEFED] text-[#37352F]' : 'text-[#5A5852] hover:bg-[#EFEFED]/70'
+                      }`}
+                    >
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center gap-1.5">
+                          <Icon.FileText className="w-3.5 h-3.5 text-[#9B9A97] shrink-0" />
+                          <span className="text-xs font-medium truncate">{rec.title || DEFAULT_TITLE}</span>
+                        </div>
+                        <div className="pl-5 mt-0.5 text-[10px] text-[#9B9A97] flex items-center gap-1.5">
+                          <span className="font-mono">{formatMS(rec.durationSec)}</span>
+                          <span>·</span>
+                          <span>{formatDateShort(rec.createdAt)}</span>
+                        </div>
+                      </div>
+                      <button
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setDeleteTarget(rec);
+                        }}
+                        className="opacity-0 group-hover:opacity-100 p-1 rounded hover:bg-[#E2E2DF] text-[#787774] hover:text-[#E03E3E] transition cursor-pointer"
+                        title="삭제"
+                      >
+                        <Icon.Trash className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  );
+                })
+              )}
+            </div>
+
+            <div className="p-2.5 border-t border-[#E9E9E7] flex items-center justify-between text-[11px] text-[#787774]">
+              <button
+                onClick={() => {
+                  setTempApiKey(geminiApiKey);
+                  setTempMcpUrl(mcpUrl);
+                  setShowSettingsModal(true);
+                }}
+                className="flex items-center gap-1.5 px-2 py-1 rounded hover:bg-[#EFEFED] transition cursor-pointer"
+              >
+                <Icon.Settings className="w-3.5 h-3.5" />
+                <span>{mcpConnected ? 'MCP 음성 · 설정' : 'MCP / AI 설정'}</span>
+              </button>
+              <span className="text-[10px] text-[#9B9A97]">최대 3시간</span>
+            </div>
+          </aside>
+
+          {/* 우측 메인 문서 캔버스 */}
+          <div className="flex-1 flex flex-col min-w-0">
+            {/* 상단 미니멀 헤더 */}
+            <header className="sticky top-0 z-20 h-12 bg-white/95 backdrop-blur border-b border-[#E9E9E7] px-3 sm:px-5 flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2 min-w-0">
+                {!sidebarOpen && (
+                  <button
+                    onClick={() => setSidebarOpen(true)}
+                    className="hidden lg:inline-flex p-1.5 rounded hover:bg-[#EFEFED] text-[#787774] cursor-pointer"
+                    title="사이드바 열기"
+                  >
+                    <Icon.Sidebar className="w-4 h-4" />
+                  </button>
+                )}
+                <button
+                  onClick={() => setMobileSidebarOpen(true)}
+                  className="lg:hidden p-1.5 rounded hover:bg-[#EFEFED] text-[#787774] cursor-pointer"
+                  aria-label="메뉴 열기"
+                >
+                  <Icon.Menu className="w-4 h-4" />
+                </button>
+                <span className="text-xs text-[#787774] truncate max-w-[160px] sm:max-w-xs">
+                  {title || DEFAULT_TITLE}
+                </span>
+                {recStatus === 'recording' && (
+                  <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-rose-50 text-[#E03E3E] text-[11px] font-medium shrink-0">
+                    <span className="w-1.5 h-1.5 rounded-full bg-[#E03E3E] animate-pulse" />
+                    녹음 중
+                  </span>
+                )}
+                {ttsStatus === 'speaking' && (
+                  <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-blue-50 text-[#2383E2] text-[11px] font-medium shrink-0">
+                    <Icon.Volume className="w-3 h-3" />
+                    읽어주는 중
+                  </span>
+                )}
+              </div>
+
+              <div className="flex items-center gap-1">
+                <button
+                  onClick={copyNotionMarkdown}
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md hover:bg-[#EFEFED] text-xs font-medium text-[#37352F] transition cursor-pointer"
+                  title="노션에 바로 붙여넣을 수 있는 마크다운 복사"
+                >
+                  {copiedNotion ? (
+                    <Icon.Check className="w-3.5 h-3.5 text-emerald-600" />
+                  ) : (
+                    <Icon.Copy className="w-3.5 h-3.5 text-[#787774]" />
+                  )}
+                  <span className="hidden sm:inline">{copiedNotion ? '복사됨' : '노션 복사'}</span>
+                </button>
+
+                <button
+                  onClick={() => fileInputRef.current?.click()}
+                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md hover:bg-[#EFEFED] text-xs font-medium text-[#787774] hover:text-[#37352F] transition cursor-pointer"
+                  title="PDF 슬라이드 연동 (선택)"
+                >
+                  <Icon.FileText className="w-3.5 h-3.5" />
+                  <span className="hidden sm:inline">PDF</span>
+                </button>
+
+                {/* 내보내기 드롭다운 */}
+                <div className="relative">
+                  <button
+                    onClick={() => setShowExportMenu((v) => !v)}
+                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md hover:bg-[#EFEFED] text-xs font-medium text-[#787774] hover:text-[#37352F] transition cursor-pointer"
+                  >
+                    <Icon.Download className="w-3.5 h-3.5" />
+                    <span className="hidden sm:inline">내보내기</span>
+                  </button>
+                  {showExportMenu && (
+                    <>
+                      <div
+                        className="fixed inset-0 z-10"
+                        onClick={() => setShowExportMenu(false)}
+                      />
+                      <div className="absolute right-0 mt-1 w-40 bg-white rounded-lg shadow-lg border border-[#E9E9E7] py-1 z-20 text-xs">
+                        <button
+                          onClick={() => downloadTextFile('md')}
+                          className="w-full text-left px-3 py-1.5 hover:bg-[#EFEFED] text-[#37352F] cursor-pointer"
+                        >
+                          Markdown (.md)
+                        </button>
+                        <button
+                          onClick={() => downloadTextFile('txt')}
+                          className="w-full text-left px-3 py-1.5 hover:bg-[#EFEFED] text-[#37352F] cursor-pointer"
+                        >
+                          텍스트 (.txt)
+                        </button>
+                        <button
+                          onClick={downloadAudio}
+                          className="w-full text-left px-3 py-1.5 hover:bg-[#EFEFED] text-[#37352F] cursor-pointer"
+                        >
+                          오디오 원본 (.webm)
+                        </button>
+                      </div>
+                    </>
+                  )}
+                </div>
+              </div>
+            </header>
+
+            {/* 본문 노션 문서 영역 */}
+            <main className="flex-1 w-full max-w-3xl mx-auto px-5 sm:px-10 py-8 sm:py-10 space-y-6">
+              {/* 1. 노션 페이지 제목 & 메타 속성 */}
+              <section className="space-y-4">
+                <div>
+                  <input
+                    type="text"
+                    value={title}
+                    onChange={(e) => {
+                      setTitle(e.target.value);
+                      setIsTitleManual(true);
+                    }}
+                    placeholder="제목 없는 노트"
+                    className="w-full text-2xl sm:text-3xl font-bold tracking-tight text-[#37352F] placeholder:text-[#D3D3D0] bg-transparent focus:outline-none"
+                  />
+                  {/* 자동 추천 제목 제안 칩 */}
+                  {showSuggestedTitleChip && (
+                    <div className="mt-2 flex items-center gap-2">
+                      <button
+                        onClick={() => {
+                          setTitle(activeNotionData.suggestedTitle);
+                          setIsTitleManual(false);
+                        }}
+                        className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[#F7F7F5] hover:bg-[#EFEFED] border border-[#E9E9E7] text-xs text-[#787774] hover:text-[#37352F] transition cursor-pointer"
+                      >
+                        <Icon.Sparkles className="w-3 h-3 text-[#2383E2]" />
+                        <span>추천 제목 적용: "{activeNotionData.suggestedTitle}"</span>
+                      </button>
+                    </div>
+                  )}
+                </div>
+
+                {/* 노션 스타일 간결한 속성(Properties) 행 */}
+                <div className="grid grid-cols-[88px_1fr] gap-y-2 text-xs items-center pb-4 border-b border-[#E9E9E7]">
+                  <span className="text-[#9B9A97]">작성일</span>
+                  <span className="text-[#37352F]">{formatDateFull(createdAt)}</span>
+
+                  <span className="text-[#9B9A97]">녹음 시간</span>
+                  <div className="flex items-center gap-2">
+                    <span className="font-mono text-[#37352F]">{formatHMS(elapsedSec)}</span>
+                    <span className="text-[#9B9A97] font-mono">/ 03:00:00</span>
+                    {isVirtualMode && recStatus !== 'idle' && (
+                      <span className="px-1.5 py-0.5 rounded bg-[#FBF3DB] text-[#787774] text-[10px] font-medium">
+                        가상 모드
+                      </span>
+                    )}
+                  </div>
+
+                  <span className="text-[#9B9A97]">인식 언어</span>
+                  <div className="flex items-center gap-2">
+                    <select
+                      value={sttLang}
+                      onChange={(e) => setSttLang(e.target.value)}
+                      className="text-xs text-[#37352F] bg-transparent hover:bg-[#EFEFED] px-1.5 py-0.5 -ml-1.5 rounded cursor-pointer focus:outline-none"
+                    >
+                      <option value="ko-KR">한국어 (ko-KR)</option>
+                      <option value="en-US">English (en-US)</option>
+                    </select>
+                  </div>
+
+                  {detectedTagsSummary.length > 0 && (
+                    <>
+                      <span className="text-[#9B9A97]">감지 키워드</span>
+                      <div className="flex flex-wrap gap-1.5">
+                        {detectedTagsSummary.map((kw) => (
+                          <span
+                            key={kw}
+                            className="px-1.5 py-0.5 rounded bg-[#F1F1EF] text-[#5A5852] text-[11px]"
+                          >
+                            {kw}
+                          </span>
+                        ))}
+                      </div>
+                    </>
+                  )}
+                </div>
+              </section>
+
+              {/* 2. 슬림 녹음 & 변환 컨트롤 바 */}
+              <section className="rounded-xl border border-[#E9E9E7] bg-[#FBFBFA] p-3.5 space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2.5">
+                  <div className="flex flex-wrap items-center gap-2">
+                    {recStatus === 'idle' || recStatus === 'stopped' ? (
+                      <button
+                        onClick={startRecording}
+                        className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-[#37352F] hover:bg-black text-white text-xs font-medium transition cursor-pointer"
+                      >
+                        <Icon.Mic className="w-3.5 h-3.5" />
+                        <span>{recStatus === 'stopped' ? '새로 녹음' : '녹음 시작'}</span>
+                      </button>
+                    ) : (
+                      <>
+                        <button
+                          onClick={togglePause}
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white border border-[#E9E9E7] hover:bg-[#EFEFED] text-[#37352F] text-xs font-medium transition cursor-pointer"
+                        >
+                          {recStatus === 'recording' ? (
+                            <>
+                              <Icon.Pause className="w-3.5 h-3.5" />
+                              <span>일시정지</span>
+                            </>
+                          ) : (
+                            <>
+                              <Icon.Play className="w-3.5 h-3.5" />
+                              <span>재개</span>
+                            </>
+                          )}
+                        </button>
+                        <button
+                          onClick={() => stopRecording(false)}
+                          className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-[#E03E3E] hover:bg-rose-700 text-white text-xs font-medium transition cursor-pointer"
+                        >
+                          <Icon.Stop className="w-3 h-3" />
+                          <span>종료 · 저장</span>
+                        </button>
+                      </>
+                    )}
+
+                    <button
+                      onClick={addSampleUtterance}
+                      className="px-2.5 py-1.5 rounded-lg bg-white border border-[#E9E9E7] hover:bg-[#EFEFED] text-[#5A5852] text-xs font-medium transition cursor-pointer"
+                      title="테스트용 샘플 문장을 추가해 실시간 노션 요약 확인"
+                    >
+                      + 샘플 발화
+                    </button>
+
+                    <button
+                      onClick={() => setShowTagBar((v) => !v)}
+                      className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border text-xs font-medium transition cursor-pointer ${
+                        showTagBar
+                          ? 'bg-[#EFEFED] border-[#D3D3D0] text-[#37352F]'
+                          : 'bg-white border-[#E9E9E7] hover:bg-[#EFEFED] text-[#5A5852]'
+                      }`}
+                    >
+                      <Icon.Tag className="w-3 h-3" />
+                      <span>태그</span>
+                    </button>
+                  </div>
+
+                  <button
+                    onClick={runAiSummary}
+                    disabled={isAnalyzing}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white border border-[#E9E9E7] hover:border-[#37352F] text-[#37352F] disabled:opacity-50 text-xs font-medium transition cursor-pointer"
+                  >
+                    <Icon.Sparkles className="w-3.5 h-3.5 text-[#2383E2]" />
+                    <span>{isAnalyzing ? '정리 중...' : 'AI 심화 정리'}</span>
+                  </button>
+                </div>
+
+                {/* 녹음 진행률 선 */}
+                {recStatus !== 'idle' && (
+                  <div className="w-full h-1 bg-[#E9E9E7] rounded-full overflow-hidden">
+                    <div
+                      className={`h-full transition-all duration-300 ${
+                        recStatus === 'recording' ? 'bg-[#E03E3E]' : 'bg-[#37352F]'
+                      }`}
+                      style={{ width: `${Math.max(progressPct, recStatus === 'recording' ? 1 : 0)}%` }}
+                    />
+                  </div>
+                )}
+
+                {/* 선택적 빠른 태깅 바 */}
+                {showTagBar && (
+                  <div className="pt-2 border-t border-[#E9E9E7] flex flex-col sm:flex-row gap-2">
+                    <input
+                      type="text"
+                      value={quickMemo}
+                      onChange={(e) => setQuickMemo(e.target.value)}
+                      placeholder="타임스탬프 메모 입력 (선택)..."
+                      className="flex-1 px-3 py-1.5 text-xs bg-white border border-[#E9E9E7] rounded-md focus:outline-none focus:border-[#37352F]"
+                    />
+                    <div className="flex items-center gap-1.5">
+                      {['중요', '할 일', '질문'].map((tType) => (
+                        <button
+                          key={tType}
+                          onClick={() => addSmartTag(tType)}
+                          className="px-2.5 py-1.5 rounded-md bg-white border border-[#E9E9E7] hover:bg-[#EFEFED] text-xs font-medium text-[#37352F] cursor-pointer"
+                        >
+                          + {tType}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {/* 원본 녹음 오디오 복습 바 (녹음 완료 시 슬림하게 표시) */}
+                {recStatus === 'stopped' && (
+                  <div className="pt-2.5 border-t border-[#E9E9E7] flex items-center gap-2.5">
+                    <button
+                      onClick={togglePlay}
+                      className="w-7 h-7 rounded-full bg-[#37352F] hover:bg-black text-white flex items-center justify-center shrink-0 cursor-pointer"
+                      title="원본 녹음 재생"
+                    >
+                      {isPlaying ? <Icon.Pause className="w-3 h-3" /> : <Icon.Play className="w-3 h-3 ml-0.5" />}
+                    </button>
+                    <span className="text-[11px] font-mono text-[#787774] w-11 text-center">
+                      {formatMS(playTime)}
+                    </span>
+                    <input
+                      type="range"
+                      min="0"
+                      max={duration || 1}
+                      step="0.2"
+                      value={Math.min(playTime, duration || 1)}
+                      onChange={(e) => {
+                        const val = parseFloat(e.target.value);
+                        setPlayTime(val);
+                        if (!isVirtualMode && audioRef.current) audioRef.current.currentTime = val;
+                      }}
+                      className="flex-1 h-1 bg-[#E2E2DF] rounded-full appearance-none cursor-pointer"
+                    />
+                    <span className="text-[11px] font-mono text-[#9B9A97] w-11 text-center">
+                      {formatMS(duration)}
+                    </span>
+                    <div className="flex items-center gap-0.5">
+                      {[1.0, 1.5, 2.0].map((r) => (
+                        <button
+                          key={r}
+                          onClick={() => {
+                            setPlaybackRate(r);
+                            if (!isVirtualMode && audioRef.current) audioRef.current.playbackRate = r;
+                          }}
+                          className={`px-1.5 py-0.5 rounded text-[11px] font-medium cursor-pointer ${
+                            playbackRate === r
+                              ? 'bg-[#37352F] text-white'
+                              : 'text-[#787774] hover:bg-[#EFEFED]'
+                          }`}
+                        >
+                          {r}x
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </section>
+
+              {/* 3. 정리된 내용 읽어주기 (MCP 부드러운 목소리 브리핑 플레이어) */}
+              <section className="rounded-xl border border-[#E9E9E7] bg-white p-3.5 space-y-3">
+                {/* 상단: 재생 컨트롤 + MCP 연결 상태 */}
+                <div className="flex flex-wrap items-center justify-between gap-2.5">
+                  <div className="flex items-center gap-2">
+                    <button
+                      onClick={toggleTtsPlayPause}
+                      disabled={ttsSegments.length === 0}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#2383E2] hover:bg-[#1B6EC2] disabled:bg-[#E9E9E7] disabled:text-[#9B9A97] text-white text-xs font-medium transition cursor-pointer"
+                    >
+                      {ttsLoading ? (
+                        <>
+                          <span className="w-3 h-3 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                          <span>목소리 생성 중</span>
+                        </>
+                      ) : ttsStatus === 'speaking' ? (
+                        <>
+                          <Icon.Pause className="w-3.5 h-3.5" />
+                          <span>일시정지</span>
+                        </>
+                      ) : (
+                        <>
+                          <Icon.Volume className="w-3.5 h-3.5" />
+                          <span>{ttsStatus === 'paused' ? '이어서 듣기' : '정리해서 읽어주기'}</span>
+                        </>
+                      )}
+                    </button>
+
+                    {ttsStatus !== 'idle' && (
+                      <div className="flex items-center gap-0.5">
+                        <button
+                          onClick={() => speakFromIndex(Math.max(0, ttsIndex - 1))}
+                          className="p-1.5 rounded hover:bg-[#EFEFED] text-[#5A5852] cursor-pointer"
+                          title="이전 문장"
+                        >
+                          <Icon.SkipBack className="w-3.5 h-3.5" />
+                        </button>
+                        <button
+                          onClick={() => speakFromIndex(Math.min(ttsSegments.length - 1, ttsIndex + 1))}
+                          className="p-1.5 rounded hover:bg-[#EFEFED] text-[#5A5852] cursor-pointer"
+                          title="다음 문장"
+                        >
+                          <Icon.SkipForward className="w-3.5 h-3.5" />
+                        </button>
+                        <button
+                          onClick={stopTts}
+                          className="p-1.5 rounded hover:bg-[#EFEFED] text-[#787774] hover:text-[#E03E3E] cursor-pointer"
+                          title="정지"
+                        >
+                          <Icon.Stop className="w-3 h-3" />
+                        </button>
+                      </div>
+                    )}
+
+                    {/* MCP 연결 상태 뱃지 */}
+                    <button
+                      onClick={() => {
+                        if (mcpConnected) {
+                          setShowVoicePicker((v) => !v);
+                        } else {
+                          connectMcpVoiceServer(mcpUrl, false);
+                        }
+                      }}
+                      className={`inline-flex items-center gap-1.5 px-2 py-1 rounded-md text-[11px] font-medium transition cursor-pointer ${
+                        mcpConnected
+                          ? 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100/80'
+                          : 'bg-[#F7F7F5] text-[#787774] hover:bg-[#EFEFED]'
+                      }`}
+                      title={
+                        mcpConnected
+                          ? 'MCP 부드러운 신경망 목소리 연결됨'
+                          : '클릭해 MCP 서버 재연결 (start_voice_mcp.bat 실행 필요)'
+                      }
+                    >
+                      <span
+                        className={`w-1.5 h-1.5 rounded-full ${
+                          mcpConnecting
+                            ? 'bg-amber-400 animate-pulse'
+                            : mcpConnected
+                            ? 'bg-emerald-500'
+                            : 'bg-[#C7C7C4]'
+                        }`}
+                      />
+                      <span>
+                        {mcpConnecting ? 'MCP 연결 중' : mcpConnected ? 'MCP 부드러운 음성' : 'MCP 재연결'}
+                      </span>
+                    </button>
+                  </div>
+
+                  {/* 읽기 모드 + 목소리 선택 팝오버 + 배속 */}
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <div className="inline-flex rounded-md bg-[#F7F7F5] p-0.5 border border-[#E9E9E7]">
+                      {[
+                        { key: 'summary', label: '요약 브리핑' },
+                        { key: 'organized', label: '정리된 전체' },
+                        { key: 'highlights', label: '핵심만' },
+                      ].map((m) => (
+                        <button
+                          key={m.key}
+                          onClick={() => handleTtsModeChange(m.key)}
+                          className={`px-2 py-1 rounded text-[11px] font-medium transition cursor-pointer ${
+                            ttsMode === m.key
+                              ? 'bg-white text-[#37352F] shadow-sm'
+                              : 'text-[#787774] hover:text-[#37352F]'
+                          }`}
+                        >
+                          {m.label}
+                        </button>
+                      ))}
+                    </div>
+
+                    {/* 목소리 선택 버튼 & 노션 스타일 팝오버 */}
+                    {mcpConnected ? (
+                      <div className="relative">
+                        <button
+                          onClick={() => setShowVoicePicker((v) => !v)}
+                          className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[#F7F7F5] hover:bg-[#EFEFED] border border-[#E9E9E7] text-[11px] font-medium text-[#37352F] transition cursor-pointer"
+                          title="부드러운 목소리 및 톤 선택"
+                        >
+                          <span>
+                            {(mcpVoices.find((v) => v.id === selectedMcpVoiceId)?.name || '선희') +
+                              ' · ' +
+                              (mcpStyles.find((s) => s.id === selectedMcpStyle)?.label || '부드럽게')}
+                          </span>
+                          <Icon.ChevronDown className="w-3 h-3 text-[#787774]" />
+                        </button>
+
+                        {showVoicePicker && (
+                          <>
+                            <div
+                              className="fixed inset-0 z-20"
+                              onClick={() => setShowVoicePicker(false)}
+                            />
+                            <div className="absolute right-0 mt-1.5 w-80 max-w-[90vw] bg-white rounded-xl shadow-xl border border-[#E9E9E7] p-3 z-30 space-y-3">
+                              {/* 톤 스타일 프리셋 */}
+                              <div className="space-y-1.5">
+                                <div className="flex items-center justify-between">
+                                  <span className="text-[11px] font-semibold text-[#787774]">목소리 톤</span>
+                                  <span className="text-[10px] text-[#9B9A97]">MCP Neural TTS</span>
+                                </div>
+                                <div className="grid grid-cols-2 gap-1">
+                                  {mcpStyles.map((st) => (
+                                    <button
+                                      key={st.id}
+                                      onClick={() => selectMcpStyle(st.id)}
+                                      className={`px-2 py-1.5 rounded-md text-left border text-[11px] transition cursor-pointer ${
+                                        selectedMcpStyle === st.id
+                                          ? 'bg-[#EBF4FC] border-[#2383E2] text-[#37352F] font-medium'
+                                          : 'bg-[#FBFBFA] border-[#E9E9E7] text-[#5A5852] hover:bg-[#F1F1EF]'
+                                      }`}
+                                    >
+                                      <div>{st.label}</div>
+                                    </button>
+                                  ))}
+                                </div>
+                              </div>
+
+                              {/* 목소리 리스트 + 미리듣기 */}
+                              <div className="space-y-1 border-t border-[#E9E9E7] pt-2.5">
+                                <span className="text-[11px] font-semibold text-[#787774] block pb-0.5">
+                                  목소리 선택 ({mcpVoices.length}종)
+                                </span>
+                                <div className="max-h-60 overflow-y-auto space-y-1 pr-0.5">
+                                  {mcpVoices.map((v) => {
+                                    const active = v.id === selectedMcpVoiceId;
+                                    const isPreviewing = previewingVoiceId === v.id;
+                                    return (
+                                      <div
+                                        key={v.id}
+                                        onClick={() => selectMcpVoice(v.id)}
+                                        className={`px-2.5 py-2 rounded-lg flex items-center justify-between gap-2 cursor-pointer transition ${
+                                          active ? 'bg-[#F1F1EF]' : 'hover:bg-[#F7F7F5]'
+                                        }`}
+                                      >
+                                        <div className="min-w-0 flex-1">
+                                          <div className="flex items-center gap-1.5">
+                                            <span className="text-xs font-medium text-[#37352F]">{v.label}</span>
+                                            {active && <Icon.Check className="w-3.5 h-3.5 text-[#2383E2] shrink-0" />}
+                                          </div>
+                                          <p className="text-[10px] text-[#9B9A97] truncate mt-0.5">{v.mood}</p>
+                                        </div>
+                                        <button
+                                          onClick={(e) => {
+                                            e.stopPropagation();
+                                            selectMcpVoice(v.id);
+                                            previewMcpVoice(v);
+                                          }}
+                                          className={`px-2 py-1 rounded-md text-[10px] font-medium shrink-0 transition cursor-pointer ${
+                                            isPreviewing
+                                              ? 'bg-[#2383E2] text-white'
+                                              : 'bg-white border border-[#E9E9E7] text-[#5A5852] hover:border-[#37352F]'
+                                          }`}
+                                          title="이 목소리 미리듣기"
+                                        >
+                                          {isPreviewing ? '재생 중' : '미리듣기'}
+                                        </button>
+                                      </div>
+                                    );
+                                  })}
+                                </div>
+                              </div>
+                            </div>
+                          </>
+                        )}
+                      </div>
+                    ) : (
+                      voices.length > 0 && (
+                        <select
+                          value={selectedVoiceURI}
+                          onChange={(e) => handleVoiceChange(e.target.value)}
+                          className="max-w-[130px] px-2 py-1 text-[11px] text-[#5A5852] bg-[#F7F7F5] border border-[#E9E9E7] rounded-md focus:outline-none truncate cursor-pointer"
+                          title="브라우저 기본 음성 선택"
+                        >
+                          {voices.slice(0, 12).map((v) => (
+                            <option key={v.voiceURI} value={v.voiceURI}>
+                              {v.name.replace(/Microsoft |Google /g, '')}
+                            </option>
+                          ))}
+                        </select>
+                      )
+                    )}
+
+                    <select
+                      value={ttsRate}
+                      onChange={(e) => handleTtsRateChange(parseFloat(e.target.value))}
+                      className="px-2 py-1 text-[11px] font-medium text-[#5A5852] bg-[#F7F7F5] border border-[#E9E9E7] rounded-md focus:outline-none cursor-pointer"
+                      title="읽기 속도"
+                    >
+                      <option value={0.85}>0.85x</option>
+                      <option value={0.95}>0.95x</option>
+                      <option value={1.0}>1.0x</option>
+                      <option value={1.05}>1.05x</option>
+                      <option value={1.2}>1.2x</option>
+                      <option value={1.4}>1.4x</option>
+                    </select>
+                  </div>
+                </div>
+
+                {/* 현재 읽고 있는 문장 라이브 자막 & 브리핑 목록 토글 */}
+                {ttsSegments.length > 0 && (
+                  <div className="space-y-2">
+                    {(ttsStatus !== 'idle' || showTtsPlaylist) && currentTtsSegment && (
+                      <div className="px-3 py-2 rounded-lg bg-[#F7F7F5] flex items-start gap-2.5 text-xs">
+                        {ttsStatus === 'speaking' ? (
+                          <div className="flex items-end gap-0.5 h-3.5 mt-0.5 shrink-0">
+                            <span className="w-0.5 h-full bg-[#2383E2] rounded-full eq-bar" />
+                            <span className="w-0.5 h-full bg-[#2383E2] rounded-full eq-bar" style={{ animationDelay: '0.2s' }} />
+                            <span className="w-0.5 h-full bg-[#2383E2] rounded-full eq-bar" style={{ animationDelay: '0.4s' }} />
+                          </div>
+                        ) : (
+                          <Icon.Volume className="w-3.5 h-3.5 text-[#9B9A97] mt-0.5 shrink-0" />
+                        )}
+                        <div className="flex-1 min-w-0">
+                          <span className="text-[10px] font-semibold text-[#2383E2] mr-1.5">
+                            {currentTtsSegment.badge}
+                          </span>
+                          <span className="text-[#37352F] leading-relaxed">{currentTtsSegment.text}</span>
+                        </div>
+                        <span className="text-[10px] font-mono text-[#9B9A97] shrink-0">
+                          {ttsIndex + 1}/{ttsSegments.length}
+                        </span>
+                      </div>
+                    )}
+
+                    <div className="flex items-center justify-between text-[11px] text-[#9B9A97]">
+                      <span>
+                        변환된 내용을 {ttsMode === 'summary' ? '요약 브리핑' : ttsMode === 'organized' ? '주제별 정리' : '핵심 문장'} 순서로 읽어줍니다 ({ttsSegments.length}구간)
+                      </span>
+                      <button
+                        onClick={() => setShowTtsPlaylist((v) => !v)}
+                        className="hover:text-[#37352F] underline underline-offset-2 cursor-pointer"
+                      >
+                        {showTtsPlaylist ? '대본 접기' : '읽기 대본 보기'}
+                      </button>
+                    </div>
+
+                    {showTtsPlaylist && (
+                      <div className="max-h-44 overflow-y-auto border-t border-[#E9E9E7] pt-2 space-y-1">
+                        {ttsSegments.map((seg, idx) => {
+                          const isCurrent = ttsStatus !== 'idle' && idx === ttsIndex;
+                          return (
+                            <button
+                              key={seg.id}
+                              onClick={() => speakFromIndex(idx)}
+                              className={`w-full text-left px-2.5 py-1.5 rounded-md text-xs flex items-start gap-2 transition cursor-pointer ${
+                                isCurrent
+                                  ? 'bg-[#EBF4FC] text-[#37352F] font-medium'
+                                  : 'text-[#5A5852] hover:bg-[#F7F7F5]'
+                              }`}
+                            >
+                              <span className="text-[10px] font-medium text-[#9B9A97] w-14 shrink-0 pt-0.5 truncate">
+                                {seg.badge}
+                              </span>
+                              <span className="flex-1 leading-relaxed">{seg.text}</span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+                )}
+              </section>
+
+              {/* 선택적 PDF 슬라이드 뷰어 */}
+              {mode === 'pdf' && pdfDoc && (
+                <section className="rounded-xl border border-[#E9E9E7] overflow-hidden">
+                  <div className="px-3.5 py-2 bg-[#F7F7F5] border-b border-[#E9E9E7] flex items-center justify-between text-xs">
+                    <span className="font-medium text-[#37352F] truncate">{pdfFileName}</span>
+                    <div className="flex items-center gap-2 shrink-0">
+                      <button
+                        onClick={() => goToPage(currentPage - 1)}
+                        disabled={currentPage <= 1}
+                        className="px-2 py-0.5 rounded border border-[#E9E9E7] bg-white disabled:opacity-40 cursor-pointer"
+                      >
+                        이전
+                      </button>
+                      <span className="font-mono text-[#787774]">{currentPage} / {totalPages}</span>
+                      <button
+                        onClick={() => goToPage(currentPage + 1)}
+                        disabled={currentPage >= totalPages}
+                        className="px-2 py-0.5 rounded border border-[#E9E9E7] bg-white disabled:opacity-40 cursor-pointer"
+                      >
+                        다음
+                      </button>
+                      <button
+                        onClick={() => setMode('voice')}
+                        className="text-[11px] text-[#9B9A97] hover:text-[#37352F] ml-1 cursor-pointer"
+                      >
+                        닫기
+                      </button>
+                    </div>
+                  </div>
+                  <div ref={pdfContainerRef} className="p-4 bg-[#F7F7F5]/60 flex justify-center max-h-[340px] overflow-auto">
+                    <canvas ref={pdfCanvasRef} className="rounded shadow-sm bg-white" />
+                  </div>
+                </section>
+              )}
+
+              {/* 4. 노션 스타일 언더라인 탭 */}
+              <section className="space-y-5">
+                <div className="flex items-center gap-5 border-b border-[#E9E9E7]">
+                  {[
+                    { id: 'notion', label: '노션 요약' },
+                    { id: 'script', label: `실시간 스크립트 (${transcript.length})` },
+                    { id: 'review', label: `핵심 · 퀴즈 (${radarItems.length + tags.length})` },
+                  ].map((tab) => {
+                    const active = activeTab === tab.id;
+                    return (
+                      <button
+                        key={tab.id}
+                        onClick={() => setActiveTab(tab.id)}
+                        className={`pb-2.5 text-xs sm:text-sm font-medium border-b-2 transition -mb-[1px] cursor-pointer ${
+                          active
+                            ? 'border-[#37352F] text-[#37352F]'
+                            : 'border-transparent text-[#9B9A97] hover:text-[#5A5852]'
+                        }`}
+                      >
+                        {tab.label}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {/* =========================================================
+                    탭 1: 노션 요약 (실시간 제목 · 한줄콜아웃 · 핵심요약 · 토글섹션 · 할일)
+                   ========================================================= */}
+                {activeTab === 'notion' && (
+                  <div className="space-y-7">
+                    {/* 실시간 STT 인식 중 배너 */}
+                    {interimText && (
+                      <div className="px-3.5 py-2.5 rounded-lg bg-[#F7F7F5] border border-[#E9E9E7] text-xs text-[#787774] flex items-center gap-2">
+                        <span className="w-1.5 h-1.5 rounded-full bg-[#E03E3E] animate-pulse shrink-0" />
+                        <span className="truncate">변환 중: {interimText}</span>
+                      </div>
+                    )}
+
+                    {isAnalyzing ? (
+                      <div className="py-16 text-center space-y-2.5">
+                        <div className="w-5 h-5 border-2 border-[#37352F] border-t-transparent rounded-full animate-spin mx-auto" />
+                        <p className="text-xs text-[#787774]">노션 형식으로 제목과 서머리를 정교하게 정리하고 있습니다...</p>
+                      </div>
+                    ) : activeNotionData.isEmpty ? (
+                      <div className="py-14 text-center space-y-3 border border-dashed border-[#E9E9E7] rounded-xl">
+                        <p className="text-sm font-medium text-[#5A5852]">
+                          녹음을 시작하면 제목과 노션 요약이 실시간으로 완성됩니다
+                        </p>
+                        <p className="text-xs text-[#9B9A97]">
+                          마이크가 없다면 상단의 <strong>+ 샘플 발화</strong> 버튼을 몇 번 눌러 바로 체험해 보세요.
+                        </p>
+                      </div>
+                    ) : (
+                      <>
+                        {/* ① 노션 콜아웃: 한 줄 서머리 */}
+                        {activeNotionData.oneLineSummary && (
+                          <div className="p-4 rounded-lg bg-[#F1F1EF] flex items-start justify-between gap-3">
+                            <div className="space-y-1 flex-1">
+                              <div className="flex items-center gap-2">
+                                <span className="text-[11px] font-semibold uppercase tracking-wide text-[#787774]">
+                                  Summary
+                                </span>
+                                {activeNotionData.isAiEnhanced ? (
+                                  <span className="text-[10px] px-1.5 py-0.5 rounded bg-white text-[#2383E2] font-medium">
+                                    Gemini 정리
+                                  </span>
+                                ) : (
+                                  <span className="text-[10px] px-1.5 py-0.5 rounded bg-white text-[#787774]">
+                                    실시간 자동 정리
+                                  </span>
+                                )}
+                              </div>
+                              <p className="text-sm text-[#37352F] leading-relaxed">
+                                {activeNotionData.oneLineSummary}
+                              </p>
+                            </div>
+                            <button
+                              onClick={() => speakSingleText(activeNotionData.oneLineSummary, '한 줄 요약')}
+                              className="p-1.5 rounded-md hover:bg-[#E4E4E0] text-[#787774] hover:text-[#37352F] transition shrink-0 cursor-pointer"
+                              title="요약만 바로 듣기"
+                            >
+                              <Icon.Volume className="w-4 h-4" />
+                            </button>
+                          </div>
+                        )}
+
+                        {/* ② 핵심 요약 불릿 */}
+                        {activeNotionData.summary?.length > 0 && (
+                          <div className="space-y-2.5">
+                            <div className="flex items-center justify-between">
+                              <h2 className="text-sm font-semibold text-[#37352F]">핵심 요약</h2>
+                              <button
+                                onClick={() =>
+                                  speakSingleText(
+                                    activeNotionData.summary.join('. '),
+                                    '핵심 요약'
+                                  )
+                                }
+                                className="text-[11px] text-[#9B9A97] hover:text-[#37352F] inline-flex items-center gap-1 cursor-pointer"
+                              >
+                                <Icon.Volume className="w-3 h-3" />
+                                <span>듣기</span>
+                              </button>
+                            </div>
+                            <ul className="space-y-2 pl-1">
+                              {activeNotionData.summary.map((bullet, idx) => (
+                                <li key={idx} className="flex items-start gap-2.5 text-sm text-[#37352F] leading-relaxed">
+                                  <span className="w-1.5 h-1.5 rounded-full bg-[#37352F] mt-2 shrink-0" />
+                                  <span>{renderHighlightedText(bullet)}</span>
+                                </li>
+                              ))}
+                            </ul>
+                          </div>
+                        )}
+
+                        {/* ③ 노션 토글 섹션 (주제별 정리) */}
+                        {activeNotionData.sections?.length > 0 && (
+                          <div className="space-y-2.5">
+                            <h2 className="text-sm font-semibold text-[#37352F]">주제별 정리</h2>
+                            <div className="space-y-2">
+                              {activeNotionData.sections.map((sec, sIdx) => {
+                                const secKey = sec.id || `sec_${sIdx}`;
+                                const isCollapsed = !!collapsedSections[secKey];
+                                return (
+                                  <div key={secKey} className="rounded-lg border border-[#E9E9E7] bg-white">
+                                    <div className="px-3 py-2 flex items-center justify-between gap-2 hover:bg-[#F7F7F5] rounded-lg transition">
+                                      <button
+                                        onClick={() =>
+                                          setCollapsedSections((prev) => ({ ...prev, [secKey]: !prev[secKey] }))
+                                        }
+                                        className="flex items-center gap-1.5 text-xs sm:text-sm font-medium text-[#37352F] flex-1 text-left cursor-pointer"
+                                      >
+                                        {isCollapsed ? (
+                                          <Icon.ChevronRight className="w-4 h-4 text-[#787774]" />
+                                        ) : (
+                                          <Icon.ChevronDown className="w-4 h-4 text-[#787774]" />
+                                        )}
+                                        <span>{sec.heading}</span>
+                                        <span className="text-[11px] text-[#9B9A97] font-normal">
+                                          {sec.items?.length || 0}
+                                        </span>
+                                      </button>
+                                      <button
+                                        onClick={() =>
+                                          speakSingleText(
+                                            `${sec.heading}. ` +
+                                              sec.items.map((it) => (typeof it === 'string' ? it : it.text)).join('. '),
+                                            sec.heading
+                                          )
+                                        }
+                                        className="p-1 rounded hover:bg-[#E9E9E7] text-[#9B9A97] hover:text-[#37352F] cursor-pointer"
+                                        title="이 섹션만 듣기"
+                                      >
+                                        <Icon.Volume className="w-3.5 h-3.5" />
+                                      </button>
+                                    </div>
+
+                                    {!isCollapsed && (
+                                      <ul className="px-4 pb-3 pt-1 space-y-1.5 border-t border-[#F1F1EF]">
+                                        {sec.items?.map((it, iIdx) => {
+                                          const txt = typeof it === 'string' ? it : it.text;
+                                          const ts = typeof it === 'object' ? it.timeSec : undefined;
+                                          const pg = typeof it === 'object' ? it.page : null;
+                                          return (
+                                            <li
+                                              key={iIdx}
+                                              className="flex items-start gap-2 text-sm text-[#37352F] leading-relaxed"
+                                            >
+                                              <span className="text-[#9B9A97] mt-0.5">–</span>
+                                              <span className="flex-1">{renderHighlightedText(txt)}</span>
+                                              {ts !== undefined && (
+                                                <button
+                                                  onClick={() => jumpToTime(ts, pg)}
+                                                  className="text-[11px] font-mono text-[#9B9A97] hover:text-[#2383E2] px-1 rounded hover:bg-[#F1F1EF] shrink-0 cursor-pointer"
+                                                >
+                                                  {formatMS(ts)}
+                                                </button>
+                                              )}
+                                            </li>
+                                          );
+                                        })}
+                                      </ul>
+                                    )}
+                                  </div>
+                                );
+                              })}
+                            </div>
+                          </div>
+                        )}
+
+                        {/* ④ 결정 사항 */}
+                        {activeNotionData.decisions?.length > 0 && (
+                          <div className="space-y-2">
+                            <h2 className="text-sm font-semibold text-[#37352F]">결정 사항</h2>
+                            <div className="pl-3 border-l-2 border-[#37352F] space-y-1.5">
+                              {activeNotionData.decisions.map((dec, idx) => (
+                                <p key={idx} className="text-sm text-[#37352F] leading-relaxed">
+                                  {dec}
+                                </p>
+                              ))}
+                            </div>
+                          </div>
+                        )}
+
+                        {/* ⑤ 노션 스타일 할 일 체크리스트 (To-Do) */}
+                        <div className="space-y-2.5">
+                          <h2 className="text-sm font-semibold text-[#37352F]">할 일 (To-Do)</h2>
+                          <div className="space-y-1.5">
+                            {activeNotionData.actionItems?.length === 0 ? (
+                              <p className="text-xs text-[#9B9A97]">추출된 할 일이 없습니다. 아래에서 직접 추가할 수 있습니다.</p>
+                            ) : (
+                              activeNotionData.actionItems.map((item, idx) => {
+                                const done = !!checkedTasks[idx];
+                                return (
+                                  <label
+                                    key={idx}
+                                    className="flex items-start gap-2.5 py-1.5 px-2 -mx-2 rounded-md hover:bg-[#F7F7F5] cursor-pointer transition"
+                                  >
+                                    <input
+                                      type="checkbox"
+                                      checked={done}
+                                      onChange={() =>
+                                        setCheckedTasks((prev) => ({ ...prev, [idx]: !prev[idx] }))
+                                      }
+                                      className="mt-1 w-3.5 h-3.5 accent-[#2383E2] rounded cursor-pointer"
+                                    />
+                                    <div className="flex-1 min-w-0">
+                                      <p
+                                        className={`text-sm leading-snug ${
+                                          done ? 'line-through text-[#9B9A97]' : 'text-[#37352F]'
+                                        }`}
+                                      >
+                                        {item.task}
+                                      </p>
+                                      <p className="text-[11px] text-[#9B9A97] mt-0.5">
+                                        {item.owner} · {item.due}
+                                      </p>
+                                    </div>
+                                  </label>
+                                );
+                              })
+                            )}
+                          </div>
+
+                          {/* 할 일 간편 추가 */}
+                          <form onSubmit={handleAddTodo} className="flex items-center gap-2 pt-1">
+                            <input
+                              type="text"
+                              value={newTodoText}
+                              onChange={(e) => setNewTodoText(e.target.value)}
+                              placeholder="+ 할 일 직접 추가..."
+                              className="flex-1 text-xs py-1.5 px-2.5 rounded-md bg-transparent hover:bg-[#F7F7F5] focus:bg-[#F7F7F5] text-[#37352F] placeholder:text-[#9B9A97] focus:outline-none"
+                            />
+                            {newTodoText.trim() && (
+                              <button
+                                type="submit"
+                                className="px-2.5 py-1 rounded text-xs font-medium bg-[#37352F] text-white cursor-pointer"
+                              >
+                                추가
+                              </button>
+                            )}
+                          </form>
+                        </div>
+                      </>
+                    )}
+                  </div>
+                )}
+
+                {/* =========================================================
+                    탭 2: 실시간 스크립트 (타임스탬프 · 더블클릭 수정 · 개별 듣기)
+                   ========================================================= */}
+                {activeTab === 'script' && (
+                  <div className="space-y-3">
+                    {interimText && (
+                      <div className="px-3.5 py-2.5 rounded-lg bg-[#F7F7F5] text-xs text-[#787774] italic">
+                        인식 중: {interimText}...
+                      </div>
+                    )}
+
+                    {transcript.length === 0 ? (
+                      <div className="py-14 text-center space-y-2 border border-dashed border-[#E9E9E7] rounded-xl">
+                        <p className="text-sm text-[#787774]">기록된 스크립트가 없습니다.</p>
+                        <p className="text-xs text-[#9B9A97]">
+                          녹음을 시작하거나 아래 입력창에 직접 문장을 입력해 보세요.
+                        </p>
+                      </div>
+                    ) : (
+                      <div className="divide-y divide-[#F1F1EF]">
+                        {transcript.map((item) => {
+                          const kws = detectKeywords(item.text);
+                          return (
+                            <div
+                              key={item.id}
+                              onClick={() => jumpToTime(item.timeSec, item.page)}
+                              className="group py-3 px-2 -mx-2 rounded-lg hover:bg-[#F7F7F5] transition cursor-pointer flex items-start gap-3"
+                            >
+                              <span className="text-[11px] font-mono text-[#9B9A97] group-hover:text-[#2383E2] pt-0.5 w-11 shrink-0">
+                                {formatMS(item.timeSec)}
+                              </span>
+                              <div className="flex-1 min-w-0">
+                                {editingId === item.id ? (
+                                  <input
+                                    type="text"
+                                    autoFocus
+                                    value={item.text}
+                                    onClick={(e) => e.stopPropagation()}
+                                    onChange={(e) => updateTranscriptText(item.id, e.target.value)}
+                                    onBlur={() => setEditingId(null)}
+                                    onKeyDown={(e) => e.key === 'Enter' && setEditingId(null)}
+                                    className="w-full px-2 py-1 text-sm bg-white border border-[#2383E2] rounded focus:outline-none"
+                                  />
+                                ) : (
+                                  <p
+                                    onDoubleClick={(e) => {
+                                      e.stopPropagation();
+                                      setEditingId(item.id);
+                                    }}
+                                    className="text-sm text-[#37352F] leading-relaxed"
+                                    title="더블클릭하여 수정"
+                                  >
+                                    {renderHighlightedText(item.text)}
+                                  </p>
+                                )}
+                                {(item.page || kws.length > 0) && (
+                                  <div className="mt-1 flex flex-wrap gap-1.5">
+                                    {item.page && (
+                                      <span className="text-[10px] px-1.5 py-0.5 rounded bg-[#EFEFED] text-[#787774]">
+                                        PDF p.{item.page}
+                                      </span>
+                                    )}
+                                    {kws.map((kw) => (
+                                      <span
+                                        key={kw}
+                                        className="text-[10px] px-1.5 py-0.5 rounded bg-[#FBF3DB] text-[#787774]"
+                                      >
+                                        #{kw}
+                                      </span>
+                                    ))}
+                                  </div>
+                                )}
+                              </div>
+                              <button
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  speakSingleText(item.text, formatMS(item.timeSec));
+                                }}
+                                className="opacity-0 group-hover:opacity-100 p-1 rounded hover:bg-[#E9E9E7] text-[#787774] hover:text-[#37352F] transition shrink-0 cursor-pointer"
+                                title="이 문장 듣기"
+                              >
+                                <Icon.Volume className="w-3.5 h-3.5" />
+                              </button>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
+
+                    {/* 수동 문장 추가 입력창 */}
+                    <form onSubmit={addManualUtterance} className="pt-2 flex items-center gap-2">
+                      <input
+                        type="text"
+                        value={manualLine}
+                        onChange={(e) => setManualLine(e.target.value)}
+                        placeholder="직접 텍스트 입력 후 Enter (실시간 요약에 즉시 반영)..."
+                        className="flex-1 px-3 py-2 text-xs bg-[#F7F7F5] border border-[#E9E9E7] rounded-lg focus:outline-none focus:bg-white focus:border-[#37352F]"
+                      />
+                      <button
+                        type="submit"
+                        className="px-3 py-2 rounded-lg bg-[#37352F] hover:bg-black text-white text-xs font-medium cursor-pointer"
+                      >
+                        추가
+                      </button>
+                    </form>
+                  </div>
+                )}
+
+                {/* =========================================================
+                    탭 3: 핵심 추출 · 스마트 태그 · 복습 퀴즈
+                   ========================================================= */}
+                {activeTab === 'review' && (
+                  <div className="space-y-8">
+                    {/* 핵심 감지 문장 & 사용자 태그 */}
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                      <div className="space-y-2.5">
+                        <h3 className="text-xs font-semibold text-[#787774] uppercase tracking-wider">
+                          자동 감지 핵심 문장 ({radarItems.length})
+                        </h3>
+                        {radarItems.length === 0 ? (
+                          <p className="text-xs text-[#9B9A97] py-4">
+                            시험·중요·핵심·마감·결정 키워드가 포함된 문장이 자동으로 모입니다.
+                          </p>
+                        ) : (
+                          <div className="space-y-2">
+                            {radarItems.map((item) => (
+                              <div
+                                key={item.id}
+                                onClick={() => jumpToTime(item.timeSec, item.page)}
+                                className="p-3 rounded-lg border border-[#E9E9E7] hover:bg-[#F7F7F5] cursor-pointer space-y-1 transition"
+                              >
+                                <div className="flex items-center justify-between text-[11px] text-[#9B9A97]">
+                                  <span className="font-mono">{formatMS(item.timeSec)}</span>
+                                  <span>{detectKeywords(item.text).map((k) => `#${k}`).join(' ')}</span>
+                                </div>
+                                <p className="text-xs sm:text-sm text-[#37352F] leading-relaxed">
+                                  {renderHighlightedText(item.text)}
+                                </p>
+                              </div>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+
+                      <div className="space-y-2.5">
+                        <h3 className="text-xs font-semibold text-[#787774] uppercase tracking-wider">
+                          기록한 태그 ({tags.length})
+                        </h3>
+                        {tags.length === 0 ? (
+                          <p className="text-xs text-[#9B9A97] py-4">
+                            상단의 [태그] 버튼으로 중요/할 일/질문 타임스탬프를 남길 수 있습니다.
+                          </p>
+                        ) : (
+                          <div className="space-y-2">
+                            {tags.map((tg) => (
+                              <div
+                                key={tg.id}
+                                onClick={() => jumpToTime(tg.timeSec, tg.page)}
+                                className="p-3 rounded-lg border border-[#E9E9E7] hover:bg-[#F7F7F5] cursor-pointer space-y-1 transition"
+                              >
+                                <div className="flex items-center justify-between text-[11px]">
+                                  <span className="font-semibold text-[#37352F]">{tg.type}</span>
+                                  <span className="font-mono text-[#9B9A97]">{formatMS(tg.timeSec)}</span>
+                                </div>
+                                <p className="text-xs sm:text-sm text-[#5A5852]">{tg.memo}</p>
+                              </div>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    </div>
+
+                    {/* 복습 퀴즈 */}
+                    <div className="space-y-3 pt-4 border-t border-[#E9E9E7]">
+                      <h3 className="text-sm font-semibold text-[#37352F]">복습 퀴즈</h3>
+                      {!activeNotionData.quizzes || activeNotionData.quizzes.length === 0 ? (
+                        <p className="text-xs text-[#9B9A97]">
+                          텍스트가 기록되면 자동으로 복습 퀴즈가 생성됩니다.
+                        </p>
+                      ) : (
+                        <div className="space-y-3">
+                          {activeNotionData.quizzes.map((q, qIdx) => {
+                            const picked = quizAnswers[qIdx];
+                            const isAnswered = picked !== undefined;
+                            const isCorrect = picked === q.answerIndex;
+                            return (
+                              <div
+                                key={qIdx}
+                                className="p-4 rounded-xl border border-[#E9E9E7] bg-white space-y-3"
+                              >
+                                <div className="flex items-center gap-2 text-[11px] text-[#787774]">
+                                  <span className="px-1.5 py-0.5 rounded bg-[#F1F1EF] font-medium">
+                                    Q{qIdx + 1} · {q.type}
+                                  </span>
+                                </div>
+                                <p className="text-sm font-medium text-[#37352F]">{q.question}</p>
+                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                                  {q.options?.map((opt, oIdx) => {
+                                    let cls = 'bg-[#FBFBFA] border-[#E9E9E7] hover:border-[#37352F] text-[#37352F]';
+                                    if (isAnswered) {
+                                      if (oIdx === q.answerIndex) {
+                                        cls = 'bg-emerald-50 border-emerald-400 text-emerald-900 font-medium';
+                                      } else if (oIdx === picked) {
+                                        cls = 'bg-rose-50 border-rose-300 text-rose-900';
+                                      }
+                                    }
+                                    return (
+                                      <button
+                                        key={oIdx}
+                                        onClick={() =>
+                                          setQuizAnswers((prev) => ({ ...prev, [qIdx]: oIdx }))
+                                        }
+                                        className={`text-left px-3 py-2 rounded-lg border text-xs sm:text-sm transition cursor-pointer ${cls}`}
+                                      >
+                                        {opt}
+                                      </button>
+                                    );
+                                  })}
+                                </div>
+                                {isAnswered && (
+                                  <div
+                                    className={`px-3 py-2 rounded-lg text-xs leading-relaxed ${
+                                      isCorrect ? 'bg-emerald-50 text-emerald-800' : 'bg-rose-50 text-rose-800'
+                                    }`}
+                                  >
+                                    <strong>{isCorrect ? '정답입니다.' : '다시 확인해 보세요.'}</strong> {q.explanation}
+                                  </div>
+                                )}
+                              </div>
+                            );
+                          })}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                )}
+              </section>
+            </main>
+          </div>
+        </div>
+      );
+    }
+
+    const root = ReactDOM.createRoot(document.getElementById('root'));
+    root.render(<App />);
+  </script>
+</body>
+</html>
