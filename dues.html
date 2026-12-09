@@ -636,7 +636,8 @@ function doPost(e) {
       const [selectedExpense, setSelectedExpense] = useState(null);
       const [isEditingExpense, setIsEditingExpense] = useState(false);
       const [editExpForm, setEditExpForm] = useState(null);
-      const detailReceiptInputRef = useRef(null);
+      const detailReceiptInputRef = useRef(null);          // 카메라 촬영(capture)
+      const detailReceiptGalleryInputRef = useRef(null);   // 사진첩에서 선택(capture 없음)
 
       // 연간 현황표 셀 입력 모달 상태
       const [cellModal, setCellModal] = useState(null);
@@ -659,7 +660,8 @@ function doPost(e) {
       const [scriptCopied, setScriptCopied] = useState(false);
       const [isTestingGemini, setIsTestingGemini] = useState(false);
 
-      const receiptInputRef = useRef(null);
+      const receiptInputRef = useRef(null);          // 카메라 촬영(capture)
+      const receiptGalleryInputRef = useRef(null);   // 사진첩에서 선택(capture 없음)
       const importInputRef = useRef(null);
 
       // 웹서버(Firestore) 동기화 상태
@@ -2451,7 +2453,7 @@ ${recentExp || '- 내역 없음'}
                       <div className="flex items-center justify-between">
                         <span className="text-sm font-medium text-gray-600 dark:text-gray-300">영수증 이미지</span>
                         {isAdmin && (
-                          <>
+                          <div className="flex items-center gap-2">
                             <input
                               ref={detailReceiptInputRef}
                               type="file"
@@ -2460,14 +2462,31 @@ ${recentExp || '- 내역 없음'}
                               onChange={handleDetailReceiptUpload}
                               className="hidden"
                             />
+                            <input
+                              ref={detailReceiptGalleryInputRef}
+                              type="file"
+                              accept="image/*"
+                              onChange={handleDetailReceiptUpload}
+                              className="hidden"
+                            />
                             <button
                               type="button"
                               onClick={() => detailReceiptInputRef.current?.click()}
-                              className="text-sm font-medium text-blue-600 dark:text-blue-400 hover:underline cursor-pointer"
+                              className="inline-flex items-center gap-1 text-sm font-medium text-blue-600 dark:text-blue-400 hover:underline cursor-pointer"
                             >
-                              {receiptSrc(selectedExpense) ? '이미지 변경' : '이미지 첨부'}
+                              <Icon name="camera" className="w-3.5 h-3.5" />
+                              <span>카메라</span>
                             </button>
-                          </>
+                            <span className="text-gray-300 dark:text-gray-600">|</span>
+                            <button
+                              type="button"
+                              onClick={() => detailReceiptGalleryInputRef.current?.click()}
+                              className="inline-flex items-center gap-1 text-sm font-medium text-blue-600 dark:text-blue-400 hover:underline cursor-pointer"
+                            >
+                              <Icon name="image" className="w-3.5 h-3.5" />
+                              <span>사진첩</span>
+                            </button>
+                          </div>
                         )}
                       </div>
 
@@ -3261,6 +3280,16 @@ ${recentExp || '- 내역 없음'}
                           onChange={handleReceiptFile}
                           className="hidden"
                         />
+                        <input
+                          ref={receiptGalleryInputRef}
+                          type="file"
+                          accept="image/*"
+                          onChange={handleReceiptFile}
+                          className="hidden"
+                        />
+                        {isOcrLoading && (
+                          <span className="text-xs font-medium text-gray-500">영수증 AI 인식 중...</span>
+                        )}
                         <button
                           type="button"
                           onClick={() => receiptInputRef.current?.click()}
@@ -3268,7 +3297,16 @@ ${recentExp || '- 내역 없음'}
                           className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-gray-300 bg-white hover:bg-gray-50 text-xs font-medium text-gray-700 cursor-pointer disabled:opacity-60"
                         >
                           <Icon name="camera" className="w-3.5 h-3.5" />
-                          <span>{isOcrLoading ? '영수증 AI 인식 중...' : '영수증 이미지 첨부'}</span>
+                          <span>카메라 촬영</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => receiptGalleryInputRef.current?.click()}
+                          disabled={isOcrLoading}
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-gray-300 bg-white hover:bg-gray-50 text-xs font-medium text-gray-700 cursor-pointer disabled:opacity-60"
+                        >
+                          <Icon name="image" className="w-3.5 h-3.5" />
+                          <span>사진첩에서 선택</span>
                         </button>
                       </div>
                     </div>
