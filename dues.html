@@ -318,6 +318,164 @@ function doPost(e) {
       });
     }
 
+    // =========================================================================
+    // 2-1. 웹서버(Firebase Firestore · vault-jh) 연동
+    //   · 장부 본체: dues_ledger/main_state (회원·입금·지출·공개 설정)
+    //   · 영수증 사진: 지출 1건당 dues_receipts/{지출ID} 문서로 따로 저장
+    //     (사진을 한 문서에 몰면 Firestore 문서 1MB 제한에 걸린다)
+    //   · Gemini API 키·Apps Script URL 같은 개인 설정은 서버로 보내지 않는다.
+    //   · 로그인 없이 Firestore REST API로 직접 읽고 쓴다(비서실 로그인 불필요).
+    // =========================================================================
+    const FB_PROJECT = 'vault-jh';
+    const FB_API_KEY = 'AIzaSyBSACHnJMQUUM3_Zgp4ay6ASlob-Wh225g';
+    const FS_ROOT = `https://firestore.googleapis.com/v1/projects/${FB_PROJECT}/databases/(default)/documents`;
+    const DUES_DOC_PATH = 'dues_ledger/main_state';
+    const PUBLIC_SETTING_KEYS = ['studyName', 'bankName', 'accountNumber', 'accountHolder', 'monthlyFee', 'adminPin'];
+
+    const toFsValue = (v) => {
+      if (v === null || v === undefined) return { nullValue: null };
+      if (typeof v === 'boolean') return { booleanValue: v };
+      if (typeof v === 'number') {
+        return Number.isInteger(v) && Math.abs(v) < 1e15
+          ? { integerValue: String(v) }
+          : { doubleValue: v };
+      }
+      if (typeof v === 'string') return { stringValue: v };
+      if (Array.isArray(v)) return { arrayValue: { values: v.map(toFsValue) } };
+      if (typeof v === 'object') {
+        const fields = {};
+        Object.keys(v).forEach((k) => { fields[k] = toFsValue(v[k]); });
+        return { mapValue: { fields } };
+      }
+      return { stringValue: String(v) };
+    };
+
+    const fromFsValue = (fv) => {
+      if (!fv) return null;
+      if ('nullValue' in fv) return null;
+      if ('booleanValue' in fv) return fv.booleanValue;
+      if ('integerValue' in fv) return Number(fv.integerValue);
+      if ('doubleValue' in fv) return Number(fv.doubleValue);
+      if ('stringValue' in fv) return fv.stringValue;
+      if ('arrayValue' in fv) return (fv.arrayValue.values || []).map(fromFsValue);
+      if ('mapValue' in fv) {
+        const out = {};
+        Object.entries(fv.mapValue.fields || {}).forEach(([k, v]) => { out[k] = fromFsValue(v); });
+        return out;
+      }
+      if ('timestampValue' in fv) return fv.timestampValue;
+      return null;
+    };
+
+    const fromFsFields = (fields) => {
+      const out = {};
+      Object.entries(fields || {}).forEach(([k, v]) => { out[k] = fromFsValue(v); });
+      return out;
+    };
+
+    async function fsGetDoc(path) {
+      const res = await fetch(`${FS_ROOT}/${path}?key=${FB_API_KEY}`);
+      if (res.status === 404) return null;
+      if (!res.ok) throw new Error(`Firestore read ${res.status}`);
+      const json = await res.json();
+      return fromFsFields(json.fields);
+    }
+
+    async function fsPatchDoc(path, data) {
+      const fields = {};
+      Object.keys(data).forEach((k) => { fields[k] = toFsValue(data[k]); });
+      const res = await fetch(`${FS_ROOT}/${path}?key=${FB_API_KEY}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ fields }),
+      });
+      if (!res.ok) {
+        const json = await res.json().catch(() => ({}));
+        throw new Error(json?.error?.message || `Firestore write ${res.status}`);
+      }
+      return res.json();
+    }
+
+    async function fsDeleteDoc(path) {
+      const res = await fetch(`${FS_ROOT}/${path}?key=${FB_API_KEY}`, { method: 'DELETE' });
+      return res.ok;
+    }
+
+    const receiptDocPath = (id) => `dues_receipts/${encodeURIComponent(String(id))}`;
+
+    async function fsUploadReceipt(id, dataUrl) {
+      if (!id || !dataUrl) return false;
+      try {
+        await fsPatchDoc(receiptDocPath(id), { img: dataUrl, createdAt: new Date().toISOString() });
+        return true;
+      } catch (e) {
+        console.warn('영수증 웹서버 저장 실패:', e);
+        return false;
+      }
+    }
+
+    async function fsFetchReceipt(id) {
+      try {
+        const doc = await fsGetDoc(receiptDocPath(id));
+        return doc?.img || '';
+      } catch (e) {
+        return '';
+      }
+    }
+
+    async function fsDeleteReceipt(id) {
+      try {
+        return await fsDeleteDoc(receiptDocPath(id));
+      } catch (e) {
+        return false;
+      }
+    }
+
+    // 화면 상태 → 서버 문서. 영수증 사진은 별도 문서로 옮기고 여기에는 표시(hasReceipt)만 남긴다.
+    const buildLedgerPayload = (settings, members, ledgers) => {
+      const slimLedgers = {};
+      Object.keys(ledgers || {}).forEach((yr) => {
+        const lg = ledgers[yr] || {};
+        slimLedgers[yr] = {
+          ...lg,
+          expenses: (lg.expenses || []).map((e) => {
+            const { receiptImg, ...rest } = e;
+            return { ...rest, hasReceipt: Boolean(e.hasReceipt || receiptImg) };
+          }),
+        };
+      });
+      const settingsPublic = {};
+      PUBLIC_SETTING_KEYS.forEach((k) => { settingsPublic[k] = settings?.[k]; });
+      return {
+        v: 1,
+        members: members || [],
+        ledgers: slimLedgers,
+        settingsPublic,
+        updatedAt: new Date().toISOString(),
+      };
+    };
+
+    const ledgerFingerprint = (payload) => JSON.stringify({
+      members: payload.members,
+      ledgers: payload.ledgers,
+      settingsPublic: payload.settingsPublic,
+    });
+
+    const mergePublicSettings = (prev, settingsPublic) => {
+      const next = { ...prev };
+      PUBLIC_SETTING_KEYS.forEach((k) => {
+        const v = settingsPublic?.[k];
+        if (v !== undefined && v !== null && v !== '') next[k] = v;
+      });
+      return next;
+    };
+
+    const todayStr = () => {
+      const d = new Date();
+      const pad = (n) => String(n).padStart(2, '0');
+      return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+    };
+
     function Icon({ name, className = 'w-4 h-4' }) {
       const icons = {
         camera: <path strokeLinecap="round" strokeLinejoin="round" d="M3 9a2 2 0 012-2h2l1.5-2h7L17 7h2a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9zm9 7a3.5 3.5 0 100-7 3.5 3.5 0 000 7z" />,
@@ -504,6 +662,16 @@ function doPost(e) {
       const receiptInputRef = useRef(null);
       const importInputRef = useRef(null);
 
+      // 웹서버(Firestore) 동기화 상태
+      const [syncStatus, setSyncStatus] = useState('loading'); // loading | saving | saved | error
+      const [receiptMap, setReceiptMap] = useState({});        // 지출ID → 영수증 data URL (서버에서 지연 로드)
+      const remoteReadyRef = useRef(false);
+      const lastPushedRef = useRef('');
+      const saveTimerRef = useRef(null);
+      const receiptLoadingRef = useRef(new Set());
+      const receiptFailedRef = useRef(new Set());
+      const uploadTriedRef = useRef(new Set());
+
       const showToast = useCallback((message, type = 'info') => {
         setToast({ message, type, id: Date.now() });
       }, []);
@@ -520,6 +688,152 @@ function doPost(e) {
           );
         }
       }, [settings, members, ledgers, showToast]);
+
+      // -------------------------------------------------------------------
+      // 웹서버(Firestore) — 앱을 열면 최신 장부를 불러오고, 바뀌면 자동 저장
+      // -------------------------------------------------------------------
+      const updateExpenseById = useCallback((id, patch) => {
+        setLedgers((prev) => {
+          let changed = false;
+          const next = {};
+          Object.keys(prev).forEach((yr) => {
+            const lg = prev[yr] || {};
+            const list = lg.expenses || [];
+            let yearChanged = false;
+            const exps = list.map((e) => {
+              if (e.id !== id) return e;
+              yearChanged = true;
+              return { ...e, ...patch };
+            });
+            if (yearChanged) changed = true;
+            next[yr] = yearChanged ? { ...lg, expenses: exps } : lg;
+          });
+          return changed ? next : prev;
+        });
+      }, []);
+
+      // 서버에 사진이 올라간 뒤, 기기(localStorage)에 들고 있던 원본을 떼어낸다.
+      const stripInlineReceipt = useCallback((id) => {
+        updateExpenseById(id, { receiptImg: '', hasReceipt: true });
+      }, [updateExpenseById]);
+
+      useEffect(() => {
+        let cancelled = false;
+        (async () => {
+          try {
+            const remote = await fsGetDoc(DUES_DOC_PATH);
+            if (cancelled) return;
+            if (remote && remote.ledgers && Array.isArray(remote.members)) {
+              const mergedMembers = remote.members.map((m) => ({ hidden: false, ...m }));
+              const mergedSettings = mergePublicSettings(initialData.settings, remote.settingsPublic);
+              lastPushedRef.current = ledgerFingerprint(
+                buildLedgerPayload(mergedSettings, mergedMembers, remote.ledgers)
+              );
+              remoteReadyRef.current = true;
+              setMembers(mergedMembers);
+              setLedgers(remote.ledgers);
+              setSettings(mergedSettings);
+              setSyncStatus('saved');
+            } else {
+              // 서버에 아직 장부가 없다 → 지금 화면의 장부를 초기본으로 올린다
+              const payload = buildLedgerPayload(initialData.settings, initialData.members, initialData.ledgers);
+              await fsPatchDoc(DUES_DOC_PATH, payload);
+              if (cancelled) return;
+              lastPushedRef.current = ledgerFingerprint(payload);
+              remoteReadyRef.current = true;
+              setSyncStatus('saved');
+            }
+          } catch (e) {
+            console.warn('웹서버 장부 불러오기 실패:', e);
+            if (cancelled) return;
+            remoteReadyRef.current = false;
+            setSyncStatus('error');
+            showToast('웹서버에 연결하지 못해 이 기기에만 저장합니다. (전화·인터넷 상태를 확인해 주세요)', 'warning');
+          }
+        })();
+        return () => { cancelled = true; };
+      }, []);
+
+      // 회원·입금·지출·공개 설정이 바뀌면 1초 뒤 웹서버에 저장(연속 입력은 묶어서)
+      useEffect(() => {
+        if (!remoteReadyRef.current) return;
+        const payload = buildLedgerPayload(settings, members, ledgers);
+        const fp = ledgerFingerprint(payload);
+        if (fp === lastPushedRef.current) return;
+        setSyncStatus('saving');
+        if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
+        saveTimerRef.current = setTimeout(async () => {
+          saveTimerRef.current = null;
+          try {
+            await fsPatchDoc(DUES_DOC_PATH, payload);
+            lastPushedRef.current = fp;
+            setSyncStatus('saved');
+          } catch (e) {
+            console.warn('웹서버 장부 저장 실패:', e);
+            setSyncStatus('error');
+          }
+        }, 1000);
+      }, [settings, members, ledgers]);
+
+      // 서버에만 있는 영수증 사진을 지출별로 지연 로드
+      useEffect(() => {
+        const targets = [];
+        Object.values(ledgers).forEach((lg) => {
+          (lg?.expenses || []).forEach((e) => {
+            if (!e.hasReceipt || e.receiptImg) return;
+            if (receiptMap[e.id] || receiptLoadingRef.current.has(e.id) || receiptFailedRef.current.has(e.id)) return;
+            targets.push(e.id);
+          });
+        });
+        if (!targets.length) return;
+        targets.forEach((id) => {
+          receiptLoadingRef.current.add(id);
+          fsFetchReceipt(id).then((img) => {
+            receiptLoadingRef.current.delete(id);
+            if (img) setReceiptMap((prev) => ({ ...prev, [id]: img }));
+            else receiptFailedRef.current.add(id);
+          });
+        });
+      }, [ledgers, receiptMap]);
+
+      // 예전에 이 기기에만 저장돼 있던 영수증 사진을 웹서버로 한 번씩 옮긴다
+      useEffect(() => {
+        if (syncStatus === 'loading') return;
+        const targets = [];
+        Object.values(ledgers).forEach((lg) => {
+          (lg?.expenses || []).forEach((e) => {
+            if (!e.receiptImg || !String(e.receiptImg).startsWith('data:')) return;
+            if (uploadTriedRef.current.has(e.id)) return;
+            targets.push({ id: e.id, img: e.receiptImg });
+          });
+        });
+        if (!targets.length) return;
+        targets.forEach((t) => {
+          uploadTriedRef.current.add(t.id);
+          setReceiptMap((prev) => (prev[t.id] ? prev : { ...prev, [t.id]: t.img }));
+          fsUploadReceipt(t.id, t.img).then((ok) => { if (ok) stripInlineReceipt(t.id); });
+        });
+      }, [ledgers, syncStatus, stripInlineReceipt]);
+
+      const retryServerSave = useCallback(async () => {
+        try {
+          setSyncStatus('saving');
+          const payload = buildLedgerPayload(settings, members, ledgers);
+          await fsPatchDoc(DUES_DOC_PATH, payload);
+          lastPushedRef.current = ledgerFingerprint(payload);
+          setSyncStatus('saved');
+          showToast('웹서버에 장부를 저장했습니다.', 'success');
+        } catch (e) {
+          setSyncStatus('error');
+          showToast('웹서버 저장에 다시 실패했습니다.', 'error');
+        }
+      }, [settings, members, ledgers, showToast]);
+
+      // 화면에 그릴 영수증 사진(이 기기에 있으면 그것, 없으면 서버 캐시)
+      const receiptSrc = useCallback(
+        (exp) => (exp && (exp.receiptImg || receiptMap[exp.id])) || '',
+        [receiptMap]
+      );
 
       useEffect(() => {
         if (!toast) return;
@@ -900,11 +1214,15 @@ function doPost(e) {
         }
       };
 
-      const analyzeReceiptWithGemini = async (dataUrl) => {
+      // 영수증 이미지를 Gemini로 읽어 { date, amount, vendor, category, memo } 를 돌려준다.
+      // options.fillForm=false 이면 입력 폼을 건드리지 않고 값만 돌려준다(사진 첨부 → 자동 등록용).
+      // options.silent=true 이면 성공/실패 토스트를 띄우지 않는다(호출한 쪽이 한 번만 안내).
+      const analyzeReceiptWithGemini = async (dataUrl, options = {}) => {
+        const { silent = false, fillForm = true } = options;
         const apiKey = (settings.geminiApiKey || '').trim();
         if (!apiKey) {
-          showToast('영수증 이미지가 첨부되었습니다. (설정에서 Gemini API Key를 입력하면 자동 인식됩니다)', 'info');
-          return;
+          if (!silent) showToast('영수증 이미지가 첨부되었습니다. (설정에서 Gemini API Key를 입력하면 자동 인식됩니다)', 'info');
+          return null;
         }
         setIsOcrLoading(true);
         try {
@@ -984,55 +1302,128 @@ function doPost(e) {
           if (!rawText) throw new Error('인식 결과가 비어 있습니다.');
 
           const parsed = parseGeminiJsonText(rawText) || {};
-          const normDate = normalizeReceiptDate(parsed.date);
-          const normAmount = Number(String(parsed.amount ?? '').replace(/[^0-9]/g, ''));
-          const normVendor = String(parsed.vendor || '').trim();
-          const normCategory = normalizeReceiptCategory(parsed.category);
-          const normMemo = String(parsed.memo || '').trim();
+          const result = {
+            date: normalizeReceiptDate(parsed.date) || '',
+            amount: Number(String(parsed.amount ?? '').replace(/[^0-9]/g, '')) || 0,
+            vendor: String(parsed.vendor || '').trim(),
+            category: normalizeReceiptCategory(parsed.category) || '',
+            memo: String(parsed.memo || '').trim(),
+          };
 
-          if (normDate) setExpDate(normDate);
-          if (normAmount > 0) setExpAmount(String(normAmount));
-          if (normVendor) setExpVendor(normVendor);
-          if (normCategory) setExpCategory(normCategory);
-          if (normMemo) setExpMemo(normMemo);
+          if (fillForm) {
+            if (result.date) setExpDate(result.date);
+            if (result.amount > 0) setExpAmount(String(result.amount));
+            if (result.vendor) setExpVendor(result.vendor);
+            if (result.category) setExpCategory(result.category);
+            if (result.memo) setExpMemo(result.memo);
+          }
 
-          const summaryParts = [
-            normCategory || null,
-            normVendor || null,
-            normAmount > 0 ? fmtKRW(normAmount) : null,
-          ].filter(Boolean);
-
-          showToast(
-            summaryParts.length > 0
-              ? `영수증 자동 인식 완료: ${summaryParts.join(' · ')}`
-              : '영수증 내역이 입력되었습니다.',
-            'success'
-          );
+          if (!silent) {
+            const summaryParts = [
+              result.category || null,
+              result.vendor || null,
+              result.amount > 0 ? fmtKRW(result.amount) : null,
+            ].filter(Boolean);
+            showToast(
+              summaryParts.length > 0
+                ? `영수증 자동 인식 완료: ${summaryParts.join(' · ')}`
+                : '영수증 내역이 입력되었습니다.',
+              'success'
+            );
+          }
+          return result;
         } catch (err) {
           console.error('Gemini OCR 오류:', err);
           const msg = err?.message || '';
-          if (/API[_ ]?KEY|invalid|401|403/i.test(msg)) {
-            showToast('Gemini API 키가 올바르지 않거나 권한이 없습니다. 설정을 확인해 주세요.', 'error');
-          } else if (/quota|429|rate/i.test(msg)) {
-            showToast('Gemini API 사용량 한도를 초과했습니다. 잠시 후 다시 시도해 주세요.', 'warning');
-          } else {
-            showToast('영수증 자동 인식에 실패했습니다. 직접 입력해 주세요.', 'warning');
+          if (!silent) {
+            if (/API[_ ]?KEY|invalid|401|403/i.test(msg)) {
+              showToast('Gemini API 키가 올바르지 않거나 권한이 없습니다. 설정을 확인해 주세요.', 'error');
+            } else if (/quota|429|rate/i.test(msg)) {
+              showToast('Gemini API 사용량 한도를 초과했습니다. 잠시 후 다시 시도해 주세요.', 'warning');
+            } else {
+              showToast('영수증 자동 인식에 실패했습니다. 직접 입력해 주세요.', 'warning');
+            }
           }
+          return null;
         } finally {
           setIsOcrLoading(false);
         }
       };
 
+      // 영수증 인식 결과로 지출을 바로 등록하고, 사진은 웹서버(dues_receipts)에 올린다.
+      const registerExpenseFromReceipt = async (parsed, storageDataUrl) => {
+        const amt = Number(parsed?.amount || 0);
+        const vendor = String(parsed?.vendor || '').trim();
+        if (!amt || amt <= 0 || !vendor) return false;
+        const dateStr = parsed.date || todayStr();
+        const targetYear = Number(String(dateStr).slice(0, 4)) || selectedYear;
+        const newId = `exp_${Date.now()}`;
+        const newExp = {
+          id: newId,
+          date: dateStr,
+          amount: amt,
+          category: parsed.category || '기타',
+          vendor,
+          memo: parsed.memo || '',
+          receiptImg: storageDataUrl,
+          hasReceipt: true,
+        };
+        setLedgers((prev) => {
+          const yrData = prev[targetYear] || { depositsByMember: {}, otherDeposits: {}, expenses: [] };
+          return {
+            ...prev,
+            [targetYear]: { ...yrData, expenses: [newExp, ...(yrData.expenses || [])] },
+          };
+        });
+        setSelectedYear(targetYear);
+        setReceiptMap((prev) => ({ ...prev, [newId]: storageDataUrl }));
+        setExpImg('');
+        setExpAmount('');
+        setExpVendor('');
+        setExpMemo('');
+        uploadTriedRef.current.add(newId);
+        const ok = await fsUploadReceipt(newId, storageDataUrl);
+        if (ok) stripInlineReceipt(newId);
+        showToast(
+          ok
+            ? `영수증 인식 · 웹서버 등록 완료: ${newExp.category} · ${vendor} · ${fmtKRW(amt)}`
+            : `지출은 등록했지만 영수증 사진을 웹서버에 올리지 못했습니다. (${vendor} · ${fmtKRW(amt)})`,
+          ok ? 'success' : 'warning'
+        );
+        return true;
+      };
+
+      // 사진을 첨부하면: 압축 → OCR → 금액·사용처가 읽혔으면 즉시 지출 등록 + 웹서버 저장까지 한 번에.
       const processReceiptImageFile = async (file) => {
         if (!file || !file.type?.startsWith('image/')) return;
         try {
           const storageDataUrl = await compressImageToDataUrl(file, 800, 0.72);
           setExpImg(storageDataUrl);
           const hasKey = Boolean((settings.geminiApiKey || '').trim());
-          const ocrDataUrl = hasKey
-            ? await compressImageToDataUrl(file, 1440, 0.86)
-            : storageDataUrl;
-          await analyzeReceiptWithGemini(ocrDataUrl);
+          if (!hasKey) {
+            showToast(
+              '영수증 사진이 첨부되었습니다. 금액과 사용처를 입력한 뒤 [지출 등록]을 눌러 주세요. (설정에서 Gemini API 키를 넣으면 사진만으로 자동 등록됩니다)',
+              'info'
+            );
+            return;
+          }
+          const ocrDataUrl = await compressImageToDataUrl(file, 1440, 0.86);
+          const parsed = await analyzeReceiptWithGemini(ocrDataUrl, { silent: true, fillForm: false });
+          if (parsed && parsed.amount > 0 && parsed.vendor) {
+            await registerExpenseFromReceipt(parsed, storageDataUrl);
+            return;
+          }
+          // 금액·사용처를 확실하게 읽지 못했으면 폼만 채워 두고 수동 등록으로 넘긴다.
+          if (parsed) {
+            if (parsed.date) setExpDate(parsed.date);
+            if (parsed.amount > 0) setExpAmount(String(parsed.amount));
+            if (parsed.vendor) setExpVendor(parsed.vendor);
+            if (parsed.category) setExpCategory(parsed.category);
+            if (parsed.memo) setExpMemo(parsed.memo);
+            showToast('영수증 사진이 첨부되었습니다. 금액·사용처를 확인한 뒤 [지출 등록]을 눌러 주세요.', 'warning');
+          } else {
+            showToast('영수증 자동 인식에 실패했습니다. 금액과 사용처를 직접 입력한 뒤 [지출 등록]을 눌러 주세요.', 'warning');
+          }
         } catch (err) {
           showToast('이미지를 불러오지 못했습니다.', 'error');
         }
@@ -1090,7 +1481,7 @@ function doPost(e) {
         }
       };
 
-      const handleAddExpense = (e) => {
+      const handleAddExpense = async (e) => {
         e.preventDefault();
         if (!requireAdmin()) return;
         const amt = Number(expAmount);
@@ -1103,14 +1494,16 @@ function doPost(e) {
           return;
         }
         const targetYear = Number((expDate || '').slice(0, 4)) || selectedYear;
+        const attachedImg = expImg;
         const newExp = {
           id: `exp_${Date.now()}`,
-          date: expDate,
+          date: expDate || todayStr(),
           amount: amt,
           category: expCategory,
           vendor: expVendor.trim(),
           memo: expMemo.trim(),
-          receiptImg: expImg,
+          receiptImg: attachedImg,
+          hasReceipt: Boolean(attachedImg),
         };
         setLedgers((prev) => {
           const yrData = prev[targetYear] || { depositsByMember: {}, otherDeposits: {}, expenses: [] };
@@ -1125,6 +1518,12 @@ function doPost(e) {
         setExpMemo('');
         setExpImg('');
         showToast(`지출 내역(${newExp.vendor} · ${fmtKRW(amt)})이 등록되었습니다.`, 'success');
+        if (attachedImg) {
+          setReceiptMap((prev) => ({ ...prev, [newExp.id]: attachedImg }));
+          uploadTriedRef.current.add(newExp.id);
+          const ok = await fsUploadReceipt(newExp.id, attachedImg);
+          if (ok) stripInlineReceipt(newExp.id);
+        }
       };
 
       const openExpenseDetail = (expense) => {
@@ -1162,21 +1561,20 @@ function doPost(e) {
         if (!file || !selectedExpense) return;
         try {
           const dataUrl = await compressImageToDataUrl(file);
-          const updated = { ...selectedExpense, receiptImg: dataUrl };
-          setLedgers((prev) => {
-            const yrData = prev[selectedYear];
-            if (!yrData) return prev;
-            return {
-              ...prev,
-              [selectedYear]: {
-                ...yrData,
-                expenses: yrData.expenses.map((ex) => (ex.id === updated.id ? updated : ex)),
-              },
-            };
-          });
+          const id = selectedExpense.id;
+          setReceiptMap((prev) => ({ ...prev, [id]: dataUrl }));
+          uploadTriedRef.current.add(id);
+          const uploaded = await fsUploadReceipt(id, dataUrl);
+          const updated = { ...selectedExpense, receiptImg: uploaded ? '' : dataUrl, hasReceipt: true };
+          updateExpenseById(id, { receiptImg: updated.receiptImg, hasReceipt: true });
           setSelectedExpense(updated);
           if (editExpForm) setEditExpForm(updated);
-          showToast('영수증 이미지가 저장되었습니다.', 'success');
+          showToast(
+            uploaded
+              ? '영수증 이미지가 웹서버에 저장되었습니다.'
+              : '영수증을 웹서버에 올리지 못해 이 기기에만 저장했습니다.',
+            uploaded ? 'success' : 'warning'
+          );
         } catch (err) {
           showToast('영수증 첨부에 실패했습니다.', 'error');
         } finally {
@@ -1191,8 +1589,9 @@ function doPost(e) {
           showToast('팝업 차단을 해제해 주세요.', 'warning');
           return;
         }
-        const imgHtml = exp.receiptImg
-          ? `<img src="${exp.receiptImg}" alt="영수증 사진" style="width:100%;max-height:440px;object-fit:contain;border-radius:8px;border:1px solid #e5e7eb;background:#f9fafb;" />`
+        const receiptSrcForPrint = receiptSrc(exp);
+        const imgHtml = receiptSrcForPrint
+          ? `<img src="${receiptSrcForPrint}" alt="영수증 사진" style="width:100%;max-height:440px;object-fit:contain;border-radius:8px;border:1px solid #e5e7eb;background:#f9fafb;" />`
           : `<div style="padding:44px 20px;text-align:center;border:1px dashed #d1d5db;border-radius:8px;color:#6b7280;font-size:13px;">첨부된 영수증 이미지가 없습니다.</div>`;
 
         win.document.write(`<!DOCTYPE html>
@@ -1237,16 +1636,25 @@ function doPost(e) {
 
       const deleteExpenseById = (id) => {
         setLedgers((prev) => {
-          const yrData = prev[selectedYear];
-          if (!yrData) return prev;
-          return {
-            ...prev,
-            [selectedYear]: {
-              ...yrData,
-              expenses: yrData.expenses.filter((e) => e.id !== id),
-            },
-          };
+          let changed = false;
+          const next = {};
+          Object.keys(prev).forEach((yr) => {
+            const lg = prev[yr] || {};
+            const list = lg.expenses || [];
+            const exps = list.filter((e) => e.id !== id);
+            if (exps.length !== list.length) changed = true;
+            next[yr] = exps.length !== list.length ? { ...lg, expenses: exps } : lg;
+          });
+          return changed ? next : prev;
         });
+        setReceiptMap((prev) => {
+          if (!prev[id]) return prev;
+          const next = { ...prev };
+          delete next[id];
+          return next;
+        });
+        // 웹서버에 올라간 영수증 사진도 함께 지운다
+        fsDeleteReceipt(id);
       };
 
       // =========================================================================
@@ -2052,18 +2460,18 @@ ${recentExp || '- 내역 없음'}
                               onClick={() => detailReceiptInputRef.current?.click()}
                               className="text-sm font-medium text-blue-600 dark:text-blue-400 hover:underline cursor-pointer"
                             >
-                              {selectedExpense.receiptImg ? '이미지 변경' : '이미지 첨부'}
+                              {receiptSrc(selectedExpense) ? '이미지 변경' : '이미지 첨부'}
                             </button>
                           </>
                         )}
                       </div>
 
-                      {selectedExpense.receiptImg ? (
+                      {receiptSrc(selectedExpense) ? (
                         <div className="rounded-lg overflow-hidden border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-[#1E222B]">
                           <img
-                            src={selectedExpense.receiptImg}
+                            src={receiptSrc(selectedExpense)}
                             alt="영수증 이미지"
-                            onClick={() => setPreviewImg(selectedExpense.receiptImg)}
+                            onClick={() => setPreviewImg(receiptSrc(selectedExpense))}
                             className="w-full max-h-72 object-contain cursor-zoom-in"
                           />
                         </div>
@@ -2193,6 +2601,35 @@ ${recentExp || '- 내역 없음'}
                       관리 모드
                     </span>
                   )}
+                  <button
+                    type="button"
+                    onClick={() => { if (syncStatus === 'error') retryServerSave(); }}
+                    title={
+                      syncStatus === 'error'
+                        ? '웹서버 저장에 실패했습니다. 눌러서 다시 저장해 주세요.'
+                        : syncStatus === 'saving' || syncStatus === 'loading'
+                        ? '웹서버와 맞추는 중입니다.'
+                        : '이 장부는 웹서버에 저장되어 스터디원 누구나 같은 내용을 봅니다.'
+                    }
+                    className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[11px] font-medium shrink-0 border ${
+                      syncStatus === 'error'
+                        ? 'bg-red-50 text-red-700 border-red-200 cursor-pointer'
+                        : syncStatus === 'saving' || syncStatus === 'loading'
+                        ? 'bg-amber-50 text-amber-700 border-amber-200 cursor-default'
+                        : 'bg-emerald-50 text-emerald-700 border-emerald-200 cursor-default'
+                    }`}
+                  >
+                    <span>{syncStatus === 'error' ? '⚠️' : syncStatus === 'saved' ? '☁️' : '⏳'}</span>
+                    <span className="hidden sm:inline">
+                      {syncStatus === 'loading'
+                        ? '서버 불러오는 중'
+                        : syncStatus === 'saving'
+                        ? '저장 중…'
+                        : syncStatus === 'error'
+                        ? '저장 실패'
+                        : '서버 저장됨'}
+                    </span>
+                  </button>
                 </div>
 
                 <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
@@ -2437,15 +2874,15 @@ ${recentExp || '- 내역 없음'}
                           >
                             <div className="flex items-center gap-3 min-w-0">
                               <span className="text-xs text-gray-400 tnum shrink-0">{(e.date || '').slice(5)}</span>
-                              {e.receiptImg && (
+                              {receiptSrc(e) && (
                                 <img
-                                  src={e.receiptImg}
+                                  src={receiptSrc(e)}
                                   alt="영수증 사진"
                                   loading="lazy"
                                   title="영수증 사진 크게 보기"
                                   onClick={(ev) => {
                                     ev.stopPropagation();
-                                    setPreviewImg(e.receiptImg);
+                                    setPreviewImg(receiptSrc(e));
                                   }}
                                   className="w-9 h-9 rounded-md object-cover border border-gray-200 dark:border-gray-700 shrink-0 cursor-zoom-in"
                                 />
@@ -2792,9 +3229,14 @@ ${recentExp || '- 내역 없음'}
                       <div className="flex items-center gap-2">
                         <h2 className="text-sm font-semibold text-gray-900">지출 내역 등록</h2>
                         {(settings.geminiApiKey || '').trim() ? (
-                          <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">
-                            AI 자동인식 ON
-                          </span>
+                          <>
+                            <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">
+                              AI 자동인식 ON
+                            </span>
+                            <span className="hidden sm:inline text-[11px] text-gray-400">
+                              사진 첨부만으로 바로 등록
+                            </span>
+                          </>
                         ) : (
                           <button
                             type="button"
@@ -2972,15 +3414,15 @@ ${recentExp || '- 내역 없음'}
                             <span className="hidden sm:inline-block px-2 py-0.5 rounded bg-gray-100 text-gray-600 text-[11px] font-medium shrink-0 w-16 text-center">
                               {e.category}
                             </span>
-                            {e.receiptImg && (
+                            {receiptSrc(e) && (
                               <img
-                                src={e.receiptImg}
+                                src={receiptSrc(e)}
                                 alt="영수증 사진"
                                 loading="lazy"
                                 title="영수증 사진 크게 보기"
                                 onClick={(ev) => {
                                   ev.stopPropagation();
-                                  setPreviewImg(e.receiptImg);
+                                  setPreviewImg(receiptSrc(e));
                                 }}
                                 className="w-11 h-11 rounded-md object-cover border border-gray-200 dark:border-gray-700 shrink-0 cursor-zoom-in"
                               />
