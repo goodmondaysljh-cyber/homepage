@@ -4,38 +4,6 @@
 **비밀번호로 잠긴 비서실(사적 영역)**을 더한 정적 사이트입니다.
 구글 드라이브에 올리는 배포본은 이미지·CSS·JS를 모두 인라인한 단일 `index.html` 한 파일입니다.
 
-## v4.1 — 비서실 메뉴 통합 (2026-12-08)
-
-- 정호 님 요청 `"비서실내 메뉴를 정리하자. 바로가기.매도.세금.판별기를 아카이브와 중복되는게 있으니 통합하자."`에 따라, 비서실 안에 나란히 있던 두 카드를 **`🗂️ 웹앱 아카이브` 하나로 합쳤습니다.** 상단 `🔗 바로가기 · 매도·세금 · 판별기` 카드(`.vault-tools`, 7개)를 지우고 그 자리에 아카이브 14개 카드를 올려, 겹치던 6항목(단기임대·매도·세금·Secure Vault·강의 녹음기·판별기·명함)이 한 번씩만 나옵니다.
-- 바로가기 카드에만 있던 **`매일 추천 물건 리포트`는 판별기 행의 `추천 리포트 ↗` 버튼**(`./daehang.html#daily`)으로 남겼습니다.
-- **암호 페이지(판별기·매도·세금)는 같은 창에서 상대 주소로 엽니다.** `sessionStorage.gm_office_session_pw`를 이어받아 비밀번호를 다시 묻지 않습니다 — 새 탭(`target=_blank`)은 세션 저장소를 물려받지 않아 잠금이 다시 뜨기 때문입니다(Chromium 실측). 나머지 앱은 새 탭 그대로이고, 홈페이지 오리진이 아닌 곳(드라이브 사본 등)에서는 배포 주소를 새 탭으로 폴백합니다.
-
-## v4.0 — 아카이브 · 웹앱 연결 비밀번호 잠금 (2026-12-08)
-
-- 정호 님 요청 `"아카이브에서 웹앱은 보여주시만 하고 연결은 비번을 입력해야 연결할수 있게 수정하자."`에 따라, 아카이브(`#panel-notes`)의 **보이는 것은 그대로 공개**하고 **연결만 비서실 비밀번호로 잠갔습니다**.
-  - 그대로 보이는 것: 웹앱 카드 14개, 카드를 눌렀을 때의 메인화면 캡처·장점 4가지·상태 배지.
-  - 잠근 연결: 모달의 `앱 열기 ↗`·`드라이브 폴더`, 아카이브 상단 드라이브 바로가기 3개(`📁 웹앱 아카이브`·`01 완료`·`02 진행 중`), 프로젝트 탭 미니게임 미리보기의 `새 탭으로 열기`.
-  - 잠긴 동안에는 `href`가 `#`로 바뀌어 새 탭·우클릭으로도 바로 열리지 않고, 버튼에는 🔒가 붙습니다. 모달 하단 주소 자리(`#app-modal-url`·`#preview-url`)는 `🔒 잠금 해제 후 연결`로 바뀝니다.
-- 잠긴 연결을 누르면 **비밀번호 잠금 창**(`#link-lock`)이 뜹니다. 입력한 비밀번호를 `#pickle-vault`(PBKDF2-SHA256 310,000회 + AES-256-GCM) 복호화로 검증해, 맞으면 `sessionStorage.gm_office_session_pw`에 저장하고 **비서실까지 함께 잠금 해제**한 뒤 대기하던 연결을 엽니다. 틀리면 `비밀번호가 맞지 않습니다.`를 보여 주고 열지 않습니다.
-- 이미 비서실 잠금을 푼 탭이면 다시 묻지 않고, 아카이브에서 푼 경우에도 비서실이 열린 상태로 남습니다(같은 `vaultData`·세션 공유). `다시 잠그기`/`지금 바로 잠금`을 누르면 연결도 다시 잠깁니다.
-- 휴대폰 팝업 차단 대비: 검증 직후 `window.open`을 시도하고, 막히면 잠금 창 안의 **`열기 ↗` 버튼**으로 바로 탈 수 있게 했습니다.
-- 로그인 기록은 Firestore `homepage_login_logs`에 `page: 'archive-link'`로 남습니다(비밀번호는 보내지 않음).
-
-## v3.9 — 드라이브 웹앱 아카이브 연동 (2026-12-08)
-
-- 구글 드라이브 루트에 **`웹앱 아카이브`** 폴더를 만들고 `01_완료된_웹앱`(7) · `02_진행중인_웹앱`(7)로 나눠 정리했습니다. 파일은 지우지 않고 `gog drive move`로 이동만 했고, `아카이브_현황.md`를 폴더 안에 두었습니다.
-  - 아카이브 <https://drive.google.com/drive/folders/1yOrcOGAhQbayJjpDrmByGhzq9MFhBNWZ> · 완료 <https://drive.google.com/drive/folders/1EgXmjCUnrBTsp1CZ_OgWrve7DP3fp4gG> · 진행 중 <https://drive.google.com/drive/folders/11Xz29nQQ6-oNOqpITDEJoG0XnFw_b8nc>
-- 아카이브 탭에 **상태 필터**(`전체 14` / `완료된 웹앱 7` / `진행 중인 웹앱 7`), 상단 드라이브 바로가기, 앱마다 `드라이브 폴더` 버튼을 넣었습니다. 진행 중 카드는 캡처 대신 아이콘 타일 + `진행 중` 배지이고, 모달에서 “아직 배포 전” 안내와 드라이브 폴더를 보여 줍니다.
-- 앱 데이터는 `personal-homepage/app.js`의 `webApps`(status·drive 폴더 ID·pros)에서 옵니다. 카드를 추가할 때 `data-app-id`만 맞추면 됩니다.
-
-## v3.8 — 아카이브 웹앱 리스트 · 강의 녹음기 (2026-12-08)
-
-- **아카이브 탭을 웹앱 리스트로 바꿨습니다.** 기존 글 카드 6편·카테고리 필터·대표 일러스트(`archive-notes.jpg`)를 모두 지우고, `03 — Web Apps · 직접 만들어 쓰는 웹앱` 아래에 직접 만든 웹앱 7개를 카드로 늘어놓았습니다 (단기임대 `JH-web-project` · Secure Vault `vault-jh` · 미니게임 `play11-site` · 명함 `card-studio` · 강의 녹음기 `lecture-recorder` · 대항력 판별기 `daehang.html` · 매도·세금 `sale-tax.html`).
-- 카드를 누르면 **메인화면 캡처 + 장점 4가지 + 앱 열기** 모달(`#app-modal`)이 열립니다. 캡처는 실제 사이트를 브라우저로 열어 찍어 `assets/app-*.jpg`(총 240KB)로 넣었고, 목록의 썸네일을 그대로 모달에 옮겨 쓰기 때문에 단일 파일 빌드에서도 data URI로 그대로 보입니다.
-- 판별기·매도·세금은 **잠금 화면만** 캡처했습니다(개인정보 0). `verify_no_plaintext.py` 통과.
-- **강의 녹음기 추가**: 드라이브 `강의 녹음기/index.html`(170,959 bytes, React+Babel 단일 파일)을 `lecture-recorder/index.html`로 배포하고, 비서실 바로가기(`vault-tools-list`)에 `🎙️ 강의 녹음기` 카드를 넣었습니다. 주소: `/homepage/lecture-recorder/`.
-- 다시 빌드: `python3 personal-homepage/build_single.py --password "$(cat secrets/homepage_vault_password.txt)"` → `python3 personal-homepage/verify_no_plaintext.py` → `tmp/drive_homepage/index.html`(1,360KB)을 `tmp/homepage-repo/index.html`과 드라이브 `index.html`(`14KY-y0hh_TtPDxN5CXBwx81ih-1VeUaP`)에 덮어씁니다.
-
 ## v3 개편 (2026-11-30)
 
 - 긴 세로 나열(공개 7,415px / 모바일 11,066px)을 **상단 컴팩트 히어로 + 탭형 대시보드**로 바꿨습니다.
@@ -83,8 +51,7 @@
 - 단기임대 관리(JH-web-project)의 '설정' 안에 있던 **매도·세금** 탭을 비서실 전용 암호 페이지로 옮겼습니다. JH-web-project는 메뉴를 `설정`으로 정리하고 매도·세금·엑셀 업로드 탭을 제거했지만, Firestore `appData`/`saleTaxData` 동기화와 `POHANG_DAEDO_SALE_TAX_V1` 키는 그대로 둬서 저장 데이터는 유실되지 않습니다.
 - 새 파일: `sale-tax-src.html`(평문 원본) → `build_sale_tax_page.py` → `sale-tax.html`(암호화 배포본, `daehang.html`과 같은 PBKDF2-SHA256 310,000회 + AES-256-GCM, AAD `sale-tax-v1`). 비밀번호는 `secrets/homepage_vault_password.txt` 하나로 비서실·판별기·매도·세금이 같습니다.
 - 비서실 `#office`의 바로가기 목록에 **🧾 매도·세금 관리(`./sale-tax.html`)** 카드를 넣었습니다. 비서실에서 잠금을 풀고 넘어오면 `sessionStorage(gm_office_session_pw)`로 비밀번호 재입력 없이 열리고, 직접 주소로 들어오면 잠금 화면이 나옵니다.
-- 내용: 양도세 3시나리오 · 경매취득 원가 계산기(취득 6 + 자본적지출 9 + 도배·장판 옵션) · 임대차표·수익률 · 매도 체크리스트 18항목.
-- **2026-12-08 개편**: 특정 물건(포항 대도동) 표기·기본값을 모두 지우고, 상단 **물건 1~5 선택 바 + 물건 제목 입력칸**으로 5건을 따로 저장·수정합니다. 저장 키는 `localStorage(GM_SALE_TAX_MULTI_V2)`(물건별 `title`·`expectedSalePrice`·`brokerageFee`·`auctionCosts`·`auctionDocsChecked`·`tenancyUnits`·`checkedItems`). 임대차표는 `+ 세대 추가`/행 `삭제`로 세대 수를 자유롭게 맞춥니다. 예전 `POHANG_DAEDO_SALE_TAX_V1` 값은 읽지 않되 지우지도 않습니다.
+- 내용: 양도세 3시나리오 · 경매취득 원가 계산기(취득 6 + 자본적지출 9 + 도배·장판 옵션) · 7세대 임대차표·수익률 · 매도 체크리스트 18항목. 입력값은 `localStorage(POHANG_DAEDO_SALE_TAX_V1)`에 자동 저장되고, JH-web-project와 같은 오리진이라 기존 값이 그대로 이어집니다.
 - 재빌드·검사:
   ```bash
   python3 personal-homepage/build_sale_tax_page.py
@@ -100,6 +67,39 @@
 - 미리보기 캡처는 같은 날 `play11-site`의 표기까지 `미니게임`으로 바꿔 배포한 뒤(커밋 `8ea3f9b`) 새 메인화면으로 다시 떠 교체했습니다.
 - `아카이브`(`#panel-notes`) 상단에 대표 일러스트 `assets/archive-notes.jpg`(1536×659, `images`로 생성)와 캡션을 넣었습니다.
 
+## v3.8 — 잠금 해제 시도 알림 (2026-12-08)
+
+- 비서실(`#office`), 판별기(`daehang.html`), 매도·세금(`sale-tax.html`)에서 **비밀번호를 직접 입력해** 잠금 해제를 시도하면 성공/실패를 Firestore `vault-jh` 프로젝트의 `homepage_login_logs` 컬렉션에 한 줄 남깁니다.
+- 기록 필드는 `ts`(브라우저 ISO 시각), `page`(`office`/`daehang`/`sale-tax`), `status`(`success`/`fail`), `ua`(OS·브라우저 요약), `ref`(리퍼러)뿐입니다. **비밀번호는 전송·저장하지 않습니다.** 결과는 기다리지 않는 `fetch` POST이고, API 키 없이 Firestore REST 주소만 씁니다.
+- 같은 탭의 `sessionStorage.gm_office_session_pw`로 자동 복원되는 경우(비서실에서 판별기·매도세금으로 이어 열기)는 기록하지 않습니다.
+- 보안 규칙은 `secure-vault-repo/firestore.rules` — 생성만 비인증 허용(필드·길이·허용값 고정), 읽기·수정·삭제는 소유자 UID만.
+- 알림은 정기 작업 `scheduled-actions/🔐-홈페이지-비서실-로그인-알림`(5분 간격, `check.sh`)이 새 기록을 읽어 앱 메시지로 알립니다.
+
+## v3.9 — 비서실 메뉴 통합 (2026-12-08)
+
+- 비서실(`#office`) 안에 나란히 있던 두 카드를 **`🗂️ 웹앱 아카이브` 하나로 합쳤습니다.** 상단 `🔗 바로가기 · 매도·세금 · 판별기` 카드(`.vault-tools`, 7개)를 지우고, 그 자리에 웹앱 아카이브 14개 카드를 올렸습니다. 두 카드에 겹쳐 있던 단기임대·매도·세금·Secure Vault·강의 녹음기·판별기·명함 6항목이 한 번씩만 남습니다.
+- 바로가기 카드에만 있던 **`매일 추천 물건 리포트`는 판별기 행의 `추천 리포트 ↗` 버튼**(`./daehang.html#daily`)으로 남겼습니다. 누르면 추천 물건 탭이 바로 열립니다.
+- **암호 페이지는 같은 창에서 엽니다.** 판별기·매도·세금은 `./daehang.html`·`./sale-tax.html` 상대 주소로 이동해 `sessionStorage.gm_office_session_pw`를 그대로 이어받습니다. 새 탭(`target=_blank`)은 세션 저장소를 물려받지 않아 비밀번호를 다시 물어보기 때문입니다(Chromium 실측). 나머지 앱은 지금처럼 새 탭입니다. 홈페이지 오리진이 아닌 곳(드라이브 사본 등)에서 열렸을 때는 기존처럼 배포 주소를 새 탭으로 줍니다.
+- 비서실 헤더 설명·`열리면 보이는 것` 목록도 중복을 덜어 한 줄로 정리했고, 쓰지 않게 된 `.vault-tools`·`.vtool*` CSS를 지웠습니다. `verify_no_plaintext.py` 통과(5탭·사적 문자열 0건).
+
+## v4.0 — 비서실에 회비·영수증 자동 정산기 연결 (2026-12-09)
+
+- 드라이브 `회비·영수증 자동 정산기/회비 & 영수증 자동 정산기/index.html`(은성 스터디 회비·지출 장부, React+Tailwind+Babel 171KB)을 **암호 페이지 `dues.html`로 배포**했습니다(커밋 `3c6d02a`, `https://goodmondaysljh-cyber.github.io/homepage/dues.html`).
+- 구조는 매도·세금·판별기와 같습니다: `dues-src.html`(평문 원본) → `build_dues_page.py` → `dues.html`(PBKDF2-SHA256 310,000회 + AES-256-GCM, AAD `dues-v1`). 복호화한 문서는 `iframe.srcdoc`으로 넣어 CDN 스크립트·localStorage가 그대로 돌고, `다시 잠그기`는 srcdoc을 비웁니다.
+- 비서실 아카이브에 **완료된 웹앱**으로 올렸고(`data-status="done"`, 요약 `완료 8 · 진행 중 6`), `OFFICE_SAME_TAB`에 `dues: './dues.html'`을 넣어 잠금을 푼 상태에서 **비밀번호 재입력 없이 같은 창**에서 열립니다. 썸네일은 잠금 화면 캡처 `assets/app-dues.jpg`(576×567).
+- 로그인 알림에도 연결: `page: 'dues'`, Firestore 규칙 허용값에 `dues` 추가(`secure-vault-repo` 커밋 `eccfd15`), `check.sh`의 `PAGE_NAMES`에 `회비·영수증 정산기` 추가.
+- 재빌드: `python3 personal-homepage/build_dues_page.py` → `python3 personal-homepage/build_single.py --password "$(cat secrets/homepage_vault_password.txt)"` → `verify_no_plaintext.py`(이제 `dues.html`도 검사).
+
+## v4.1 — 회비·영수증 정산기 공개 공유 전환 (2026-12-09)
+
+- 정호 님 지시("스터디 멤버들과 공유해야 하니 외부에서 접속 시 비서실 비번 없이 접속하게 하고 관리자 비번만 잠그자")로 **`dues.html`의 비서실 암호화를 걷어냈습니다.** 이제 `dues-src.html` 원본이 그대로 배포되어 `https://goodmondaysljh-cyber.github.io/homepage/dues.html` 링크를 아는 사람은 비밀번호 없이 "은성 스터디 회비 · 지출 장부"를 바로 엽니다. 앱 자체의 관리자 PIN(`INITIAL_SETTINGS.adminPin`, 기본 `1234`, 설정에서 변경)만 남아 회원·설정 수정은 잠겨 있습니다.
+- 새 빌드 스크립트 `build_dues_public.py`: `dues-src.html`에 `<meta robots noindex,nofollow,noarchive>`(검색엔진 색인만 차단, 링크 공유는 그대로)와 `<meta referrer no-referrer>`만 넣어 `dues.html`로 씁니다. 비서실 비밀번호·사적 고정 문자열이 섞이면 실패합니다. 다시 잠그려면 `build_dues_page.py`(암호화)를 씁니다.
+- `verify_no_plaintext.py`의 `check_dues`를 **비서실 비밀번호·사적 문자열 누출 확인 + 공개 앱(장부·관리자 PIN) 존재 확인**으로 바꿨습니다. 회원 실명·계좌번호·장부 원문이 평문인 것은 이제 정상입니다.
+- `index.html` 아카이브 카드의 `🔒 잠금` 태그를 **`공개 공유`**로, 썸네일 `assets/app-dues.jpg`를 잠금 화면이 아닌 실제 메인화면 캡처로, 설명 문구를 "판별기·매도·세금은 잠금 / 회비 정산기는 링크 공유"로 다듬었습니다. `app.js`의 `webApps.dues.cap`도 같은 기준으로 수정했습니다(`OFFICE_SAME_TAB.dues` 유지).
+- 로그인 알림 정기 작업(`scheduled-actions/🔐-홈페이지-비서실-로그인-알림`)의 대상에서 `dues.html`을 빼 **4곳**(비서실·판별기·매도·세금·아카이브 연결)으로 정리했습니다(`action.md`·`check.sh`의 `PAGE_NAMES`). Firestore 규칙의 `dues` 허용값은 예전 기록 호환을 위해 그대로 둡니다.
+- 주의: 공개 페이지이므로 링크를 아는 사람은 누구나 장부 스냅샷(회원 이름·입금 내역·계좌번호)을 볼 수 있습니다. 장부는 각 브라우저 `localStorage`에 저장되므로, 이 파일을 다시 빌드·배포하지 않으면 다른 사람 화면에는 그 수정이 보이지 않습니다.
+- 재빌드: `python3 personal-homepage/build_dues_public.py` → `python3 personal-homepage/build_single.py --password "$(cat secrets/homepage_vault_password.txt)"` → `python3 personal-homepage/verify_no_plaintext.py` → `homepage-repo`에 `dues.html`·`index.html`·`README.md` 복사 후 커밋·푸시 → 드라이브 `index.html`·`dues.html` 교체.
+
 ## 파일
 | 파일 | 역할 |
 | --- | --- |
@@ -108,6 +108,8 @@
 | `app.js` | 테마, 모바일 메뉴, 스크롤 리빌, 글 목록, 이메일 복사, **비서실 복호화(AES-GCM)** |
 | `data/pickle-office-private.json` | 비서실에 넣을 사적 데이터(평문 원본, 빌드 때만 사용) |
 | `sale-tax-src.html` · `build_sale_tax_page.py` · `sale-tax.html` | 매도·세금 관리 원본 / 암호화 빌드 스크립트 / 암호화 배포본 |
+| `dues-src.html` · `build_dues_public.py` · `dues.html` | 회비·영수증 자동 정산기 원본 / 공개 공유용 복사 스크립트(noindex만 추가) / 공개 배포본(관리자 PIN만 잠금) |
+| `build_dues_page.py` | 회비·영수증 정산기를 다시 비서실 비밀번호로 잠글 때 쓰는 암호화 빌드 스크립트 |
 | `build_single.py` | 단일 파일 빌드 + 비밀번호 암호화 스크립트 |
 | `assets/` | `brand-mark.jpg` · `brand-favicon.png`(내 로고·파비콘), `archive-notes.jpg`(아카이브 대표 그림), `preview-minigame.jpg`(미니게임 메인화면 미리보기), `pickle-office-badge`(비서실 피클이 아바타), `ai-team-office.png`(AI 팀 비서실 일러스트) |
 
