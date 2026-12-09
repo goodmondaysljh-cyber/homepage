@@ -1582,14 +1582,19 @@ function doPost(e) {
         }
       };
 
-      const openExpenseNewWindow = (exp) => {
+      const openExpenseNewWindow = async (exp) => {
         if (!exp) return;
         const win = window.open('', '_blank', 'width=540,height=760');
         if (!win) {
           showToast('팝업 차단을 해제해 주세요.', 'warning');
           return;
         }
-        const receiptSrcForPrint = receiptSrc(exp);
+        let receiptSrcForPrint = receiptSrc(exp);
+        // 웹서버에서 아직 안 받아온 사진이면 인쇄 전에 먼저 받아온다
+        if (!receiptSrcForPrint && exp.hasReceipt) {
+          receiptSrcForPrint = await fsFetchReceipt(exp.id);
+          if (receiptSrcForPrint) setReceiptMap((prev) => ({ ...prev, [exp.id]: receiptSrcForPrint }));
+        }
         const imgHtml = receiptSrcForPrint
           ? `<img src="${receiptSrcForPrint}" alt="영수증 사진" style="width:100%;max-height:440px;object-fit:contain;border-radius:8px;border:1px solid #e5e7eb;background:#f9fafb;" />`
           : `<div style="padding:44px 20px;text-align:center;border:1px dashed #d1d5db;border-radius:8px;color:#6b7280;font-size:13px;">첨부된 영수증 이미지가 없습니다.</div>`;
