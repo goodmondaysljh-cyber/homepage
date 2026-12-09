@@ -3790,7 +3790,7 @@ ${recentExp || '- 내역 없음'}
                         setConfirmModal({
                           title: '초기 데이터 복원',
                           confirmLabel: '초기화',
-                          message: '브라우저에 저장된 변경 사항을 지우고 2025~2026년 기본 장부 데이터로 되돌리시겠습니까?',
+                          message: '웹서버 장부와 이 브라우저의 변경 사항을 모두 지우고 2025~2026년 기본 장부로 되돌립니다. 스터디원 모두의 화면에 적용됩니다. 계속하시겠습니까?',
                           onConfirm: () => {
                             localStorage.removeItem(STORAGE_KEY);
                             setSettings(INITIAL_SETTINGS);
