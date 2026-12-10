@@ -100,6 +100,20 @@
 - 주의: 공개 페이지이므로 링크를 아는 사람은 누구나 장부 스냅샷(회원 이름·입금 내역·계좌번호)을 볼 수 있습니다. 장부는 각 브라우저 `localStorage`에 저장되므로, 이 파일을 다시 빌드·배포하지 않으면 다른 사람 화면에는 그 수정이 보이지 않습니다.
 - 재빌드: `python3 personal-homepage/build_dues_public.py` → `python3 personal-homepage/build_single.py --password "$(cat secrets/homepage_vault_password.txt)"` → `python3 personal-homepage/verify_no_plaintext.py` → `homepage-repo`에 `dues.html`·`index.html`·`README.md` 복사 후 커밋·푸시 → 드라이브 `index.html`·`dues.html` 교체.
 
+## v4.2 — 명함 복사 (표지 가림본 · 비서실 원본) (2026-12-11)
+
+- **표지(히어로 브랜드 카드)** 오른쪽 빈 자리에 내 명함 미리보기와 `📋 명함 복사` / `저장` / `크게 보기`를 넣었습니다. 넓은 한 줄 레이아웃에서는 배너 오른쪽에, 좌우 2단(데스크톱)에서는 배너 아래에 자연스럽게 접히도록 `flex-wrap`으로 배치했습니다.
+- **표지용 이미지는 번호를 실제로 지운 가림본**입니다. `tools/make_public_card.py`가 `data/cards/card-front.png`(원본)에서 휴대폰·팩스 번호 픽셀을 지우고 같은 서체(Pretendard Thin 34px)로 `010-****-****` / `***-****-****`를 다시 그려 `assets/card-front-public.png`를 만듭니다. 원본 QR은 vCard `TEL`에 휴대폰 번호를 담고 있어서, **번호를 뺀 vCard로 QR도 새로 만들었습니다**(`check_public_card`가 QR을 다시 읽어 번호가 없음을 확인).
+- **복사**는 `navigator.clipboard.write([new ClipboardItem({'image/png': blobPromise})])`로 이미지 자체를 클립보드에 넣습니다. 브라우저가 막으면(사생활 보호 모드·구형 브라우저) 크게 보기 창을 열고 `이미지를 길게 눌러 저장`을 안내합니다. `저장`은 Blob URL + `a[download]`로 PNG를 내려받습니다.
+- **비서실(`#office`)** 잠금을 풀면 맨 위에 `🪪 내 명함 원본` 카드가 나옵니다. 전화·팩스 번호가 들어 있는 **원본 앞면**과 `앞·뒤 합본`은 공개 `assets/`가 아니라 `data/cards/`에 두고, `build_single.py`가 빌드할 때만 읽어 **AES-256-GCM 암호문 안에** 넣습니다(`payload.cards.front` / `.frontBack`, 데이터 URI). 잠그면 이미지도 메모리에서 지웁니다.
+- `verify_no_plaintext.py`에 팩스 번호 마커(`4056-4055`·`050-4056`)를 추가하고, `check_public_card()`로 **공개 명함이 원본과 같지 않은지·번호 영역을 실제로 가렸는지·QR에 번호가 없는지**를 검사합니다. 암호문·base64 안의 우연한 문자열 충돌을 피하려고 문자열 검사는 base64/암호문을 걷어낸 본문으로 합니다.
+- 재빌드:
+  ```bash
+  python3 personal-homepage/tools/make_public_card.py          # 가림 명함 다시 만들 때만
+  python3 personal-homepage/build_single.py --password "$(cat secrets/homepage_vault_password.txt)"
+  python3 personal-homepage/verify_no_plaintext.py
+  ```
+
 ## 파일
 | 파일 | 역할 |
 | --- | --- |
@@ -111,7 +125,9 @@
 | `dues-src.html` · `build_dues_public.py` · `dues.html` | 회비·영수증 자동 정산기 원본 / 공개 공유용 복사 스크립트(noindex만 추가) / 공개 배포본(관리자 PIN만 잠금) |
 | `build_dues_page.py` | 회비·영수증 정산기를 다시 비서실 비밀번호로 잠글 때 쓰는 암호화 빌드 스크립트 |
 | `build_single.py` | 단일 파일 빌드 + 비밀번호 암호화 스크립트 |
-| `assets/` | `brand-mark.jpg` · `brand-favicon.png`(내 로고·파비콘), `archive-notes.jpg`(아카이브 대표 그림), `preview-minigame.jpg`(미니게임 메인화면 미리보기), `pickle-office-badge`(비서실 피클이 아바타), `ai-team-office.png`(AI 팀 비서실 일러스트) |
+| `assets/` | `brand-mark.jpg` · `brand-favicon.png`(내 로고·파비콘), `archive-notes.jpg`(아카이브 대표 그림), `preview-minigame.jpg`(미니게임 메인화면 미리보기), `card-front-public.png`(번호를 가린 표지용 명함), `pickle-office-badge`(비서실 피클이 아바타), `ai-team-office.png`(AI 팀 비서실 일러스트) |
+| `data/cards/` | 비서실 원본 명함(앞면·앞뒤 합본, 번호 포함) — 빌드할 때만 읽어 암호문에 넣음 |
+| `tools/make_public_card.py` | 원본 명함 → 번호 가림본 + 번호 없는 QR 생성 |
 
 ## 단일 파일 빌드 (구글 드라이브 배포본)
 
