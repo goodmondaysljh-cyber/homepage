@@ -67,7 +67,7 @@
     // =========================================================================
     // 1. 초기 상수 및 은성 스터디 2025~2026 실제 장부 데이터 (엑셀 원본 반영)
     // =========================================================================
-    const STORAGE_KEY = 'eunseong_ledger_uitest_joinmonth';
+    const STORAGE_KEY = 'eunseong_ledger_uitest_fixture2';
 
     const INITIAL_SETTINGS = {
       studyName: '은성 스터디',
@@ -81,7 +81,9 @@
     };
 
     const INITIAL_MEMBERS = [
-      { id: 'm1', name: '김수경', status: 'active', hidden: false, note: '' },
+      { id: 'm1', name: '김수경', status: 'active', hidden: false, note: '', joinMonth: '2026-08' },
+      { id: 'mf1', name: '중간회원', status: 'active', hidden: false, note: '테스트(2026.05 가입)', joinMonth: '2026-05' },
+      { id: 'mf2', name: '미래회원', status: 'active', hidden: false, note: '테스트(2027.03 가입 예정)', joinMonth: '2027-03' },
       { id: 'm2', name: '김효정', status: 'active', hidden: false, note: '' },
       { id: 'm3', name: '박상준', status: 'active', hidden: false, note: '기부천사' },
       { id: 'm4', name: '박효승', status: 'active', hidden: false, note: '기부천사' },
