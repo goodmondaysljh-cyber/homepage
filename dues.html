@@ -1017,6 +1017,9 @@ function doPost(e) {
         [members, extraDepTarget]
       );
       const extraDepJoinMonth = getJoinMonth(extraDepMember);
+      const extraDepJoinAfterYear = Boolean(
+        extraDepJoinMonth && Number(extraDepJoinMonth.slice(0, 4)) > selectedYear
+      );
       const getFirstChargeableMonth = (member) => {
         const joinMonth = getJoinMonth(member);
         if (!joinMonth) return 1;
@@ -2289,7 +2292,8 @@ ${recentExp || '- 내역 없음'}
                         const nextName = e.target.value;
                         setExtraDepTarget(nextName);
                         const nextMem = members.find((m) => m.name === nextName);
-                        if (nextMem && isBeforeJoinMonth(nextMem, selectedYear, extraDepMonth)) {
+                        const nextJoin = getJoinMonth(nextMem);
+                        if (nextMem && nextJoin && Number(nextJoin.slice(0, 4)) <= selectedYear && isBeforeJoinMonth(nextMem, selectedYear, extraDepMonth)) {
                           setExtraDepMonth(getFirstChargeableMonth(nextMem));
                         }
                       }}
@@ -2319,8 +2323,10 @@ ${recentExp || '- 내역 없음'}
                       })}
                     </select>
                     {extraDepMember && extraDepJoinMonth && (
-                      <p className="mt-1 text-[11px] text-gray-400 dark:text-gray-500">
-                        {fmtJoinMonth(extraDepJoinMonth)} 가입 — 이전 달은 선택할 수 없습니다.
+                      <p className={`mt-1 text-[11px] ${extraDepJoinAfterYear ? 'text-amber-600' : 'text-gray-400 dark:text-gray-500'}`}>
+                        {fmtJoinMonth(extraDepJoinMonth)} 가입{extraDepJoinAfterYear
+                          ? ` — ${selectedYear}년에는 청구할 월이 없습니다. 연도를 ${extraDepJoinMonth.slice(0, 4)}년으로 바꾸거나 가입 연·월을 확인해 주세요.`
+                          : ' — 이전 달은 선택할 수 없습니다.'}
                       </p>
                     )}
                   </div>
@@ -2411,7 +2417,12 @@ ${recentExp || '- 내역 없음'}
                   </button>
                   <button
                     type="submit"
-                    className="px-4 py-2 rounded-lg bg-gray-900 dark:bg-gray-100 hover:bg-gray-800 dark:hover:bg-white text-white dark:text-gray-900 text-sm font-medium cursor-pointer"
+                    disabled={extraDepJoinAfterYear}
+                    className={`px-4 py-2 rounded-lg text-sm font-medium ${
+                      extraDepJoinAfterYear
+                        ? 'bg-gray-300 dark:bg-gray-700 text-white dark:text-gray-400 cursor-not-allowed'
+                        : 'bg-gray-900 dark:bg-gray-100 hover:bg-gray-800 dark:hover:bg-white text-white dark:text-gray-900 cursor-pointer'
+                    }`}
                   >
                     등록
                   </button>
@@ -3092,7 +3103,8 @@ ${recentExp || '- 내역 없음'}
                         type="button"
                         onClick={() => {
                           const mem = members.find((m) => m.name === extraDepTarget);
-                          if (mem && isBeforeJoinMonth(mem, selectedYear, extraDepMonth)) {
+                          const memJoin = getJoinMonth(mem);
+                          if (mem && memJoin && Number(memJoin.slice(0, 4)) <= selectedYear && isBeforeJoinMonth(mem, selectedYear, extraDepMonth)) {
                             setExtraDepMonth(getFirstChargeableMonth(mem));
                           }
                           setExtraDepOpen(true);
