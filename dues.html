@@ -464,7 +464,7 @@
         if (raw) {
           const parsed = JSON.parse(raw);
           if (parsed && parsed.settings && Array.isArray(parsed.members) && parsed.ledgers) {
-            // 예전 버전이 저장해 둔 Apps Script 주소는 기능 삭제 후 조용히 버린다.
+            // 예전 버전이 저장해 둔 외부 연동 주소는 기능 삭제 후 조용히 버린다.
             const savedSettings = { ...INITIAL_SETTINGS, ...parsed.settings };
             delete savedSettings.appsScriptUrl;
             return {
@@ -2015,6 +2015,7 @@ ${recentExp || '- 내역 없음'}
           years.forEach((year) => {
             const monthTotals = MONTHS.map(() => 0);
             let yearTotal = 0;
+            let rowsAdded = 0;
             allNames.forEach((name) => {
               const mem = members.find((m) => m.name === name);
               const months = ledgers[year]?.depositsByMember?.[name] || {};
@@ -2023,6 +2024,7 @@ ${recentExp || '- 내역 없음'}
               amounts.forEach((v, i) => { monthTotals[i] += v; });
               const rowTotal = amounts.reduce((s, v) => s + v, 0);
               yearTotal += rowTotal;
+              rowsAdded += 1;
               depositRows.push([
                 `${year}년`,
                 name,
@@ -2032,6 +2034,7 @@ ${recentExp || '- 내역 없음'}
                 rowTotal,
               ]);
             });
+            if (rowsAdded === 0) return; // 입금 기록이 없는 연도는 합계 줄도 만들지 않는다
             depositRows.push([
               `${year}년`,
               '합계',
