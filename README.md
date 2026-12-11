@@ -122,6 +122,7 @@
 | `app.js` | 테마, 모바일 메뉴, 스크롤 리빌, 글 목록, 이메일 복사, **비서실 복호화(AES-GCM)** |
 | `data/pickle-office-private.json` | 비서실에 넣을 사적 데이터(평문 원본, 빌드 때만 사용) |
 | `sale-tax-src.html` · `build_sale_tax_page.py` · `sale-tax.html` | 매도·세금 관리 원본 / 암호화 빌드 스크립트 / 암호화 배포본 |
+| `bid-tax-src.html` · `build_bid_tax_page.py` · `bid-tax.html` | 경매 낙찰가·세무손익 계산기 원본 / 암호화 빌드 스크립트 / 암호화 배포본 |
 | `dues-src.html` · `build_dues_public.py` · `dues.html` | 회비·영수증 자동 정산기 원본 / 공개 공유용 복사 스크립트(noindex만 추가) / 공개 배포본(관리자 PIN만 잠금) |
 | `build_dues_page.py` | 회비·영수증 정산기를 다시 비서실 비밀번호로 잠글 때 쓰는 암호화 빌드 스크립트 |
 | `build_single.py` | 단일 파일 빌드 + 비밀번호 암호화 스크립트 |
@@ -238,3 +239,13 @@ python3 -m http.server 8765
 2. Firestore `vault-jh` `dues_ledger/main_state`의 `members`·`ledgers[연도].depositsByMember`만 백업과 대조해 병합합니다(다른 변경은 덮어쓰지 않음).
 3. 2025년 말 잔액 → 2026년 이월 → 2026년 말 잔액이 백업 요약과 같은지 확인합니다.
 4. 회원을 지울 일이 있으면 **삭제 대신 `숨김` 또는 `탈퇴·숨김으로 전환`**을 씁니다. 삭제는 입금 기록까지 지워 잔액과 이월금을 바꿉니다.
+
+## v4.7 — 경매 낙찰가·세무손익 계산기 앱 연결 (2026-12-12)
+
+- 2026-12-12 00:28 정호 님 `"경매 낙찰가·세무손익 계산기 웹게시해서 앱 열기 실행해줘"`로 드라이브 `웹앱 아카이브/bid/경매 낙찰가 및 세무손익계산/경매 낙찰가 및 세무손익계산-젠스파크.html`(72KB, `1uK5ie6Y_IlAHEljou5gOeDA8_zBrzj2F`)을 웹앱으로 게시했습니다.
+- 새 파일: `bid-tax-src.html`(평문 원본) → `build_bid_tax_page.py` → `bid-tax.html`(암호화 배포본, 판별기·매도·세금과 같은 PBKDF2-SHA256 310,000회 + AES-256-GCM, AAD `bid-tax-v1`). 비밀번호는 `secrets/homepage_vault_password.txt` 하나로 비서실·판별기·매도·세금·경매 손익이 같습니다.
+- 원본은 Tailwind CDN·FontAwesome·Google Fonts만 참고하는 단일 HTML이라 계산 로직·기본정보 자동저장(`localStorage` `auction_calculator_basic_info_v1`)을 그대로 살렸습니다. 복호화한 문서는 `iframe.srcdoc`으로 넣어 CDN 스크립트·localStorage가 그대로 돌고, `다시 잠그기`는 srcdoc을 비웁니다. 클립보드 요약 복사를 위해 iframe에 `allow="clipboard-write"`를 붙였습니다.
+- `data/pickle-office-private.json` `apps.links.bid.href`에 `https://goodmondaysljh-cyber.github.io/homepage/bid-tax.html`을 넣고, `app.js`의 `bid`를 `status: 'done'`으로 바꿔 장점 4개를 실제 기능(최저매각가 자동계산 · 취득원가·금융이자 · 개인/매매사업자 세금 모드 · 목표수익 역산 권장 낙찰가)으로 다시 썼습니다. `OFFICE_SAME_TAB`에 `bid: './bid-tax.html'`을 넣어 비서실에서 잠금을 푼 상태로 **비밀번호 재입력 없이 같은 창**에서 열립니다.
+- 아카이브 카드는 `data-status="done"`·`🔒 잠금`으로 바꾸고 썸네일 `assets/app-bid.jpg`(576×567, 잠금 화면 캡처)를 붙였습니다. `verify_no_plaintext.py`에 `check_bid_tax()`를 추가해 경매 계산기 원문(`auction_calculator_basic_info_v1`·`bidPriceInput`·`calcMinPriceBtn`·`realPriceTbody` 등)이 암호문 밖에 없는지 확인합니다.
+- 로그인 기록: 페이지 값 `bid-tax`. Firestore 규칙(`secure-vault-repo/firestore.rules`)의 `page in [...]` 목록에 `bid-tax`를 넣어 두었으니, 규칙을 배포해야 이 페이지의 잠금 시도도 알림에 잡힙니다(배포 전에는 기록이 조용히 거부됩니다).
+- 재빌드: `python3 personal-homepage/build_bid_tax_page.py` → `python3 personal-homepage/build_single.py --password "$(cat secrets/homepage_vault_password.txt)"` → `python3 personal-homepage/verify_no_plaintext.py` → `homepage-repo`에 `bid-tax.html`·`index.html`·`assets/app-bid.jpg`·`README.md` 복사 후 커밋·푸시 → 드라이브 `index.html` 교체.
