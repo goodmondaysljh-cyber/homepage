@@ -1944,7 +1944,7 @@ html[data-tab-align="center"] .tab-mail { margin-left: auto; }
         <p class="vsec-note">바꾸는 즉시 이 화면에 적용되고 저장됩니다.</p>
 
         <label class="set-row">
-          <span class="set-copy"><strong>히어로 배너</strong><em>맨 위 소개 문장과 큰 제목을 보이거나 숨김니다</em></span>
+          <span class="set-copy"><strong>히어로 배너</strong><em>맨 위 소개 문장과 큰 제목을 보이거나 숨깁니다</em></span>
           <input class="set-switch" type="checkbox" data-set="hero">
         </label>
         <label class="set-row">
@@ -2073,7 +2073,7 @@ html[data-tab-align="center"] .tab-mail { margin-left: auto; }
 </div>
 
 <!-- Encrypted private dashboard. Replaced by build_single.py with salt/iv/ciphertext. -->
-<script type="application/json" id="pickle-vault">{"v":1,"kdf":"PBKDF2-SHA256","iter":310000,"aad":"pickle-office-v1","salt":"X1tG6oHnoAvNIt9KUc1wCw==","iv":"qoAsIaZ7H3zpmtr9","ct":"RwfIBajuSC6/GM7c0SWaWL/gF2VW3/1dyCb9IFGG35BU5ZZFU7/hiLpaK5FVG+ST86AAI1SUXQWTwBKxbn7bqD/UmSh4M4CXL+qvsI0uVcsgFMBrTZKjKbUqNzkIu7wF9jDJ+i1rh38lMSYky7G76a2LcnzdXvvXPz9u6dmVWcm5IEXhjaxyTGpsO1pDm0lD0QR3ve28vxAI2aAd88jzh+Ja5tRd9W9h90y/5rjMZ0nwYO5xXKpZi+N2MudLLEkf48i1h9rZ/UCGH5GtVIbWm/yYxfm3X0+SiG6Dgy1Jy3XuOMX8wW8H0pUApa+BMZRjWh55m0jglL1T4xGqlM8U7mpnCZxgnShi69MjfuP6LduaeUTGcayNcr7HtIyFxKMRk1qhvq0rjfn8MycvI79HBAtSLzoeL4zNaacECM5VcSTezH4K4iLtKXb/nSs1dL+pfKVvGTD/pyvo1v64ttLhrAnRqC6NIz81Ovmzcazh47hcYexZVCen3GgeqHyLTMDKD9Mn4zRExZMV2SCkiq8AKqD+TAc4Bq+qJOCMvPGsk+1Y/j6ETUgJ3LKsgEb7n/FMru+JPMQopzjYBqrsMW3MWR2ZPBDJembDJ64GJnX74CF5WW+bfK95ijNAC675XJQlHiefC0f28xRUnml5muWkUTN158Kc5CV4"}</script>
+<script type="application/json" id="pickle-vault">{"v":1,"kdf":"PBKDF2-SHA256","iter":310000,"aad":"pickle-office-v1","salt":"1S9NtNEqUln0ABCyB9goXQ==","iv":"jF+97RtCvy2ODEqJ","ct":"34u9aapi3hDyvA2FJ0ZSZSf3m35SBZrdOJvTr4Mb70JFaYUNatOwBBP4HzYwVV+cL8zDBf0nQ1dqG9KJQWp3E9cSV+U30EApwV0ZvsRby3l4AEkyNctYDG1BH8BRU1GuMW1nOuaab0Y5GV8ijoO01NGLfyI3TmYLQis9zDjuahrQBVf6lrFm2UkEA/DshB4Zw0gfA6OBo+afNaEigtxJqon0jIoIX3pdPVUfoY/bRf9KHH0ACDGVnbZLLZZqZM91B9js1tOfVfFo70bCUEBCfGGWZRw2T4YhmrP1wod9F5/o9aZbsmOTi4TUU8DOZW9ky4wBR6mnO0AArWsKk1jqKxgTLI9G3ySNCE2ARyU75xCdQfqZegl+AQ/9rE5rBEgvtXeS/claaNlsIVvVsEK4Rwcu/IGXy87lC8pBiGSg0YiOYguM9pkP7qWLDbYonQMfQ8T5nG+E4lbZFrV/m697K+qZsnNLdjv7IIfeTaN3FQt17fJWS5R2vgn67utQE69Y8RneI2nkYMrXJk11jnwaJ8gDNgwaiHHSjnydA9QsfNvG2DH3SE5rtCgc6xbjXjW6dN1o9JKs5bCUo4lW5+geC+RYVuiM9P4UsJHK+18nzh9m8wa5QbCjPTy7Cs1HNes/A5Ahc2vAWs6e42b8+1dJ8fx11jT9TzOA"}</script>
 <script>
 /* =========================================================
    GoodMondays · personal homepage (v3)
@@ -3916,13 +3916,15 @@ html[data-tab-align="center"] .tab-mail { margin-left: auto; }
         del.addEventListener('click', function () {
           if (del.getAttribute('data-armed') !== '1') {
             del.setAttribute('data-armed', '1');
+            del.textContent = '?';
             del.title = '한 번 더 누르면 삭제됩니다';
             window.setTimeout(function () {
               if (document.body.contains(del)) {
                 del.removeAttribute('data-armed');
+                del.textContent = '✕';
                 del.title = '이 메뉴 삭제';
               }
-            }, 3000);
+            }, 6000);
             return;
           }
           layout.custom = layout.custom.filter(function (c) { return c.id !== id; });
