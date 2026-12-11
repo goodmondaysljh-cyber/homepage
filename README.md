@@ -208,3 +208,9 @@ python3 -m http.server 8765
 - **문의 게시판(`#inquiry`, `💬 문의`)**: 문의 구분(숙소·현장 자동화/협업·기타)·작성자·연락처(선택)·제목·내용을 받아 ① 이 브라우저(`localStorage`, `gm-inquiries-v1`) 게시판에 등록하고 ② 같은 내용을 `mailto:goodmondaysljh@gmail.com`으로 보내며 ③ `문의 내용 복사`도 제공합니다. 목록에는 연락처를 표시하지 않습니다. 한눈에 보기·스테이의 `숙소 문의하기`는 문의 탭으로 이동하며 구분이 ‘숙소 문의’로 맞춰집니다.
   - 서버(Firestore) 공유 게시판으로 모으려면 `homepage_inquiries` 컬렉션의 create 전용 보안 규칙을 배포해야 합니다(현재 `secure-vault-repo/firestore.rules`에 없음).
 - `verify_no_plaintext.py`의 탭 수 기대값을 5 → 6으로 고쳤습니다.
+
+## v4.4 — 문의 목록 비공개 · Outlook 메일 (2026-12-11)
+
+- **문의 목록 비공개**: 문의 작성 폼은 누구나 쓸 수 있지만, 등록된 목록은 **비서실 비밀번호**로만 열립니다. 잠겨 있으면 비밀번호 입력 상자만 보이고 목록 DOM은 비워 둡니다. 비서실 잠금을 이미 풀었으면(`vaultData`) 그대로 열리고, 여기서 푼 경우에도 비서실 잠금이 함께 풀립니다(같은 `unlockVault`, 기록 페이지는 `office`).
+- **메일은 Outlook 웹메일**: `함께 만들 일이 있다면`의 `메일 보내기`와 문의 게시판의 `Outlook으로 보내기`가 `https://outlook.live.com/mail/0/deeplink/compose?to=goodmondaysljh%40gmail.com&subject=…&body=…`를 새 탭으로 엽니다(`mailto:` 없음). 표시 주소는 그대로 `goodmondaysljh@gmail.com`.
+- 게시판 글은 여전히 브라우저 `localStorage`에만 남습니다. 방문자 글을 정호 님 한 곳에 모으려면 `homepage_inquiries` create 전용 보안 규칙 배포가 필요합니다.

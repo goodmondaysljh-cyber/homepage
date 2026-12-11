@@ -1240,6 +1240,14 @@ html[data-theme="dark"] .inq-kind { color: var(--green); }
   .inq-row { grid-template-columns: 1fr; }
   .inq-actions .btn { flex: 1 1 100%; justify-content: center; }
 }
+
+/* 문의 목록 잠금 — 비서실 비밀번호를 넣어야 열린다 */
+.inq-lock { display: flex; flex-direction: column; gap: 8px; }
+.inq-lock-note { margin: 0; font-size: 0.78rem; color: var(--ink-soft); line-height: 1.55; }
+.inq-lock .vault-label { font-size: 0.7rem; }
+.inq-lock .vault-field input { font-size: 0.84rem; letter-spacing: 0.12em; }
+.inq-private { display: flex; flex-direction: column; gap: 8px; }
+.inq-private[hidden], .inq-lock[hidden] { display: none; }
 </style>
 <script>
   // Apply the saved theme before first paint to avoid a flash.
@@ -1434,7 +1442,7 @@ html[data-theme="dark"] .inq-kind { color: var(--green); }
           <p class="contact-mail">goodmondaysljh@gmail.com</p>
           <div class="contact-actions">
             <button class="btn btn-primary" id="copy-mail-2" type="button">주소 복사</button>
-            <a class="btn btn-ghost" href="mailto:goodmondaysljh@gmail.com">메일 보내기</a>
+            <a class="btn btn-ghost" href="https://outlook.live.com/mail/0/deeplink/compose?to=goodmondaysljh%40gmail.com" target="_blank" rel="noopener noreferrer">메일 보내기</a>
           </div>
         </article>
       </div>
@@ -1750,7 +1758,7 @@ html[data-theme="dark"] .inq-kind { color: var(--green); }
           <p class="eyebrow">04 — 문의 · 숙소 · 협업 · 기타</p>
           <h2>문의 게시판</h2>
         </div>
-        <p class="panel-note">숙소 예약, 현장 자동화·협업, 그 밖에 하고 싶은 이야기를 여기서 남겨 주세요. 남긴 글은 이 브라우저의 게시판에 쌓이고, 같은 내용을 메일로도 바로 보낼 수 있습니다.</p>
+        <p class="panel-note">숙소 예약, 현장 자동화·협업, 그 밖에 하고 싶은 이야기를 여기서 남겨 주세요. 작성 폼은 누구나 쓸 수 있고, 등록된 문의 목록은 비서실 비밀번호를 넣어야 열립니다. 같은 내용을 Outlook 메일로도 바로 보낼 수 있습니다.</p>
       </header>
 
       <div class="inq-grid">
@@ -1786,16 +1794,35 @@ html[data-theme="dark"] .inq-kind { color: var(--green); }
 
           <div class="inq-actions">
             <button class="btn btn-primary" type="submit">게시판에 등록</button>
-            <a class="btn btn-ghost" id="inq-mail" href="mailto:goodmondaysljh@gmail.com">메일로 보내기</a>
+            <a class="btn btn-ghost" id="inq-mail" href="https://outlook.live.com/mail/0/deeplink/compose?to=goodmondaysljh%40gmail.com" target="_blank" rel="noopener noreferrer">Outlook으로 보내기</a>
             <button class="btn btn-ghost" type="button" id="inq-copy">문의 내용 복사</button>
           </div>
-          <p class="micro">연락처는 게시판 목록에 표시하지 않습니다. 메일로 보내면 goodmondaysljh@gmail.com 으로 전달되고, 게시판 글은 이 브라우저에만 남습니다.</p>
+          <p class="micro">연락처는 게시판 목록에 표시하지 않습니다. <strong>Outlook으로 보내기</strong>를 누르면 Outlook 웹메일 작성 창이 새 탭으로 열리고, 받는 사람은 goodmondaysljh@gmail.com 으로 채워집니다. 게시판 글은 이 브라우저에만 보관되고, 목록은 비서실 비밀번호를 넣어야 보입니다.</p>
         </form>
 
         <aside class="card inq-board" aria-labelledby="inq-board-title">
-          <header class="card-head"><h3 id="inq-board-title">남긴 문의</h3><span class="pill" id="inq-count">0건</span></header>
-          <ul class="inq-list" id="inq-list"></ul>
-          <p class="inq-empty" id="inq-empty">아직 남긴 문의가 없습니다. 왼쪽에서 첫 문의를 남겨 보세요.</p>
+          <header class="card-head"><h3 id="inq-board-title">남긴 문의</h3><span class="pill" id="inq-count">🔒 비공개</span></header>
+
+          <div class="inq-lock" id="inq-lock">
+            <p class="inq-lock-note">등록된 문의는 <strong>비서실 비밀번호</strong>를 넣어야 볼 수 있습니다. 외부에는 내용이 보이지 않습니다.</p>
+            <form id="inq-lock-form" autocomplete="off" novalidate>
+              <label class="vault-label" for="inq-lock-pw">비밀번호</label>
+              <div class="vault-field">
+                <input id="inq-lock-pw" name="inq-lock-pw" type="password" inputmode="text" autocomplete="off"
+                       autocapitalize="off" autocorrect="off" spellcheck="false"
+                       placeholder="••••••" maxlength="64" aria-describedby="inq-lock-msg">
+                <button class="btn btn-primary" id="inq-lock-submit" type="submit">열람</button>
+              </div>
+              <p class="inq-msg" id="inq-lock-msg" role="status" aria-live="polite"></p>
+            </form>
+            <p class="micro">비서실 잠금을 이미 풀었다면 그대로 열립니다. 비밀번호는 전송되지도 저장되지도 않습니다.</p>
+          </div>
+
+          <div class="inq-private" id="inq-private" hidden>
+            <ul class="inq-list" id="inq-list"></ul>
+            <p class="inq-empty" id="inq-empty">아직 남긴 문의가 없습니다.</p>
+            <p class="micro">이 목록은 이 브라우저에 남은 문의입니다. 방문자가 남긴 글을 정호 님께 전달하는 일은 Outlook 메일이 맡습니다.</p>
+          </div>
         </aside>
       </div>
     </section>
@@ -2103,7 +2130,7 @@ html[data-theme="dark"] .inq-kind { color: var(--green); }
 </div>
 
 <!-- Encrypted private dashboard. Replaced by build_single.py with salt/iv/ciphertext. -->
-<script type="application/json" id="pickle-vault">{"v":1,"kdf":"PBKDF2-SHA256","iter":310000,"aad":"pickle-office-v1","salt":"q39mS8hbZ8jJrhCMqbvEGA==","iv":"YX3xieWv+S5m30xr","ct":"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"}</script>
+<script type="application/json" id="pickle-vault">{"v":1,"kdf":"PBKDF2-SHA256","iter":310000,"aad":"pickle-office-v1","salt":"x3bAuNQ67ZOIpq10wEiX/A==","iv":"7Y8fgOX10iPHHoRD","ct":"Sz8PqIjkczAKPPQrnSBloto+YjoopuPYbXgPrzva9pDY1MldwKknW85lmHM72FjRGBYDabsdFb8VBJMpcPtW7qwekRSc8DFnvw0dDiJJ2fFT0afiV2uOCdg9xkipF5AzcwrljfcxtBq2bxJmlCovLzJvmT6fdL3m3RgBUvXExdbM+0MgM0CKGJZ89/2aT9jFeK70xnDiTftu+PAJLPwdvvwH/S2Q39bmosLizcF+3l70+v9g1Tj79zL63i3FKwRgNa8DWizTUp4e9nm/h6+8wmZOlgpr7ahUpI0hKLHI62kb+hk6tlN2PA8IbaS87e/xqnMrZCl8kaarxWeSYpP1F3Y0JsnW1T9bjhrwiL4ymEcoa8xFBrOJtyVRtfpiVxh2YccPmANyx1kT4nqsK6vuAzFMmITAg/8Pzeq6ZVT/TrKi0DkFa5ZBZgIzOv48qOA2ohbz4iHQES0CpRWRQ6BqdJPx/A3yklh+L70RwkYVxYoB0D1OdKX/rUP9jYdnzsFoSMZFGE6t7jscWj6auk8KiVTS3/SRUHliBbDC/RQewmKEA+g32aGO/3y/tpaYLtTN0CbUbTTAhXuH7kaUY5gu9lwDJArpY2Sg+mfe+Oo++53Ktu42xXRYJ1bIdX74aDoHzOdgAyBcxOtpReEuASDkJUhIACAf5GJDIv3xtVNn4btqOPB6sTBzs4EghMz63zXOIdaAnwIPQ5RbO1IU6FwwHcba05LZPYHyyhK6pRBmsp6zsTFxQJFYq9aUBPr98OsdzTV4CgoNUgQWt7Xqrx2k5McE56Sh1dvq0jcSRd2bpXTJfiows49LnpJfpXJQxKJWbdco2tONxOTLUNXMV13E9k4M2LVlG8lcu4Pyy3LmNjCTJCRlO+pR462iWShjkag7ekC3oSjZtRpAkEcQ7IjGvVMcofYVcYX8Iney9t0p8JoysiX+HGUt7+0CakKePq9B/Oa3/xvDeYoZT5meQfXMpLzLASLjwfU2/IBxjDEFLvdXC9D7DjksMzGxZgoLlbD76EAv1tCzhjBUXt7x1mXv1zlkb4UQ0EPMgWRfpScaHjG94B8vplaw/yDWDOVTFx2GnOGeyjf26xc6uYAlbGlBdapXAwFQ09z3JZB4jmvAMHQ0KphpW9un5DJghpH/sldPOMcazzGZyD25dbeax0DdCXe1OOCjPbc8kdYbV5CZwkfOFdXiTuEo39MvHKLLlIPZZ1eUtHCvxfE4XfrAUYW7vJWdLWemDXqx2lmVUiSzy4LAjIIrD8ZY3babQlBM62NZhIJeOtYV1j7ERF/Hlfxmpmh+jYbHCg8RVY+Pn7MjNLrwCEKb0zWtQ5ERIiiDlB6EFZJuqIzmU974cuKIbFL3MJpr04HsdUAn01TX8yRBR7razbIf8opGqnEcjFLppQ8HT102cKPWSOPqY+5hjG4e4cf6slHLoOUBq0i5Wb7YbSX/8e9lj7YU0oGOP7RRC7Eat4hWNXT5OxVoa/Duk2AvISlTeuC/e4Y5rHIxBdc9U0BFI0YOey9UoV9uUMqmXg+plV+xYWApMMjLauwQRZK3tul8aVQlHMPSty8Yy6+LtNG+vn12MN9SOijiPvFsI4tuGRqYzEmwMU+v9u/Snzey3omcum8Tj/C/pW6yvm9jBIdE2gXOotd79Ad2M/tSvjFxV2Red7f+Wgoi4G+D1QEfhO2NfdJ7yJ2t3pFnZMvFtHN78u+s3mIAwNRfuBleToDfCdjxlUGz3zvjv+SnALju/suKK+N4Gqz8QdWFOg5GwtzIfi5ntxtWc4lzs5svuplnQyfDgfZXo5H9rSpj4RxF45A0khKFsI5BxC6ykTGZDyd2zFCRK05TXwg80pB5I/+gocTPUmxud26Zb0lr1l/niCisRFsJi6L0mbClV4FVNI08zF/5czZdmdcKXIk0GqnUgPmlx7PuLqXxSgXWCmzR0Pq5FssvpFFWWf8umutFpNCp9QUPEPm9/CElLs7X1CPQ8LIfk24Ce73cTpemiQ/hXSfEEhkikjnxIdhNy1TszZb2fPlvxnpFUGeVPdZ3VZLeIe3BZqyKJTVglY10IGNXAw6dQiWhTNrSjILdZjjBtO360LgJFxdvihT63CxUh1ikIv6mbe9fGBunI5ZV6euZpYKVuevdT34KfNqBAgUn0up3w8x6NFmSS2+r6QPb/2I6gg6xfoBWC6oAvMHVufc148XLWN1nrqV1GNTvj2AvC+vx/WBBIiQ7jKRQQawm4KFp0iTy60+TZwYyaexBmtZilr6iBI7EZrIR0K0cq8HqwXpVw0TfgsFy/8Rpbjfc2FRsX5ySQ3fXBl+LvUUTtnd1JqVwShHELrdOZ3hUwN9514DbmD8vJ2qw7m/UvVZgIkxnFcRZPjmDxEpcSMNXG6hNd/zLdt/HkzsJoNdJdEbe5qzVz5QKl8t8dKxn68prR8ZGbvE9hDknhiwmD+3pQxNnapdisgCOChU96LJdbMUCt6ebaQBY8L87eVQNfv8oSwDfPCLhT/F69bHii0J73I9yTZIW7sciDpEo6wmrssbIQ5oipSmW77n2DOrBmQZohn+BK/0PAZ/Pflc9HW9Y0fry91RVQ7oE9OYbBsFCtZluQTW4nQUbFOXcrUDMFsKMhboRAFX9VZon5yTNo84+CPFVYPBYTctZFAmUMiyh4T30cqNFBVEtoQQEi7lnxc9x5eTPEr+ICP/dJDVfoprPH8Ni21g7gRGTY5FSOPhaT4ZJjNPv/zy3P2IurfPVcscmAYuvIIPflofc0oLNnHgsQM4xWU9aPRDVYL5Qc9Q2ZjMm5QkjzNSUbjno/6FWFXx/+nCG6AUPXnpyJBvYlEq7jmQwNuycJesvS0CMISULpUZ2vujSEwhscZmGOxXz8wUW/R0kYZ4HaOCpaiQAiDHgzkhfEwYMZvFjEeY90fpmzbVfWuLcTSYQR6Fi+5AY1j+rPSyHYPxOCXC3qbMmpSEh5Y+jNOYTsZIuQGmjpJgTOJyyKf31mtT8auZjsG6CD/L8YtnNFwM7zc6OxSSW56pIpabf4j9xGkhyr+N+14Y0oJrHsfzx8i+8Szvwyx/ufpbKpJAq+pQ5NI16G2ENNr4Gqf6MZq9GNRZVdvLKvlfxm+mCu4qMHqKY36x4VgmdLUl4KFHpUWtRgSnlu1G0ioQvCQ2LGu2dyVODqOrGn+L2wn+oD4doaz6/Aw3gWqNhozgWbPLoCVhohkL2FfhHo0ys+YaQljixufK+mTW7QYwFJ0NyQHulhS1zHGSGxQjWLwREjaFmdoYxm2jA3aqnF6j5lxrU0qikCc6J7bXBgXTNkNwJuUQ1ZkHdda0a7qnVG8ussN6Wh57e78YrMuSx8F8pwKpYYeQz1OdDayGQolS8L7uhhhuxINAPCCQj0iXw9+OX7GRuWfuDZw8xGvRMAcQYLea9pc6ykoExhfCSZnUONH/USc2QtHPimVU4y72z46b7XRJihHE5eB69iNzGtuOhah6Utn73WDRKQd5z3MFImpPow9xvsNzaieSOUFzU6XLkwWoFa6Qy+qbK0mrkED6zDmtuitWWOgzmA3YqupUlF5yhOuywK1yujt50iG7fXPfjlSg/2Acg16f2QBuRwC9BtXaiOy1JLjDyAwFWZYtGdvk9i08xirA+jPMgt/UlO12RQzjhSgjrzwDaG0B9CWukaYxcJPpblYiKR9i6FFS3hj/ksALHoolks+0yJSf7B4I7nKvO6Sc2VkwQ5ZegRFNGXVZSnJ19MSuy+ShLoLer2fUp0PxiMqfVfDq5dKrUKl/foYC6mUG5izc/s1Pz82blRlRFXgw4EJAtANQP8MNIK+byb06tc+OIya/A/BhQijUIuhjG3fnZM5EwsUUgI8gmFdUtAHmJUFtsyZ06TCaQX05gqtqBdP7zlrPBMd3zP8Ck75b2cKUf0YuuOcA9jCLENmSnOljeNanwQU4r9wqoOqlQm6OjXJlwJLLJV4veUnb3wuixnT2Q08J7DZU7/dGRfCZ2LH8Fgj091FfFSoz+YcNALEZ8VoT4Nv3G+L0j6rjl5uF0CEPcg8p8eXtDkLO/rrYEYz2Cq/uuIu9j26NvsMX8qMxpFnuLCeg53BAciwtwLPfdqxALOm6izvPHpjRr4D9eTNXIt8ZgYDcTKCJTKj+Myp1hfrnhtL6QdyQpHOV5VJ8jRQTonEfAKUyF5aeSWklz5oQXVc+WHhCqf0CpFTOpNy0G9eRa4+OGW1+xTEuMtsYuUOqmT91zWDa9mRvSqhiYQE3JDka+oVSUpecpLND/ze1b8A2A4a69Xca0dW+wd5HHhkin6uEkXt9/2AfitMucmVubNgdR3Yrb4FWMJg732oLpeIs+YywG/QEoRvPxq741JUPJ+11556TOtGxoKZ9L2vFtSmLl0bArNArmqVGfku+inJF+NlWcvavyy30aPNPY97Y6CSa7EKeiuS9A7QJ+qXSTAY4flp5awlVsRatRmi2Bw7mB67vTt/6pyd711vmGWJyLKNSR4UWrhMJdRiCNcF+QgBv6GNSzjvl/pOdJDXq+7EI3mO8AjWtKOXJFkmaXpECU9d+xxH+vEG61TrTlGyhTxDWJQwIR+5Z9hzIv+sO/QrTCRuekjNUJ/LoxWVngL5cwS0NX7Oddoux5vzKOrSwjGtB5a6cskqGJiODfC6VQ0cxrogqZLFoXSN391KGwQhZ6bbMLgW3sU/4xAE8Gn6xdszJ8C06RXxkTLKILjntZYB47oVC4BsgMe4V7jp9PMW/DEOW61yac60phtTda+4AaZYYyIhFxqtCk93fO6Rk44E8ReAWMRd6aX1Fy0kAoVCySlry1rAmxi5opA5xBdfYjCrs4/0Bvj3GO7oxTvVshEmYT/ty9tOGFbNq/uYYvv/DInN35OO3HwEGmxmG8ZqhWrilfBpUyUt1Z1syACnJ8QzoGG9ofIAU77nHeL/vZfGT5xCIVCp4rJ5oisPf0Uup50nNqhtcLd0wkZ7qmtLjUtNDbo7g0eYurrp+jiXo87aWtV/eCDJlDs6ZwAfG7vOMJzSjtpvvYQtDwZgknPlOUIsq69YwGr1TzD56VxpfFeDWMDrI1dOLowvsq/k0GKldAYtAsVu7IFfqmU4oRL7DOfpzuojTd+WT3TAquubygWoLLbwRvFHg5po1s1TmHpNEFMpFCHUxuCTo6mywYyRkah20Dh+dnsSwwWcjCRtLQtSi/AjaIRFclELm054sMc1d4LyOgzZDeNYIKgU0xC5GvJHPL2oglLkLtzgTRazWPZ9E70jE0ezBxBOgaNx8WoyVtaQB+TvVZ+E4+7KQqnGjMOVe70rqV9c7mNTuF0g/BEnzIO8uQmefsjcp6FzzHtMImA9rTKpzotAyW33/2AFiXiIwES0wxMxdG2TwmDy/eeyv9za+c9OoASNRNS9WYobhJVciohYJMWgjY3UoBtEZhboTFGHkerH4pRMoMKnGgQlajFsKxbSTvjU//4TvrXwyXdL2Wxj9BYiUo30Kj37owSsoxpxh2n196bFV4iarc5ajIVv7T6lGCklUWjfWm9Ikr0F1MmtEHA9FOwEhKGdKs6UGj1Yn7W+z/G+F2CtveaVZp+78cnpyK2gx3K2ydAhQD4h0wmKDVSONvE+W5cnvulolUp/qRGJf9q7uRw0azDeIehpXwu1bGY8g0IONRI75FsN5Rj0oPf+JUryqKEnXlJose4iwGG+B5MtMmQKk7nsS8yoEgUjp0onX4bdT8KrF+f0cFbwpKQmZLf05WCHHp2udD2xhWWqO1hmORbnkZINP6xiDdrKXwE/509lJsrrXiWGtFs0dvs3Vh7/fyvsAm/QdgntT/i+Prklxce5BcPtplB3mS5WFDBHb14oBIIz6OMSS/xYhuGy43mMv+UG+jnrroSPwrUhAp9ybEkZW5DtcQhOVEHlJPo9sruszXyW6SbiVZ2g9+oNU0l+Mc35RA+GhjMxhyjIl4Xb41CqknBXOhkjAh0iSEs/aYeUollsocWifHtJNRkGY/UhCl//cFjve0wiUvK/cO22rU7cZLTuuxNnI7GRal1GJRHKlYk0UjRToEwFMJnJbN0Lm2N107W1GNJMYmIvdSftlfTQ2utkJcui0vEckB6QtxFPwOyLXsOZQxtovpfMEhDfGEORer28IzHbzsd/ypCv7bUsH7CMXbY9NutwpMcY8J2NCCJrKZx83n8wr3wDcKzghrCUYotHlAqGlDP6jR1+ztIpbXOxhOzjBFvtTpxbuAbCXHUQTP32I5Utk4dzr8IbcX//phFyKdxBnPKeG0hDfEElDpYEnIOH8fzzcMf7wdihX52nD3ySkY7hklj9tHuUyLCrHr0RFlqvJ6n52BqduVtaacT25WAFRpXNrM4DlVv7sNso7ZV9+fPaaRwLvkAqVEePMz8A2qOWVDxqH9TLskwgSQIL4n9wQONv2Cf5SMFqydVJeZL/p4mR8TrpICefHP24k84uSfMSn0VnabcvtGR6x9ytw7HLIy3hgyDP3CpQUxfaXVMuhMwHRB4RBtixAEG6p3NrYIVdbC6uyB3g8p2IuEANqRWBlOTkjqVij0bYOKqOded9VZGfjIE80Y7ca2CFdXOJQwPJsbINg37P3vKr1BXajVX3XDSFL/m6Tt5fQ0C8fORlbdiXhckO44Kf8mxpFEggwU9Z292bxSGD+ULqhsQkUi1Wlak3HSFC7qDKip0t1TRNkX9xG9QLFjpzqTuq6pcXCqgHSta6X//4Efw3XpJyur3vmMn+Oe5irrAm/c24ZmYAUEAKJ2nsVVOs1WZGiIRY77Sf4m3UeZSaLptAVTlsRRh5TtPqeTe1/2tK1bXKB7grx7Vac0LyaUKahfTIkJJtIS8uC7T3RToJJZik8h96kfgrPp4gccMv2mNV9Vms2+0//X2RBXVfMpDANSL8kU7XehGPgrCZXK/vf+T0TnCYi5QS7ptul9Xh1JNbef2xQyMpNiA0zJFZlq684gN7pJ0dj+TkXNtTugQpgSwipPsO35FYdo9SRR3uLP/qLulmssNHiXBz8qM2QAww5c3NiXE7d4FSywAtW8G577RTgnW1kJCUrwU1trbJUTui5wEmFcfNPdBaHEW3PfTmsvA+JRXD5SlaXVVK1tpfP/fD7jHfMWOVSCwlPNB6goCKi4bRuHLmLhGmq9NbwG/55CO4vsQ8bcUMX67WchtG+ox/b5OdWfKR+SDNBVjTZfuoLk57aO9ARyJcGSLNAKSjGE7J77oZCThCp6ZZFUF5kUc3pvmrt2iA=="}</script>
 <script>
 /* =========================================================
    GoodMondays · personal homepage (v3)
@@ -3302,6 +3329,7 @@ html[data-theme="dark"] .inq-kind { color: var(--green); }
     vaultData = null;
     forgetOfficeSession();
     clearVaultLinks();
+    inqSyncLock();
     ['vault-stats', 'vault-todo', 'vault-stay', 'vault-schedule'].forEach(function (id) {
       var node = document.getElementById(id);
       if (node) node.textContent = '';
@@ -3327,6 +3355,7 @@ html[data-theme="dark"] .inq-kind { color: var(--green); }
     vaultData = data;
     renderVault(data);
     applyVaultLinks(data.apps);
+    inqSyncLock();
     if (vaultLock) vaultLock.hidden = true;
     if (vaultLockedView) vaultLockedView.hidden = true;
     if (vaultPanel) vaultPanel.hidden = false;
@@ -4032,6 +4061,12 @@ html[data-theme="dark"] .inq-kind { color: var(--green); }
   var inqListEl = document.getElementById('inq-list');
   var inqCountEl = document.getElementById('inq-count');
   var inqEmptyEl = document.getElementById('inq-empty');
+  var inqLock = document.getElementById('inq-lock');
+  var inqLockForm = document.getElementById('inq-lock-form');
+  var inqLockPw = document.getElementById('inq-lock-pw');
+  var inqLockBtn = document.getElementById('inq-lock-submit');
+  var inqLockMsg = document.getElementById('inq-lock-msg');
+  var inqPrivate = document.getElementById('inq-private');
 
   function inqSay(text, bad) {
     if (!inqMsg) return;
@@ -4065,8 +4100,29 @@ html[data-theme="dark"] .inq-kind { color: var(--green); }
     return (d.getMonth() + 1) + '-' + pad(d.getDate()) + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes());
   }
 
+  function inqLockSay(text, bad) {
+    if (!inqLockMsg) return;
+    inqLockMsg.textContent = text || '';
+    inqLockMsg.classList.toggle('is-error', !!bad);
+  }
+
+  /* 목록은 비서실 잠금을 푼 사람에게만 보인다. 잠겨 있으면 비밀번호 입력만 남긴다. */
+  function inqSyncLock() {
+    var open = !!vaultData;
+    if (inqLock) inqLock.hidden = open;
+    if (inqPrivate) inqPrivate.hidden = !open;
+    if (open) { inqRender(); return; }
+    if (inqCountEl) inqCountEl.textContent = '🔒 비공개';
+    if (inqListEl) { inqListEl.textContent = ''; }
+  }
+
   function inqRender() {
     if (!inqListEl) return;
+    if (!vaultData) {
+      if (inqCountEl) inqCountEl.textContent = '🔒 비공개';
+      inqListEl.textContent = '';
+      return;
+    }
     var list = inqRead();
     inqListEl.textContent = '';
     if (inqCountEl) inqCountEl.textContent = list.length + '건';
@@ -4111,11 +4167,15 @@ html[data-theme="dark"] .inq-kind { color: var(--green); }
     };
   }
 
+  /* 메일은 OS 기본 메일앱(mailto:) 대신 Outlook 웹메일 작성 창으로 연다. */
+  var OUTLOOK_COMPOSE = 'https://outlook.live.com/mail/0/deeplink/compose';
+
   function inqSyncMail() {
     if (!inqMail) return;
     var msg = inqMailText();
-    inqMail.setAttribute('href', 'mailto:' + INQ_MAIL +
-      '?subject=' + encodeURIComponent(msg.subject) +
+    inqMail.setAttribute('href', OUTLOOK_COMPOSE +
+      '?to=' + encodeURIComponent(INQ_MAIL) +
+      '&subject=' + encodeURIComponent(msg.subject) +
       '&body=' + encodeURIComponent(msg.body));
   }
 
@@ -4155,8 +4215,8 @@ html[data-theme="dark"] .inq-kind { color: var(--green); }
       if (!inqWrite(list)) return;
       inqRender();
       inqSyncMail();
-      inqSay('게시판에 등록했습니다. 아래 ‘메일로 보내기’를 누르면 정호 님께 바로 전달됩니다.');
-      showToast('문의를 게시판에 등록했습니다');
+      inqSay('문의를 보관했습니다. 목록은 비서실 비밀번호를 넣어야 보이고, 정호 님께 전달하려면 ‘Outlook으로 보내기’를 눌러 주세요.');
+      showToast('문의를 보관했습니다');
     });
 
     if (inqCopy) {
@@ -4194,7 +4254,29 @@ html[data-theme="dark"] .inq-kind { color: var(--green); }
       });
     });
 
-    inqRender();
+    if (inqLockForm) {
+      inqLockForm.addEventListener('submit', function (ev) {
+        ev.preventDefault();
+        var pw = inqLockPw ? inqLockPw.value : '';
+        if (!pw) { inqLockSay('비밀번호를 입력해 주세요.', true); return; }
+        if (!window.crypto || !window.crypto.subtle) {
+          inqLockSay('이 브라우저에서는 열 수 없습니다. 최신 Chrome·Edge·Safari로 열어 주세요.', true);
+          return;
+        }
+        inqLockSay('확인 중…');
+        if (inqLockBtn) inqLockBtn.disabled = true;
+        unlockVault(pw, { silent: true }).then(function (ok) {
+          if (inqLockBtn) inqLockBtn.disabled = false;
+          if (inqLockPw) inqLockPw.value = '';
+          if (!ok) { inqLockSay('비밀번호가 맞지 않습니다.', true); return; }
+          inqLockSay('');
+          inqSyncLock();
+          showToast('문의 목록을 열었습니다');
+        });
+      });
+    }
+
+    inqSyncLock();
     inqSyncMail();
   }
 
