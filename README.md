@@ -214,3 +214,10 @@ python3 -m http.server 8765
 - **문의 목록 비공개**: 문의 작성 폼은 누구나 쓸 수 있지만, 등록된 목록은 **비서실 비밀번호**로만 열립니다. 잠겨 있으면 비밀번호 입력 상자만 보이고 목록 DOM은 비워 둡니다. 비서실 잠금을 이미 풀었으면(`vaultData`) 그대로 열리고, 여기서 푼 경우에도 비서실 잠금이 함께 풀립니다(같은 `unlockVault`, 기록 페이지는 `office`).
 - **메일은 Outlook 웹메일**: `함께 만들 일이 있다면`의 `메일 보내기`와 문의 게시판의 `Outlook으로 보내기`가 `https://outlook.live.com/mail/0/deeplink/compose?to=goodmondaysljh%40gmail.com&subject=…&body=…`를 새 탭으로 엽니다(`mailto:` 없음). 표시 주소는 그대로 `goodmondaysljh@gmail.com`.
 - 게시판 글은 여전히 브라우저 `localStorage`에만 남습니다. 방문자 글을 정호 님 한 곳에 모으려면 `homepage_inquiries` create 전용 보안 규칙 배포가 필요합니다.
+
+## v4.5 — 경매 분석 소개 모달 · 문의 메일 복사 (2026-12-11)
+
+- **`평일 경매 대항력 분석` 카드**: 우측 상단 `일정 →` 링크를 지우고 `안내 보기 →`로 바꿨습니다. 카드 전체가 클릭·Enter·Space로 열리는 `role="button"` 카드(`#ov-daehang`)입니다.
+- **소개 모달(`#daehang-intro`)**: 첨부 화면 `assets/daehang-cases-preview.jpg`(1291×859, 판별기 사례 검색 135건)와 문구 `말소기준권리 · 전입일 · 점유·주소 · 배당을 입력하면 소멸 사유와 인수액을 계산합니다. 사례 135건 내장.`을 보여 줍니다. ESC·배경 클릭·✕로 닫히고, 닫으면 카드로 포커스가 돌아갑니다. **판별기(`daehang.html`) 실행 링크는 넣지 않은 순수 소개 모달**이며, 대신 "비서실을 잠금 해제하면 바로 열립니다" 한 줄만 둡니다.
+- **문의 게시판**: `📋 메일 주소 복사` 버튼(`#inq-copy-mail`)을 넣었습니다. 누르면 `goodmondaysljh@gmail.com`이 클립보드에 복사되고 `복사됨 ✓`·토스트로 알립니다(클립보드 API 불가 시 textarea 폴백).
+- 재빌드: `python3 personal-homepage/build_single.py --password "$(cat secrets/homepage_vault_password.txt)"` → `verify_no_plaintext.py` → `homepage-repo` 커밋·푸시 → 드라이브 `index.html` 동기화.
