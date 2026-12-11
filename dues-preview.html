@@ -3132,7 +3132,7 @@ ${recentExp || '- 내역 없음'}
                             <span className={`shrink-0 w-16 sm:w-20 text-right text-xs tnum ${row.count === 0 ? 'text-gray-400' : 'font-semibold text-red-600'}`}>
                               {row.count === 0 ? '—' : fmtKRW(row.amount)}
                             </span>
-                            <span className="flex-1 min-w-0 text-xs truncate">
+                            <span className="flex-1 min-w-0 text-xs leading-relaxed">
                               {row.count === 0 ? (
                                 <span className="text-emerald-600">{row.targetCount}명 전원 납부</span>
                               ) : (
