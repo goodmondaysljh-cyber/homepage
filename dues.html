@@ -632,7 +632,7 @@
                       <td className="py-2 px-1.5 text-right text-red-500 tnum whitespace-nowrap">{won(row.totalExpense)}</td>
                       <td className="py-2 px-1.5 text-right font-semibold text-gray-900 tnum whitespace-nowrap">{won(row.closing)}</td>
                       <td className="py-2 px-1.5 text-right whitespace-nowrap">
-                        <span className={`inline-block px-1.5 py-0.5 rounded border text-[10px] font-medium ${st.cls}`}>{st.label}</span>
+                        <span className={`inline-block whitespace-nowrap px-1.5 py-0.5 rounded border text-[10px] font-medium ${st.cls}`}>{st.label}</span>
                         {row.isClosed && row.confirmedAt && (
                           <div className="text-[10px] text-gray-400 mt-0.5">확정 {String(row.confirmedAt).slice(2, 10)}</div>
                         )}
