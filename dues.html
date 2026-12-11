@@ -507,6 +507,43 @@
       };
     }
 
+    // 연도별 마감정산(매년 12월 31일) 계산.
+    //   · 마감 잔액 = 1월 1일 이월(전년도 12.31 마감) + 그 해 입금 − 그 해 지출
+    //   · 다음 해의 '전년도 이월'은 앞 해의 마감 잔액을 그대로 쓴다.
+    //   · 관리자가 마감을 '확정'한 해는 확정 금액으로 고정되고(ledger.closing),
+    //     확정하지 않은 해는 장부 기록대로 자동 계산되어 이월된다.
+    function buildYearCloseRows(ledgers) {
+      const years = Object.keys(ledgers || {})
+        .map(Number)
+        .filter((y) => !Number.isNaN(y))
+        .sort((a, b) => a - b);
+      const rows = [];
+      let carryIn = 0;
+      years.forEach((year) => {
+        const ledger = ledgers[year] || {};
+        const summary = computeYearSummary(ledger);
+        const computedClosing = carryIn + summary.netChange;
+        const saved = ledger.closing && Number.isFinite(Number(ledger.closing.closing)) ? ledger.closing : null;
+        const closing = saved ? Number(saved.closing) : computedClosing;
+        rows.push({
+          year,
+          carryIn,
+          memberDeposit: summary.memberDeposit,
+          otherDeposit: summary.otherDeposit,
+          totalDeposit: summary.totalDeposit,
+          totalExpense: summary.totalExpense,
+          netChange: summary.netChange,
+          computedClosing,
+          closing,
+          isClosed: Boolean(saved),
+          confirmedAt: saved?.confirmedAt || '',
+          changedAfterClose: saved ? computedClosing !== closing : false,
+        });
+        carryIn = closing;
+      });
+      return rows;
+    }
+
     function getDepositBreakdown(ledger, memberName, month, monthlyFee, memberStatus = 'active') {
       const total = Number(ledger?.depositsByMember?.[memberName]?.[month] || 0);
       const saved = ledger?.depositDetailsByMember?.[memberName]?.[month];
@@ -534,6 +571,111 @@
     // 공통 입력창 클래스
     const INPUT_CLS =
       'w-full px-3.5 py-2.5 rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-[#1E222B] text-[15px] text-gray-900 dark:text-gray-100 placeholder:text-gray-400 dark:placeholder:text-gray-500 focus:outline-none focus:border-gray-900 dark:focus:border-gray-300 focus:ring-1 focus:ring-gray-900 dark:focus:ring-gray-300 transition';
+
+    // 연말 마감정산(12월 31일) 표 — 이 표의 '12/31 마감'이 다음 해 1월 1일 이월금이 된다.
+    function YearEndCloseCard({ rows, selectedYear, canConfirm, onSelectYear, onConfirmClose, onCancelClose }) {
+      if (!rows || rows.length === 0) return null;
+      const nowYear = new Date().getFullYear();
+      const won = (n) => Number(n || 0).toLocaleString('ko-KR');
+      const statusOf = (row) => {
+        if (row.isClosed) {
+          return row.changedAfterClose
+            ? { label: '마감 후 변경', cls: 'bg-amber-50 text-amber-700 border-amber-200' }
+            : { label: '마감 확정', cls: 'bg-emerald-50 text-emerald-700 border-emerald-200' };
+        }
+        if (row.year < nowYear) return { label: '장부 자동 반영', cls: 'bg-blue-50 text-blue-700 border-blue-200' };
+        if (row.year === nowYear) return { label: '진행 중', cls: 'bg-gray-100 text-gray-600 border-gray-200' };
+        return { label: '예정', cls: 'bg-gray-50 text-gray-400 border-gray-200' };
+      };
+      return (
+        <section className="bg-white border border-gray-200 rounded-xl p-4 sm:p-5 space-y-3">
+          <div className="flex flex-wrap items-start justify-between gap-2">
+            <div>
+              <h2 className="text-sm font-semibold text-gray-900">연말 마감정산 · 이월</h2>
+              <p className="text-xs text-gray-500 mt-0.5 leading-relaxed">
+                매년 <strong className="font-medium text-gray-700">12월 31일 마감 잔액</strong>(전년도 이월 + 당해 입금 − 당해 지출)이 다음 해 1월 1일{' '}
+                <strong className="font-medium text-gray-700">전년도 이월</strong>로 자동 적용됩니다.
+              </p>
+            </div>
+            <span className="text-[11px] text-gray-400 shrink-0">단위: 원</span>
+          </div>
+          <div className="overflow-x-auto -mx-1 px-1">
+            <table className="w-full text-left border-collapse text-xs sm:text-[13px]">
+              <thead>
+                <tr className="text-gray-500 border-b border-gray-200">
+                  <th className="py-2 px-1.5 font-medium whitespace-nowrap">연도</th>
+                  <th className="py-2 px-1.5 font-medium text-right whitespace-nowrap">1/1 이월</th>
+                  <th className="py-2 px-1.5 font-medium text-right whitespace-nowrap">입금</th>
+                  <th className="py-2 px-1.5 font-medium text-right whitespace-nowrap">지출</th>
+                  <th className="py-2 px-1.5 font-medium text-right whitespace-nowrap">12/31 마감</th>
+                  <th className="py-2 px-1.5 font-medium text-right whitespace-nowrap">상태</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-gray-100">
+                {rows.map((row) => {
+                  const st = statusOf(row);
+                  const active = row.year === selectedYear;
+                  return (
+                    <tr key={row.year} className={active ? 'bg-blue-50/40' : ''}>
+                      <td className="py-2 px-1.5 whitespace-nowrap">
+                        <button
+                          type="button"
+                          onClick={() => onSelectYear(row.year)}
+                          title={`${row.year}년 장부 열기`}
+                          className="font-semibold text-gray-800 hover:underline cursor-pointer tnum"
+                        >
+                          {row.year}년
+                        </button>
+                      </td>
+                      <td className="py-2 px-1.5 text-right text-gray-600 tnum whitespace-nowrap">{won(row.carryIn)}</td>
+                      <td className="py-2 px-1.5 text-right text-blue-600 tnum whitespace-nowrap">{won(row.totalDeposit)}</td>
+                      <td className="py-2 px-1.5 text-right text-red-500 tnum whitespace-nowrap">{won(row.totalExpense)}</td>
+                      <td className="py-2 px-1.5 text-right font-semibold text-gray-900 tnum whitespace-nowrap">{won(row.closing)}</td>
+                      <td className="py-2 px-1.5 text-right whitespace-nowrap">
+                        <span className={`inline-block px-1.5 py-0.5 rounded border text-[10px] font-medium ${st.cls}`}>{st.label}</span>
+                        {row.isClosed && row.confirmedAt && (
+                          <div className="text-[10px] text-gray-400 mt-0.5">확정 {String(row.confirmedAt).slice(2, 10)}</div>
+                        )}
+                        {canConfirm && (
+                          <div className="mt-1">
+                            {row.isClosed ? (
+                              <button
+                                type="button"
+                                onClick={() => onCancelClose(row)}
+                                className="text-[10px] text-gray-500 underline hover:text-gray-800 cursor-pointer"
+                              >
+                                마감 취소
+                              </button>
+                            ) : row.year < nowYear ? (
+                              <button
+                                type="button"
+                                onClick={() => onConfirmClose(row)}
+                                className="text-[10px] text-blue-600 underline hover:text-blue-800 cursor-pointer"
+                              >
+                                마감 확정
+                              </button>
+                            ) : null}
+                          </div>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+          {rows.some((r) => r.changedAfterClose) && (
+            <p className="text-[11px] text-amber-700 bg-amber-50 border border-amber-200 rounded-lg px-2.5 py-2 leading-relaxed">
+              마감 확정한 해의 장부가 나중에 바뀌었습니다. 다음 해 이월금은 확정 금액으로 유지되며, 새 금액으로 맞추려면 '마감 취소' 뒤에 다시 '마감 확정'해 주세요.
+            </p>
+          )}
+          <p className="text-[11px] text-gray-400 leading-relaxed">
+            마감 확정을 누르면 그 해 12월 31일 잔액이 고정되어, 이후 그 해 장부를 고쳐도 다음 해 이월금은 바뀌지 않습니다.
+            확정하지 않은 해는 장부 기록대로 계산되어 다음 해 이월로 이어집니다.
+          </p>
+        </section>
+      );
+    }
 
     // =========================================================================
     // 3. 메인 App 컴포넌트
@@ -857,11 +999,9 @@
       const handleAddYear = () => {
         if (!requireAdmin()) return;
         const nextYr = Math.max(...yearList) + 1;
-        const prevYr = nextYr - 1;
-        let prevCarry = 0;
-        yearList.forEach((y) => {
-          if (y <= prevYr) prevCarry += computeYearSummary(ledgers[y]).netChange;
-        });
+        // 앞 해 12월 31일 마감 잔액(= 마감 확정 금액 또는 장부 자동 계산)이 새 해 이월금이 된다.
+        const closeRows = buildYearCloseRows(ledgers);
+        const prevCarry = closeRows.length ? closeRows[closeRows.length - 1].closing : 0;
         setLedgers((prev) => ({
           ...prev,
           [nextYr]: { depositsByMember: {}, otherDeposits: {}, expenses: [] },
@@ -881,18 +1021,72 @@
         [ledgers, selectedYear]
       );
 
-      const carryOverBalance = useMemo(() => {
-        let carry = 0;
-        yearList.forEach((yr) => {
-          if (yr < selectedYear) {
-            carry += computeYearSummary(ledgers[yr]).netChange;
-          }
-        });
-        return carry;
-      }, [ledgers, yearList, selectedYear]);
+      // 연도별 마감정산(12월 31일) 표 — 마감 확정이 있으면 그 금액이 다음 해 이월로 고정된다.
+      const yearCloseRows = useMemo(() => buildYearCloseRows(ledgers), [ledgers]);
+      const selectedCloseRow = useMemo(
+        () => yearCloseRows.find((row) => row.year === selectedYear) || null,
+        [yearCloseRows, selectedYear]
+      );
+      const carryOverBalance = selectedCloseRow ? selectedCloseRow.carryIn : 0;
 
       const yearSummary = useMemo(() => computeYearSummary(currentLedger), [currentLedger]);
-      const currentBalance = carryOverBalance + yearSummary.netChange;
+      const currentBalance = selectedCloseRow
+        ? selectedCloseRow.closing
+        : carryOverBalance + yearSummary.netChange;
+      const prevYear = selectedYear - 1;
+      const hasPrevYear = yearList.includes(prevYear);
+      const closingCaption =
+        selectedCloseRow && selectedCloseRow.isClosed
+          ? `${selectedYear}.12.31 마감 확정`
+          : selectedYear < new Date().getFullYear()
+          ? `${selectedYear}.12.31 마감 잔액`
+          : `${selectedYear}.12.31 마감 예상`;
+
+      const confirmYearClose = (row) => {
+        if (!requireAdmin() || !row) return;
+        setConfirmModal({
+          title: `${row.year}년 연말 마감정산`,
+          confirmLabel: '마감 확정',
+          tone: 'primary',
+          message: `${row.year}년 12월 31일 마감 잔액을 ${fmtKRW(row.closing)}으로 확정합니다.\n\n확정하면 이 금액이 ${row.year + 1}년 전년도 이월로 고정되어, 이후 ${row.year}년 장부를 고쳐도 다음 해 잔액은 바뀌지 않습니다.`,
+          onConfirm: () => {
+            setLedgers((prev) => ({
+              ...prev,
+              [row.year]: {
+                ...(prev[row.year] || { depositsByMember: {}, otherDeposits: {}, expenses: [] }),
+                closing: {
+                  carryIn: row.carryIn,
+                  memberDeposit: row.memberDeposit,
+                  otherDeposit: row.otherDeposit,
+                  totalDeposit: row.totalDeposit,
+                  totalExpense: row.totalExpense,
+                  closing: row.closing,
+                  confirmedAt: new Date().toISOString(),
+                },
+              },
+            }));
+            showToast(`${row.year}년 마감 잔액 ${fmtKRW(row.closing)}을 확정했습니다.`, 'success');
+          },
+        });
+      };
+
+      const cancelYearClose = (row) => {
+        if (!requireAdmin() || !row) return;
+        setConfirmModal({
+          title: `${row.year}년 마감 확정 취소`,
+          confirmLabel: '마감 취소',
+          message: `${row.year}년 마감 확정을 풀면 ${row.year + 1}년 전년도 이월금이 장부 기록대로 다시 계산됩니다. 계속하시겠습니까?`,
+          onConfirm: () => {
+            setLedgers((prev) => {
+              const lg = prev[row.year] || {};
+              const next = { ...lg };
+              delete next.closing;
+              return { ...prev, [row.year]: next };
+            });
+            showToast(`${row.year}년 마감 확정을 취소했습니다.`, 'info');
+          },
+        });
+      };
 
       const visibleMembers = useMemo(
         () => (showHiddenMembers ? members : members.filter((m) => !m.hidden)),
@@ -1761,12 +1955,25 @@
         setMemberModal(null);
         setConfirmModal({
           title: '회원 삭제',
-          confirmLabel: '삭제',
+          confirmLabel: totalPaid > 0 ? '입금 기록까지 삭제' : '삭제',
+          altLabel: totalPaid > 0 ? '탈퇴·숨김으로 전환' : undefined,
           message:
             totalPaid > 0
-              ? `'${member.name}' 회원을 삭제하면 기록된 입금 내역(누적 ${fmtKRW(totalPaid)})도 함께 삭제되어 총 잔액이 변동됩니다. 과거 장부 기록을 유지하려면 삭제 대신 '숨김'을 사용해 주세요. 삭제하시겠습니까?`
-              : `'${member.name}' 회원을 명부에서 삭제하시겠습니까?`,
+              ? `'${member.name}' 회원은 과거 입금 기록이 누적 ${fmtKRW(totalPaid)} 있습니다.\n\n삭제하면 이 입금 기록도 함께 사라져 연도별 잔액과 다음 해 이월금이 바뀝니다.\n\n잔액을 그대로 두려면 '탈퇴·숨김으로 전환'을 눌러 주세요. 명부에서만 이름을 숨기고 입금 기록은 보존합니다.`
+              : `'${member.name}' 회원을 명부에서 삭제하시겠습니까? (입금 기록이 없는 회원입니다)`,
           onConfirm: () => deleteMember(member),
+          onAlt:
+            totalPaid > 0
+              ? () => {
+                  setMembers((prev) =>
+                    prev.map((m) => (m.id === member.id ? { ...m, status: 'withdrawn', hidden: true } : m))
+                  );
+                  showToast(
+                    `${member.name} 회원을 탈퇴·숨김으로 전환했습니다. 입금 기록 ${fmtKRW(totalPaid)}은 그대로 보존됩니다.`,
+                    'success'
+                  );
+                }
+              : undefined,
         });
       };
 
@@ -1852,9 +2059,10 @@
 
 1. 잔액 현황
 - 현재 잔액: ${fmtKRW(currentBalance)}
-- 전년도 이월: ${fmtKRW(carryOverBalance)}
+- 전년도 이월: ${fmtKRW(carryOverBalance)}${hasPrevYear ? ` (${prevYear}.12.31 마감)` : ''}
 - ${selectedYear}년 입금: +${fmtKRW(yearSummary.totalDeposit)}
 - ${selectedYear}년 지출: -${fmtKRW(yearSummary.totalExpense)}
+- ${selectedYear}.12.31 마감 잔액: ${fmtKRW(currentBalance)}
 
 2. ${selectedMonth}월 미납 현황
 - ${unpaidText}
@@ -1949,14 +2157,12 @@ ${recentExp || '- 내역 없음'}
           const summaryRows = [
             ['구분', '전년도 이월', '회원 회비 입금', '기타 입금', '당해 입금 합계', '지출 합계', '연말 잔액'],
           ];
-          let carry = 0;
-          years.forEach((year) => {
-            const sum = computeYearSummary(ledgers[year]);
+          // 마감 확정이 있으면 확정 금액, 없으면 장부 자동 계산 금액이 다음 해 이월로 이어진다.
+          buildYearCloseRows(ledgers).forEach((row) => {
             summaryRows.push([
-              `${year}년`, carry, sum.memberDeposit, sum.otherDeposit,
-              sum.totalDeposit, sum.totalExpense, carry + sum.netChange,
+              `${row.year}년${row.isClosed ? ' (마감 확정)' : ''}`, row.carryIn, row.memberDeposit, row.otherDeposit,
+              row.totalDeposit, row.totalExpense, row.closing,
             ]);
-            carry += sum.netChange;
           });
           const countBy = (status) => members.filter((m) => m.status === status).length;
           summaryRows.push([]);
@@ -2211,8 +2417,8 @@ ${recentExp || '- 내역 없음'}
             <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
               <div className="bg-white dark:bg-[#181B20] rounded-xl border border-gray-200 dark:border-gray-700 max-w-sm w-full p-5 shadow-lg space-y-4">
                 <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100">{confirmModal.title}</h3>
-                <p className="text-[15px] text-gray-600 dark:text-gray-300 leading-relaxed">{confirmModal.message}</p>
-                <div className="flex justify-end gap-2 pt-1">
+                <p className="text-[15px] text-gray-600 dark:text-gray-300 leading-relaxed whitespace-pre-line">{confirmModal.message}</p>
+                <div className="flex flex-wrap justify-end gap-2 pt-1">
                   <button
                     type="button"
                     onClick={() => setConfirmModal(null)}
@@ -2220,13 +2426,27 @@ ${recentExp || '- 내역 없음'}
                   >
                     취소
                   </button>
+                  {confirmModal.altLabel && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (confirmModal.onAlt) confirmModal.onAlt();
+                        setConfirmModal(null);
+                      }}
+                      className="px-4 py-2 rounded-lg border border-emerald-300 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-sm font-medium cursor-pointer"
+                    >
+                      {confirmModal.altLabel}
+                    </button>
+                  )}
                   <button
                     type="button"
                     onClick={() => {
                       confirmModal.onConfirm();
                       setConfirmModal(null);
                     }}
-                    className="px-4 py-2 rounded-lg bg-red-600 hover:bg-red-700 text-white text-sm font-medium cursor-pointer"
+                    className={`px-4 py-2 rounded-lg text-white text-sm font-medium cursor-pointer ${
+                      confirmModal.tone === 'primary' ? 'bg-gray-900 hover:bg-gray-800' : 'bg-red-600 hover:bg-red-700'
+                    }`}
                   >
                     {confirmModal.confirmLabel || '확인'}
                   </button>
@@ -3021,11 +3241,15 @@ ${recentExp || '- 내역 없음'}
                       <div className="text-xl sm:text-2xl font-bold text-gray-900 mt-1.5 tnum">
                         {fmtKRW(currentBalance)}
                       </div>
+                      <div className="text-[11px] text-gray-400 mt-0.5">{closingCaption}</div>
                     </div>
                     <div className="p-4 sm:p-5">
                       <div className="text-xs text-gray-500">전년도 이월</div>
                       <div className="text-lg sm:text-xl font-semibold text-gray-700 mt-1.5 tnum">
                         {fmtKRW(carryOverBalance)}
+                      </div>
+                      <div className="text-[11px] text-gray-400 mt-0.5">
+                        {hasPrevYear ? `${prevYear}.12.31 마감` : '첫 장부 연도'}
                       </div>
                     </div>
                     <div className="p-4 sm:p-5">
@@ -3077,6 +3301,16 @@ ${recentExp || '- 내역 없음'}
                     </div>
                   </div>
                 </section>
+
+                {/* 연말 마감정산 · 이월 */}
+                <YearEndCloseCard
+                  rows={yearCloseRows}
+                  selectedYear={selectedYear}
+                  canConfirm={isAdmin}
+                  onSelectYear={handleSelectYear}
+                  onConfirmClose={confirmYearClose}
+                  onCancelClose={cancelYearClose}
+                />
 
                 {/* 기준 월 납부 현황 */}
                 <section ref={monthlyUnpaidAnchorRef} className="bg-white border border-gray-200 rounded-xl p-4 sm:p-5 space-y-3">
@@ -4101,7 +4335,7 @@ ${recentExp || '- 내역 없음'}
                     </table>
                   </div>
                   <div className="px-4 py-2.5 bg-gray-50 border-t border-gray-200 text-xs text-gray-500">
-                    가입 연·월이 있는 회원은 그 달부터만 미납으로 집계됩니다(미납은 1월~기준월 범위). 과거 입금 기록을 보존하면서 현황표에서만 제외하려면 <strong className="font-medium text-gray-700">숨김</strong>을, 명부와 입금 기록을 완전히 제거하려면 <strong className="font-medium text-gray-700">삭제</strong>를 사용하세요.
+                    가입 연·월이 있는 회원은 그 달부터만 미납으로 집계됩니다(미납은 1월~기준월 범위). 과거 입금 기록을 보존하면서 현황표에서만 제외하려면 <strong className="font-medium text-gray-700">숨김</strong>을 쓰세요. <strong className="font-medium text-red-600">삭제</strong>하면 그 회원의 과거 입금 기록까지 사라져 연도별 잔액과 다음 해 이월금이 함께 바뀝니다(확인창에서 '탈퇴·숨김으로 전환'을 고를 수 있습니다).
                   </div>
                 </section>
               </div>
@@ -4175,6 +4409,16 @@ ${recentExp || '- 내역 없음'}
                     </div>
                   </div>
                 </section>
+
+                {/* 연말 마감정산 (12월 31일 기준) */}
+                <YearEndCloseCard
+                  rows={yearCloseRows}
+                  selectedYear={selectedYear}
+                  canConfirm={isAdmin}
+                  onSelectYear={handleSelectYear}
+                  onConfirmClose={confirmYearClose}
+                  onCancelClose={cancelYearClose}
+                />
 
                 {/* 영수증 자동 인식 (Gemini) */}
                 <section className="bg-white border border-gray-200 rounded-xl p-5 space-y-3">
