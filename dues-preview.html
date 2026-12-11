@@ -3093,7 +3093,9 @@ ${recentExp || '- 내역 없음'}
                       </span>
                     </div>
                     <span className="text-[11px] text-gray-400">
-                      1월~{monthlyUnpaidOverview.lastMonth}월 · 가입 연·월 이전 달 제외 · 월을 누르면 해당 월로 이동
+                      {monthlyUnpaidOverview.lastMonth === 0
+                        ? '가입 연·월 이전 달 제외'
+                        : `1월~${monthlyUnpaidOverview.lastMonth}월 · 가입 연·월 이전 달 제외 · 월을 누르면 해당 월로 이동`}
                     </span>
                   </div>
 
