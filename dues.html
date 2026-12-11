@@ -280,6 +280,37 @@ function doPost(e) {
       return val.toLocaleString('ko-KR');
     };
 
+    // =========================================================================
+    // 가입 연·월(joinMonth, "YYYY-MM") 기준 헬퍼
+    //   · joinMonth 가 없는 기존 회원은 예전과 똑같이 1월부터 12월 전체가 납부 대상
+    //   · joinMonth 가 있으면 그 달부터만 납부·미납 집계 대상(이전 달은 '가입 전')
+    // =========================================================================
+    const pad2 = (n) => String(n).padStart(2, '0');
+    const monthKey = (year, month) => `${year}-${pad2(month)}`;
+    const currentMonthKey = () => {
+      const d = new Date();
+      return monthKey(d.getFullYear(), d.getMonth() + 1);
+    };
+    const normalizeJoinMonth = (value) => {
+      const raw = String(value || '').trim();
+      const m = raw.match(/^(\d{4})-(\d{1,2})$/);
+      if (!m) return '';
+      const month = Number(m[2]);
+      if (!(month >= 1 && month <= 12)) return '';
+      return `${m[1]}-${pad2(month)}`;
+    };
+    const getJoinMonth = (member) => normalizeJoinMonth(member && member.joinMonth);
+    const isBeforeJoinMonth = (member, year, month) => {
+      const joinMonth = getJoinMonth(member);
+      return joinMonth ? monthKey(year, month) < joinMonth : false;
+    };
+    const fmtJoinMonth = (joinMonth) =>
+      joinMonth ? `${joinMonth.slice(0, 4)}.${joinMonth.slice(5, 7)}` : '';
+    const joinMonthLabel = (member) => {
+      const joinMonth = getJoinMonth(member);
+      return joinMonth ? `${fmtJoinMonth(joinMonth)} 가입` : '';
+    };
+
     function copyTextSafe(text) {
       try {
         const ta = document.createElement('textarea');
@@ -958,10 +989,42 @@ function doPost(e) {
       const unpaidMembers = useMemo(() => {
         return members.filter((m) => {
           if (m.hidden || m.status !== 'active') return false;
+          if (isBeforeJoinMonth(m, selectedYear, selectedMonth)) return false; // 가입 전 달은 청구 대상 아님
           const paid = Number(currentLedger.depositsByMember?.[m.name]?.[selectedMonth] || 0);
           return paid === 0;
         });
-      }, [members, currentLedger, selectedMonth]);
+      }, [members, currentLedger, selectedYear, selectedMonth]);
+
+      // 회원별 미납 개월·금액 (선택 연도의 1월 ~ 기준월, 가입 연·월 이전 달은 제외)
+      const getMemberUnpaidInfo = useCallback(
+        (member) => {
+          if (!member || member.status !== 'active') return { months: 0, amount: 0 };
+          const fee = Number(settings.monthlyFee || 10000);
+          let months = 0;
+          for (let m = 1; m <= selectedMonth; m += 1) {
+            if (isBeforeJoinMonth(member, selectedYear, m)) continue;
+            const paid = Number(currentLedger.depositsByMember?.[member.name]?.[m] || 0);
+            if (paid <= 0) months += 1;
+          }
+          return { months, amount: months * fee };
+        },
+        [currentLedger, selectedYear, selectedMonth, settings.monthlyFee]
+      );
+
+      // 추가 입금 모달에서 쓰는 가입 연·월 (대상 회원 기준)
+      const extraDepMember = useMemo(
+        () => members.find((m) => m.name === extraDepTarget) || null,
+        [members, extraDepTarget]
+      );
+      const extraDepJoinMonth = getJoinMonth(extraDepMember);
+      const getFirstChargeableMonth = (member) => {
+        const joinMonth = getJoinMonth(member);
+        if (!joinMonth) return 1;
+        const joinYear = Number(joinMonth.slice(0, 4));
+        const joinMonthNum = Number(joinMonth.slice(5, 7));
+        if (joinYear === selectedYear) return joinMonthNum;
+        return joinYear < selectedYear ? 1 : 12;
+      };
 
       const categoryTotals = useMemo(() => {
         const map = {};
@@ -1067,6 +1130,14 @@ function doPost(e) {
 
       const toggleMemberMonthlyFee = (memberName, month) => {
         if (!requireAdmin()) return;
+        const targetMember = members.find((m) => m.name === memberName);
+        if (targetMember && isBeforeJoinMonth(targetMember, selectedYear, month)) {
+          showToast(
+            `${memberName} 회원은 ${fmtJoinMonth(getJoinMonth(targetMember))} 가입이라 ${selectedYear}년 ${month}월은 납부 대상이 아닙니다.`,
+            'warning'
+          );
+          return;
+        }
         const currentAmt = Number(currentLedger.depositsByMember?.[memberName]?.[month] || 0);
         const fee = Number(settings.monthlyFee || 10000);
         const nextAmt = currentAmt > 0 ? 0 : fee;
@@ -1088,6 +1159,15 @@ function doPost(e) {
       const handleSaveExtraDeposit = (e) => {
         e.preventDefault();
         if (!requireAdmin()) return;
+
+        const targetMemberForJoin = extraDepTarget === 'other' ? null : members.find((m) => m.name === extraDepTarget);
+        if (targetMemberForJoin && isBeforeJoinMonth(targetMemberForJoin, selectedYear, extraDepMonth)) {
+          showToast(
+            `${targetMemberForJoin.name} 회원은 ${fmtJoinMonth(getJoinMonth(targetMemberForJoin))} 가입이라 ${selectedYear}년 ${extraDepMonth}월은 입금 대상이 아닙니다.`,
+            'warning'
+          );
+          return;
+        }
 
         if (extraDepTarget === 'other') {
           const amt = Math.max(0, Math.round(Number(extraDepAmount || 0)));
@@ -1727,11 +1807,12 @@ function doPost(e) {
             showToast('이미 등록된 이름입니다.', 'warning');
             return;
           }
+          const nextJoinMonth = normalizeJoinMonth(memberModal.joinMonth);
           const prevMember = members.find((m) => m.id === memberModal.id);
           setMembers((prev) =>
             prev.map((m) =>
               m.id === memberModal.id
-                ? { ...m, name: cleanName, status: memberModal.status, hidden: !!memberModal.hidden, note: memberModal.note }
+                ? { ...m, name: cleanName, status: memberModal.status, hidden: !!memberModal.hidden, note: memberModal.note, joinMonth: nextJoinMonth }
                 : m
             )
           );
@@ -1760,6 +1841,7 @@ function doPost(e) {
             showToast('이미 등록된 이름입니다.', 'warning');
             return;
           }
+          const nextJoinMonth = normalizeJoinMonth(memberModal.joinMonth);
           setMembers((prev) => [
             ...prev,
             {
@@ -1768,9 +1850,13 @@ function doPost(e) {
               status: memberModal.status || 'active',
               hidden: !!memberModal.hidden,
               note: memberModal.note || '',
+              joinMonth: nextJoinMonth,
             },
           ]);
-          showToast(`${cleanName} 회원이 등록되었습니다.`, 'success');
+          showToast(
+            `${cleanName} 회원이 등록되었습니다.${nextJoinMonth ? ` (${fmtJoinMonth(nextJoinMonth)} 가입)` : ''}`,
+            'success'
+          );
         }
         setMemberModal(null);
       };
@@ -2199,7 +2285,14 @@ ${recentExp || '- 내역 없음'}
                     <label className="block text-sm font-medium text-gray-600 dark:text-gray-300 mb-1">입금 대상</label>
                     <select
                       value={extraDepTarget}
-                      onChange={(e) => setExtraDepTarget(e.target.value)}
+                      onChange={(e) => {
+                        const nextName = e.target.value;
+                        setExtraDepTarget(nextName);
+                        const nextMem = members.find((m) => m.name === nextName);
+                        if (nextMem && isBeforeJoinMonth(nextMem, selectedYear, extraDepMonth)) {
+                          setExtraDepMonth(getFirstChargeableMonth(nextMem));
+                        }
+                      }}
                       className={INPUT_CLS}
                     >
                       {members.map((m) => (
@@ -2216,10 +2309,20 @@ ${recentExp || '- 내역 없음'}
                       onChange={(e) => setExtraDepMonth(Number(e.target.value))}
                       className={INPUT_CLS}
                     >
-                      {MONTHS.map((m) => (
-                        <option key={m} value={m}>{m}월</option>
-                      ))}
+                      {MONTHS.map((m) => {
+                        const beforeJoin = extraDepMember && isBeforeJoinMonth(extraDepMember, selectedYear, m);
+                        return (
+                          <option key={m} value={m} disabled={!!beforeJoin}>
+                            {m}월{beforeJoin ? ' · 가입 전' : ''}
+                          </option>
+                        );
+                      })}
                     </select>
+                    {extraDepMember && extraDepJoinMonth && (
+                      <p className="mt-1 text-[11px] text-gray-400 dark:text-gray-500">
+                        {fmtJoinMonth(extraDepJoinMonth)} 가입 — 이전 달은 선택할 수 없습니다.
+                      </p>
+                    )}
                   </div>
 
                   {extraDepTarget === 'other' ? (
@@ -2345,6 +2448,18 @@ ${recentExp || '- 내역 없음'}
                       <option value="exempt">면제 (장소 제공 등)</option>
                       <option value="withdrawn">탈퇴 / 휴면</option>
                     </select>
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium text-gray-600 dark:text-gray-300 mb-1">가입 연·월</label>
+                    <input
+                      type="month"
+                      value={memberModal.joinMonth || ''}
+                      onChange={(e) => setMemberModal({ ...memberModal, joinMonth: e.target.value })}
+                      className={`${INPUT_CLS} tnum`}
+                    />
+                    <p className="mt-1 text-[11px] text-gray-400 dark:text-gray-500">
+                      이 달부터 회비 납부·미납 대상이 됩니다. 이전 달은 입금표에 ‘가입 전’으로 표시되고 집계에서 빠집니다. 비워두면 1월부터 전체 월로 계산합니다.
+                    </p>
                   </div>
                   <div>
                     <label className="block text-sm font-medium text-gray-600 dark:text-gray-300 mb-1">비고</label>
@@ -2815,6 +2930,7 @@ ${recentExp || '- 내역 없음'}
                       <span className="px-2 py-0.5 rounded-full bg-gray-100 text-gray-700 text-xs font-medium tnum">
                         {unpaidMembers.length}명
                       </span>
+                      <span className="hidden sm:inline text-[11px] text-gray-400">가입 연·월 이전 달 제외</span>
                     </div>
                     <button
                       type="button"
@@ -2974,7 +3090,13 @@ ${recentExp || '- 내역 없음'}
                     {isAdmin && (
                       <button
                         type="button"
-                        onClick={() => setExtraDepOpen(true)}
+                        onClick={() => {
+                          const mem = members.find((m) => m.name === extraDepTarget);
+                          if (mem && isBeforeJoinMonth(mem, selectedYear, extraDepMonth)) {
+                            setExtraDepMonth(getFirstChargeableMonth(mem));
+                          }
+                          setExtraDepOpen(true);
+                        }}
                         className="px-3 py-1.5 rounded-lg bg-gray-900 hover:bg-gray-800 text-white text-xs font-medium cursor-pointer"
                       >
                         + 기타·추가 입금
@@ -2989,7 +3111,7 @@ ${recentExp || '- 내역 없음'}
                     <div className="px-4 sm:px-5 py-3 border-b border-gray-200 flex flex-wrap items-center justify-between gap-2">
                       <h2 className="text-sm font-semibold text-gray-900">{selectedYear}년 월별 회비 입금 현황</h2>
                       <span className="text-xs text-gray-400">
-                        {isAdmin ? '각 칸을 클릭해 입금액을 직접 수정할 수 있습니다.' : '단위: 천원(k)'}
+                        {isAdmin ? '각 칸을 클릭해 입금액을 직접 수정할 수 있습니다. (가입 전 달은 제외)' : '단위: 천원(k)'}
                       </span>
                     </div>
 
@@ -3018,15 +3140,45 @@ ${recentExp || '- 내역 없음'}
                             return (
                               <tr key={mem.id} className={`hover:bg-gray-50/80 ${mem.hidden ? 'opacity-50' : ''}`}>
                                 <td className="sticky left-0 z-10 bg-white py-2.5 px-3.5 text-left font-medium text-gray-900 border-r border-gray-200 whitespace-nowrap">
-                                  <span>{mem.name}</span>
-                                  {mem.status === 'withdrawn' && (
-                                    <span className="ml-1.5 px-1.5 py-0.5 rounded bg-gray-100 text-gray-500 text-[10px]">탈퇴</span>
-                                  )}
-                                  {mem.status === 'exempt' && (
-                                    <span className="ml-1.5 px-1.5 py-0.5 rounded bg-gray-100 text-gray-600 text-[10px]">면제</span>
+                                  <div className="flex items-center gap-1.5">
+                                    <span>{mem.name}</span>
+                                    {mem.status === 'withdrawn' && (
+                                      <span className="px-1.5 py-0.5 rounded bg-gray-100 text-gray-500 text-[10px]">탈퇴</span>
+                                    )}
+                                    {mem.status === 'exempt' && (
+                                      <span className="px-1.5 py-0.5 rounded bg-gray-100 text-gray-600 text-[10px]">면제</span>
+                                    )}
+                                  </div>
+                                  {getJoinMonth(mem) && (
+                                    <div className="text-[10px] font-normal text-gray-400 mt-0.5">{fmtJoinMonth(getJoinMonth(mem))} 가입</div>
                                   )}
                                 </td>
                                 {MONTHS.map((m) => {
+                                  if (isBeforeJoinMonth(mem, selectedYear, m)) {
+                                    const preAmt = Number(memMap[m] || 0);
+                                    return (
+                                      <td
+                                        key={m}
+                                        title={
+                                          preAmt > 0
+                                            ? `${mem.name} · ${m}월: ${fmtJoinMonth(getJoinMonth(mem))} 가입 이전 납부 기록 ${fmtKRW(preAmt)} (미납 집계 제외)`
+                                            : `${mem.name} · ${m}월: ${fmtJoinMonth(getJoinMonth(mem))} 가입 이전 (납부 대상 아님)`
+                                        }
+                                        onClick={() => {
+                                          if (!isAdmin) return;
+                                          showToast(
+                                            `${mem.name} 회원은 ${fmtJoinMonth(getJoinMonth(mem))} 가입이라 ${selectedYear}년 ${m}월은 납부 대상이 아닙니다.`,
+                                            'warning'
+                                          );
+                                        }}
+                                        className={`py-2.5 px-1.5 select-none ${
+                                          m === selectedMonth ? 'bg-gray-50/70' : ''
+                                        } ${preAmt > 0 ? 'text-amber-600 font-medium cursor-help' : 'text-gray-300 cursor-default'}`}
+                                      >
+                                        {preAmt > 0 ? fmtCompact(preAmt) : <span className="text-[10px]">가입 전</span>}
+                                      </td>
+                                    );
+                                  }
                                   const breakdown = getDepositBreakdown(
                                     currentLedger,
                                     mem.name,
@@ -3191,28 +3343,59 @@ ${recentExp || '- 내역 없음'}
                     </div>
                     <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2.5">
                       {visibleMembers.map((mem) => {
+                        const beforeJoin = isBeforeJoinMonth(mem, selectedYear, selectedMonth);
                         const paid = Number(currentLedger.depositsByMember?.[mem.name]?.[selectedMonth] || 0);
                         return (
                           <div
                             key={mem.id}
-                            onClick={() => toggleMemberMonthlyFee(mem.name, selectedMonth)}
+                            onClick={() => {
+                              if (beforeJoin) {
+                                if (isAdmin) {
+                                  showToast(
+                                    `${mem.name} 회원은 ${fmtJoinMonth(getJoinMonth(mem))} 가입이라 ${selectedYear}년 ${selectedMonth}월은 납부 대상이 아닙니다.`,
+                                    'warning'
+                                  );
+                                }
+                                return;
+                              }
+                              toggleMemberMonthlyFee(mem.name, selectedMonth);
+                            }}
                             className={`px-3.5 py-3 rounded-lg border flex items-center justify-between transition ${
-                              isAdmin ? 'cursor-pointer' : ''
+                              isAdmin && !beforeJoin ? 'cursor-pointer' : ''
                             } ${
-                              paid > 0
+                              beforeJoin
+                                ? 'bg-gray-50/50 border-dashed border-gray-200'
+                                : paid > 0
                                 ? 'bg-white border-gray-900'
                                 : 'bg-gray-50/70 border-gray-200 hover:bg-gray-100/70'
                             }`}
                           >
                             <div>
-                              <div className="font-medium text-sm text-gray-900">{mem.name}</div>
+                              <div className={`font-medium text-sm ${beforeJoin ? 'text-gray-400' : 'text-gray-900'}`}>
+                                {mem.name}
+                                {getJoinMonth(mem) && (
+                                  <span className="ml-1.5 px-1.5 py-0.5 rounded bg-gray-100 text-gray-500 text-[10px] font-normal align-middle">
+                                    {fmtJoinMonth(getJoinMonth(mem))} 가입
+                                  </span>
+                                )}
+                              </div>
                               <div className="text-xs text-gray-500 mt-0.5 tnum">
-                                {paid > 0 ? `${fmtKRW(paid)} 납부` : mem.status === 'exempt' ? '회비 면제' : '미납'}
+                                {beforeJoin
+                                  ? '가입 전 (납부 대상 아님)'
+                                  : paid > 0
+                                  ? `${fmtKRW(paid)} 납부`
+                                  : mem.status === 'exempt'
+                                  ? '회비 면제'
+                                  : '미납'}
                               </div>
                             </div>
                             <div
                               className={`w-5 h-5 rounded flex items-center justify-center ${
-                                paid > 0 ? 'bg-gray-900 text-white' : 'border border-gray-300 bg-white text-transparent'
+                                beforeJoin
+                                  ? 'border border-gray-200 bg-white text-transparent'
+                                  : paid > 0
+                                  ? 'bg-gray-900 text-white'
+                                  : 'border border-gray-300 bg-white text-transparent'
                               }`}
                             >
                               <Icon name="check" className="w-3.5 h-3.5" />
@@ -3554,7 +3737,7 @@ ${recentExp || '- 내역 없음'}
                     </button>
                     <button
                       type="button"
-                      onClick={() => setMemberModal({ id: null, name: '', status: 'active', hidden: false, note: '' })}
+                      onClick={() => setMemberModal({ id: null, name: '', status: 'active', hidden: false, note: '', joinMonth: currentMonthKey() })}
                       className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-gray-900 hover:bg-gray-800 text-white text-xs font-medium cursor-pointer"
                     >
                       <Icon name="plus" className="w-3.5 h-3.5" />
@@ -3588,10 +3771,16 @@ ${recentExp || '- 내역 없음'}
                               (acc, v) => acc + Number(v || 0),
                               0
                             );
+                            const unpaidInfo = getMemberUnpaidInfo(m);
                             return (
                               <tr key={m.id} className={`hover:bg-gray-50/70 ${m.hidden ? 'bg-gray-50/40' : ''}`}>
                                 <td className="py-3 px-4 font-medium text-gray-900 whitespace-nowrap">
                                   <span className={m.hidden ? 'text-gray-400' : ''}>{m.name}</span>
+                                  {getJoinMonth(m) && (
+                                    <span className="ml-1.5 px-1.5 py-0.5 rounded bg-gray-100 text-gray-500 text-[10px] font-normal align-middle">
+                                      {fmtJoinMonth(getJoinMonth(m))} 가입
+                                    </span>
+                                  )}
                                   {m.note && (
                                     <div className="sm:hidden text-xs text-gray-400 font-normal mt-0.5 truncate max-w-[160px]">
                                       {m.note}
@@ -3620,6 +3809,11 @@ ${recentExp || '- 내역 없음'}
                                 </td>
                                 <td className="py-3 px-3 text-right text-xs font-medium text-gray-700 tnum whitespace-nowrap">
                                   {yearPaid > 0 ? fmtKRW(yearPaid) : '-'}
+                                  {unpaidInfo.months > 0 && (
+                                    <div className="text-[11px] font-normal text-red-500 mt-0.5">
+                                      미납 {unpaidInfo.months}개월 · {fmtKRW(unpaidInfo.amount)}
+                                    </div>
+                                  )}
                                 </td>
                                 <td className="py-3 px-4 text-xs text-gray-500 hidden sm:table-cell max-w-xs truncate">
                                   {m.note || '-'}
@@ -3657,7 +3851,7 @@ ${recentExp || '- 내역 없음'}
                     </table>
                   </div>
                   <div className="px-4 py-2.5 bg-gray-50 border-t border-gray-200 text-xs text-gray-500">
-                    과거 입금 기록을 보존하면서 현황표에서만 제외하려면 <strong className="font-medium text-gray-700">숨김</strong>을, 명부와 입금 기록을 완전히 제거하려면 <strong className="font-medium text-gray-700">삭제</strong>를 사용하세요.
+                    가입 연·월이 있는 회원은 그 달부터만 미납으로 집계됩니다(미납은 1월~기준월 범위). 과거 입금 기록을 보존하면서 현황표에서만 제외하려면 <strong className="font-medium text-gray-700">숨김</strong>을, 명부와 입금 기록을 완전히 제거하려면 <strong className="font-medium text-gray-700">삭제</strong>를 사용하세요.
                   </div>
                 </section>
               </div>
