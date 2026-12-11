@@ -507,6 +507,17 @@ function doPost(e) {
       return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
     };
 
+    // Apps Script 웹앱 URL 보정 ("script.google.com/..."처럼 프로토콜 없이 붙여도 열리게)
+    const normalizeAppsScriptUrl = (raw) => {
+      const v = String(raw || '').trim();
+      if (!v) return '';
+      if (/^https?:\/\//i.test(v)) return v;
+      return `https://${v.replace(/^\/+/, '')}`;
+    };
+
+    // 지출 결제일("YYYY-MM-DD")의 월 숫자
+    const monthOfDate = (dateStr) => Number(String(dateStr || '').slice(5, 7)) || 0;
+
     function Icon({ name, className = 'w-4 h-4' }) {
       const icons = {
         camera: <path strokeLinecap="round" strokeLinejoin="round" d="M3 9a2 2 0 012-2h2l1.5-2h7L17 7h2a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9zm9 7a3.5 3.5 0 100-7 3.5 3.5 0 000 7z" />,
@@ -617,8 +628,14 @@ function doPost(e) {
         () => Object.keys(ledgers).map(Number).sort((a, b) => a - b),
         [ledgers]
       );
-      const [selectedYear, setSelectedYear] = useState(2026);
-      const [selectedMonth, setSelectedMonth] = useState(10);
+      // 새로고침하면 항상 오늘 기준 연·월로 시작한다.
+      // (오늘 연도 장부가 아직 없으면 보유한 장부 중 가장 최근 연도)
+      const [selectedYear, setSelectedYear] = useState(() => {
+        const nowYear = new Date().getFullYear();
+        const years = Object.keys(initialData.ledgers || {}).map(Number).filter((y) => !Number.isNaN(y));
+        return years.includes(nowYear) ? nowYear : (years.length ? Math.max(...years) : nowYear);
+      });
+      const [selectedMonth, setSelectedMonth] = useState(() => new Date().getMonth() + 1);
 
       // 테마 상태 ('light' | 'dark')
       const [theme, setTheme] = useState(() => {
@@ -653,7 +670,7 @@ function doPost(e) {
       const [hoveredDeposit, setHoveredDeposit] = useState(null);
 
       // 지출 등록 폼 상태
-      const [expDate, setExpDate] = useState('2026-10-08');
+      const [expDate, setExpDate] = useState(() => todayStr());
       const [expAmount, setExpAmount] = useState('');
       const [expCategory, setExpCategory] = useState('간식구매');
       const [expVendor, setExpVendor] = useState('');
@@ -662,6 +679,7 @@ function doPost(e) {
       const [isOcrLoading, setIsOcrLoading] = useState(false);
       const [expSearch, setExpSearch] = useState('');
       const [expCatFilter, setExpCatFilter] = useState('전체');
+      const [expMonthFilter, setExpMonthFilter] = useState('전체'); // '전체' | 1~12 (지출 내역 월별 조회)
 
       // 지출 내역 상세 모달 상태
       const [selectedExpense, setSelectedExpense] = useState(null);
@@ -677,7 +695,7 @@ function doPost(e) {
       const [extraDepOpen, setExtraDepOpen] = useState(false);
       const [extraDepTarget, setExtraDepTarget] = useState(() => initialData.members[0]?.name || 'other');
       const [extraDepType, setExtraDepType] = useState('regular'); // 'regular' | 'sponsorship' | 'both'
-      const [extraDepMonth, setExtraDepMonth] = useState(10);
+      const [extraDepMonth, setExtraDepMonth] = useState(() => new Date().getMonth() + 1);
       const [extraDepRegular, setExtraDepRegular] = useState(String(initialData.settings.monthlyFee || 10000));
       const [extraDepSponsorship, setExtraDepSponsorship] = useState('');
       const [extraDepAmount, setExtraDepAmount] = useState('');
@@ -694,6 +712,8 @@ function doPost(e) {
       const receiptInputRef = useRef(null);          // 카메라 촬영(capture)
       const receiptGalleryInputRef = useRef(null);   // 사진첩에서 선택(capture 없음)
       const importInputRef = useRef(null);
+      const appsScriptUrlInputRef = useRef(null);    // 설정 탭 Apps Script URL 입력란
+      const monthlyUnpaidAnchorRef = useRef(null);   // 대시보드 '기준 월 미납 현황' 섹션
 
       // 웹서버(Firestore) 동기화 상태
       const [syncStatus, setSyncStatus] = useState('loading'); // loading | saving | saved | error
@@ -905,21 +925,42 @@ function doPost(e) {
         showToast('조회 전용 모드로 전환되었습니다.', 'info');
       };
 
-      const handleSelectYear = (yr) => {
-        setSelectedYear(yr);
-        if (yr === 2025) {
-          setSelectedMonth(12);
-          setExtraDepMonth(12);
-          setExpDate('2025-12-10');
-        } else if (yr === 2026) {
-          setSelectedMonth(10);
-          setExtraDepMonth(10);
-          setExpDate('2026-10-08');
-        } else {
-          setSelectedMonth(1);
-          setExtraDepMonth(1);
-          setExpDate(`${yr}-01-01`);
+      // Apps Script 웹앱 주소(프로토콜 없는 입력도 https:// 로 보정)
+      const appsScriptUrl = normalizeAppsScriptUrl(settings.appsScriptUrl);
+
+      // '🔗 Apps Script 열기' — 주소가 있으면 새 탭으로 열고,
+      // 없으면 설정 탭의 입력란으로 이동해 바로 채울 수 있게 한다.
+      const openAppsScript = () => {
+        const url = normalizeAppsScriptUrl(settings.appsScriptUrl);
+        if (url) {
+          window.open(url, '_blank', 'noopener,noreferrer');
+          return;
         }
+        if (!isAdmin) {
+          requireAdmin('settings');
+          showToast('Apps Script URL은 설정 탭에서 입력합니다. 관리자 모드로 열어 주세요.', 'warning');
+          return;
+        }
+        setActiveTab('settings');
+        showToast('Apps Script 웹앱 URL이 비어 있습니다. 아래 입력란에 주소를 넣어 주세요.', 'warning');
+        setTimeout(() => {
+          const el = appsScriptUrlInputRef.current;
+          if (!el) return;
+          el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          el.focus();
+        }, 200);
+      };
+
+      const handleSelectYear = (yr) => {
+        const now = new Date();
+        const thisYear = now.getFullYear();
+        const thisMonth = now.getMonth() + 1;
+        // 올해를 고르면 오늘 월, 과거 연도는 12월, 미래 연도는 1월부터 본다.
+        const nextMonth = yr === thisYear ? thisMonth : yr < thisYear ? 12 : 1;
+        setSelectedYear(yr);
+        setSelectedMonth(nextMonth);
+        setExtraDepMonth(nextMonth);
+        setExpDate(yr === thisYear ? todayStr() : `${yr}-${String(nextMonth).padStart(2, '0')}-01`);
       };
 
       const handleAddYear = () => {
@@ -1011,6 +1052,36 @@ function doPost(e) {
         [currentLedger, selectedYear, selectedMonth, settings.monthlyFee]
       );
 
+      // 월별 미납 현향 (1월 ~ 기준월)
+      //   · 올해면 오늘 월까지, 과거 연도면 12월까지, 미래 연도면 0건
+      //   · 가입 연·월 이전 달은 미납 집계에서 제외(입금표·기준 월 미납과 같은 규칙)
+      const monthlyUnpaidOverview = useMemo(() => {
+        const now = new Date();
+        const thisYear = now.getFullYear();
+        const thisMonth = now.getMonth() + 1;
+        const lastMonth = selectedYear === thisYear ? thisMonth : selectedYear < thisYear ? 12 : 0;
+        const fee = Number(settings.monthlyFee || 10000);
+        const rows = [];
+        for (let m = 1; m <= lastMonth; m += 1) {
+          const targets = members.filter(
+            (mem) => !mem.hidden && mem.status === 'active' && !isBeforeJoinMonth(mem, selectedYear, m)
+          );
+          const unpaid = targets.filter(
+            (mem) => Number(currentLedger.depositsByMember?.[mem.name]?.[m] || 0) <= 0
+          );
+          rows.push({
+            month: m,
+            targetCount: targets.length,
+            members: unpaid,
+            count: unpaid.length,
+            amount: unpaid.length * fee,
+          });
+        }
+        const totalCount = rows.reduce((sum, r) => sum + r.count, 0);
+        const totalAmount = rows.reduce((sum, r) => sum + r.amount, 0);
+        return { rows, lastMonth, totalCount, totalAmount };
+      }, [members, currentLedger, selectedYear, settings.monthlyFee]);
+
       // 추가 입금 모달에서 쓰는 가입 연·월 (대상 회원 기준)
       const extraDepMember = useMemo(
         () => members.find((m) => m.name === extraDepTarget) || null,
@@ -1058,6 +1129,17 @@ function doPost(e) {
       const filteredExpensesSum = useMemo(
         () => filteredExpenses.reduce((acc, e) => acc + Number(e.amount || 0), 0),
         [filteredExpenses]
+      );
+
+      // 지출·영수증 탭의 월별 조회 (대시보드 '최근 지출'은 월 필터의 영향을 받지 않게 분리)
+      const monthFilteredExpenses = useMemo(() => {
+        if (expMonthFilter === '전체') return filteredExpenses;
+        return filteredExpenses.filter((e) => monthOfDate(e.date) === expMonthFilter);
+      }, [filteredExpenses, expMonthFilter]);
+
+      const monthFilteredExpensesSum = useMemo(
+        () => monthFilteredExpenses.reduce((acc, e) => acc + Number(e.amount || 0), 0),
+        [monthFilteredExpenses]
       );
 
       const monthlyColumnTotals = useMemo(() => {
@@ -1901,7 +1983,7 @@ ${recentExp || '- 내역 없음'}
 
       const handleSyncGoogleSheets = async () => {
         if (!requireAdmin()) return;
-        const url = (settings.appsScriptUrl || '').trim();
+        const url = normalizeAppsScriptUrl(settings.appsScriptUrl);
         if (!url) {
           showToast('Apps Script 웹앱 URL을 먼저 입력해 주세요.', 'warning');
           return;
@@ -2820,6 +2902,29 @@ ${recentExp || '- 내역 없음'}
                     </button>
                   )}
 
+                  {/* 관리자용 빠른 링크: Apps Script 웹앱 */}
+                  {isAdmin && appsScriptUrl && (
+                    <a
+                      href={appsScriptUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      title="Apps Script 웹앱을 새 탭에서 열기"
+                      className="hidden md:inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-gray-300 bg-white hover:bg-gray-50 text-xs font-medium text-gray-700"
+                    >
+                      🔗 <span>Apps Script</span>
+                    </a>
+                  )}
+                  {isAdmin && !appsScriptUrl && (
+                    <button
+                      type="button"
+                      onClick={openAppsScript}
+                      title="설정에서 Apps Script 웹앱 URL을 입력하면 바로 열립니다"
+                      className="hidden md:inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-dashed border-amber-300 bg-amber-50 hover:bg-amber-100 text-xs font-medium text-amber-700 cursor-pointer"
+                    >
+                      🔗 <span>Apps Script</span>
+                    </button>
+                  )}
+
                   {/* 관리자 모드 토글 */}
                   <button
                     type="button"
@@ -2894,7 +2999,7 @@ ${recentExp || '- 내역 없음'}
                     </div>
                     <div className="p-4 sm:p-5">
                       <div className="text-xs text-gray-500">{selectedYear}년 총 지출</div>
-                      <div className="text-lg sm:text-xl font-semibold text-gray-900 mt-1.5 tnum">
+                      <div className="text-lg sm:text-xl font-bold text-red-600 dark:text-red-400 mt-1.5 tnum">
                         -{fmtKRW(yearSummary.totalExpense)}
                       </div>
                     </div>
@@ -2932,7 +3037,7 @@ ${recentExp || '- 내역 없음'}
                 </section>
 
                 {/* 기준 월 납부 현황 */}
-                <section className="bg-white border border-gray-200 rounded-xl p-4 sm:p-5 space-y-3">
+                <section ref={monthlyUnpaidAnchorRef} className="bg-white border border-gray-200 rounded-xl p-4 sm:p-5 space-y-3">
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2">
                       <h2 className="text-sm font-semibold text-gray-900">
@@ -2971,6 +3076,72 @@ ${recentExp || '- 내역 없음'}
                           {isAdmin && <span className="ml-1 text-gray-400">· 납부</span>}
                         </button>
                       ))}
+                    </div>
+                  )}
+                </section>
+
+                {/* 연간 월별 미납 현황 */}
+                <section className="bg-white border border-gray-200 rounded-xl p-4 sm:p-5 space-y-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h2 className="text-sm font-semibold text-gray-900">{selectedYear}년 월별 미납 현황</h2>
+                      <span className="px-2 py-0.5 rounded-full bg-gray-100 text-gray-700 text-xs font-medium tnum">
+                        미납 {monthlyUnpaidOverview.totalCount}건
+                      </span>
+                      <span className="px-2 py-0.5 rounded-full bg-red-50 text-red-600 border border-red-100 text-xs font-semibold tnum">
+                        총 {fmtKRW(monthlyUnpaidOverview.totalAmount)}
+                      </span>
+                    </div>
+                    <span className="text-[11px] text-gray-400">
+                      {monthlyUnpaidOverview.lastMonth === 0
+                        ? '가입 연·월 이전 달 제외'
+                        : `1월~${monthlyUnpaidOverview.lastMonth}월 · 가입 연·월 이전 달 제외 · 월을 누르면 해당 월로 이동`}
+                    </span>
+                  </div>
+
+                  {monthlyUnpaidOverview.rows.length === 0 ? (
+                    <div className="py-2.5 px-3.5 rounded-lg bg-gray-50 border border-gray-100 text-xs text-gray-600 flex items-center gap-2">
+                      <Icon name="check" className="w-4 h-4 text-emerald-600 shrink-0" />
+                      <span>{selectedYear}년은 아직 시작되지 않아 집계할 월이 없습니다.</span>
+                    </div>
+                  ) : (
+                    <div className="border border-gray-100 rounded-lg overflow-hidden divide-y divide-gray-100">
+                      {monthlyUnpaidOverview.rows.map((row) => {
+                        const isCurrent = row.month === selectedMonth;
+                        return (
+                          <button
+                            key={row.month}
+                            type="button"
+                            onClick={() => {
+                              setSelectedMonth(row.month);
+                              setTimeout(() => monthlyUnpaidAnchorRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60);
+                            }}
+                            title={`${row.month}월 상세 보기`}
+                            className={`w-full text-left px-3 py-2 flex items-center gap-2 transition cursor-pointer ${
+                              isCurrent ? 'bg-gray-50' : 'hover:bg-gray-50'
+                            }`}
+                          >
+                            <span className={`w-9 shrink-0 text-xs tnum ${isCurrent ? 'font-bold text-gray-900' : 'font-semibold text-gray-700'}`}>
+                              {row.month}월
+                            </span>
+                            <span className={`shrink-0 px-1.5 py-0.5 rounded text-[11px] font-medium tnum ${
+                              row.count === 0 ? 'bg-emerald-50 text-emerald-700' : 'bg-red-50 text-red-600'
+                            }`}>
+                              {row.count === 0 ? '완납' : `미납 ${row.count}명`}
+                            </span>
+                            <span className={`shrink-0 w-16 sm:w-20 text-right text-xs tnum ${row.count === 0 ? 'text-gray-400' : 'font-semibold text-red-600'}`}>
+                              {row.count === 0 ? '—' : fmtKRW(row.amount)}
+                            </span>
+                            <span className="flex-1 min-w-0 text-xs leading-relaxed">
+                              {row.count === 0 ? (
+                                <span className="text-emerald-600">{row.targetCount}명 전원 납부</span>
+                              ) : (
+                                <span className="text-gray-600">{row.members.map((m) => m.name).join(', ')}</span>
+                              )}
+                            </span>
+                          </button>
+                        );
+                      })}
                     </div>
                   )}
                 </section>
@@ -3602,46 +3773,81 @@ ${recentExp || '- 내역 없음'}
 
                 {/* 지출 목록 */}
                 <section className="bg-white border border-gray-200 rounded-xl overflow-hidden">
-                  <div className="p-4 sm:px-5 border-b border-gray-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div className="p-4 sm:px-5 border-b border-gray-200 space-y-2.5">
+                    {/* 월별 조회 */}
                     <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
-                      {['전체', ...CATEGORIES].map((cat) => (
+                      <span className="shrink-0 pr-0.5 text-[11px] font-semibold text-gray-500">월별</span>
+                      <button
+                        type="button"
+                        onClick={() => setExpMonthFilter('전체')}
+                        className={`px-2.5 py-1 rounded-md text-xs font-medium shrink-0 transition cursor-pointer ${
+                          expMonthFilter === '전체'
+                            ? 'bg-gray-900 text-white'
+                            : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                        }`}
+                      >
+                        전체
+                      </button>
+                      {MONTHS.map((m) => (
                         <button
-                          key={cat}
+                          key={m}
                           type="button"
-                          onClick={() => setExpCatFilter(cat)}
-                          className={`px-2.5 py-1 rounded-md text-xs font-medium shrink-0 transition cursor-pointer ${
-                            expCatFilter === cat
+                          onClick={() => setExpMonthFilter(m)}
+                          className={`px-2.5 py-1 rounded-md text-xs font-medium shrink-0 transition cursor-pointer tnum ${
+                            expMonthFilter === m
                               ? 'bg-gray-900 text-white'
                               : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
                           }`}
                         >
-                          {cat}
+                          {m}월
                         </button>
                       ))}
                     </div>
 
-                    <div className="relative w-full sm:w-56">
-                      <Icon name="search" className="w-3.5 h-3.5 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-                      <input
-                        type="text"
-                        value={expSearch}
-                        onChange={(e) => setExpSearch(e.target.value)}
-                        placeholder="사용처·메모 검색"
-                        className="w-full pl-8 pr-3 py-1.5 rounded-lg border border-gray-300 bg-white text-xs text-gray-900 placeholder:text-gray-400 focus:outline-none focus:border-gray-900"
-                      />
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                      <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+                        {['전체', ...CATEGORIES].map((cat) => (
+                          <button
+                            key={cat}
+                            type="button"
+                            onClick={() => setExpCatFilter(cat)}
+                            className={`px-2.5 py-1 rounded-md text-xs font-medium shrink-0 transition cursor-pointer ${
+                              expCatFilter === cat
+                                ? 'bg-gray-900 text-white'
+                                : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                            }`}
+                          >
+                            {cat}
+                          </button>
+                        ))}
+                      </div>
+
+                      <div className="relative w-full sm:w-56">
+                        <Icon name="search" className="w-3.5 h-3.5 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                        <input
+                          type="text"
+                          value={expSearch}
+                          onChange={(e) => setExpSearch(e.target.value)}
+                          placeholder="사용처·메모 검색"
+                          className="w-full pl-8 pr-3 py-1.5 rounded-lg border border-gray-300 bg-white text-xs text-gray-900 placeholder:text-gray-400 focus:outline-none focus:border-gray-900"
+                        />
+                      </div>
                     </div>
                   </div>
 
                   <div className="px-4 sm:px-5 py-2.5 bg-gray-50 border-b border-gray-200 flex items-center justify-between text-xs text-gray-500">
-                    <span>조회 내역 <strong className="text-gray-900 font-semibold tnum">{filteredExpenses.length}</strong>건</span>
-                    <span className="tnum">합계 <strong className="text-gray-900 font-semibold">-{fmtKRW(filteredExpensesSum)}</strong></span>
+                    <span>
+                      {expMonthFilter === '전체' ? '전체' : `${expMonthFilter}월`} 조회 내역{' '}
+                      <strong className="text-gray-900 font-semibold tnum">{monthFilteredExpenses.length}</strong>건
+                    </span>
+                    <span className="tnum">합계 <strong className="text-red-600 dark:text-red-400 font-semibold">-{fmtKRW(monthFilteredExpensesSum)}</strong></span>
                   </div>
 
-                  {filteredExpenses.length === 0 ? (
+                  {monthFilteredExpenses.length === 0 ? (
                     <div className="py-12 text-center text-xs text-gray-400">해당 조건의 지출 내역이 없습니다.</div>
                   ) : (
                     <div className="divide-y divide-gray-100">
-                      {filteredExpenses.map((e) => (
+                      {monthFilteredExpenses.map((e) => (
                         <div
                           key={e.id}
                           onClick={() => openExpenseDetail(e)}
@@ -3962,13 +4168,14 @@ ${recentExp || '- 내역 없음'}
                   <div className="space-y-3">
                     <div>
                       <label className="block text-xs font-medium text-gray-600 mb-1">Google Apps Script 웹앱 URL</label>
-                      <div className="flex flex-col sm:flex-row gap-2">
+                      <div className="flex flex-col sm:flex-row sm:flex-wrap gap-2">
                         <input
+                          ref={appsScriptUrlInputRef}
                           type="url"
                           value={settings.appsScriptUrl}
                           onChange={(e) => setSettings({ ...settings, appsScriptUrl: e.target.value })}
                           placeholder="https://script.google.com/macros/s/.../exec"
-                          className={`${INPUT_CLS} flex-1`}
+                          className={`${INPUT_CLS} flex-1 min-w-0`}
                         />
                         <button
                           type="button"
@@ -3978,7 +4185,29 @@ ${recentExp || '- 내역 없음'}
                         >
                           {isSyncing ? '전송 중...' : '시트로 내보내기'}
                         </button>
+                        {appsScriptUrl ? (
+                          <a
+                            href={appsScriptUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            title="Apps Script 웹앱을 새 탭에서 열기"
+                            className="inline-flex items-center justify-center gap-1 px-3 py-2 rounded-lg border border-gray-300 bg-white hover:bg-gray-50 text-xs font-medium text-gray-700 shrink-0"
+                          >
+                            🔗 Apps Script 열기
+                          </a>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={openAppsScript}
+                            className="inline-flex items-center justify-center gap-1 px-3 py-2 rounded-lg border border-dashed border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-700 text-xs font-medium shrink-0 cursor-pointer"
+                          >
+                            🔗 Apps Script 열기
+                          </button>
+                        )}
                       </div>
+                      <p className="mt-1.5 text-[11px] text-gray-400">
+                        주소를 넣으면 위 버튼이 새 탭에서 Apps Script 웹앱을 엽니다. 이 주소는 이 기기에만 저장되고 공유 장부에는 올라가지 않습니다.
+                      </p>
                     </div>
 
                     <div>
@@ -4045,8 +4274,8 @@ ${recentExp || '- 내역 없음'}
                             setSettings(INITIAL_SETTINGS);
                             setMembers(INITIAL_MEMBERS);
                             setLedgers(INITIAL_LEDGERS);
-                            setSelectedYear(2026);
-                            setSelectedMonth(10);
+                            setSelectedYear(Math.max(...Object.keys(INITIAL_LEDGERS).map(Number)));
+                            setSelectedMonth(new Date().getMonth() + 1);
                             showToast('기본 장부 데이터로 복원되었습니다.', 'info');
                           },
                         })
