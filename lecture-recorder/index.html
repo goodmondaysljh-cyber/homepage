@@ -78,6 +78,13 @@
       transform-origin: bottom;
       animation: eqBar 0.8s ease-in-out infinite;
     }
+    /* ⚙️ 설정 — 본문 글자 크기 '크게' */
+    .svn-text-large .text-sm { font-size: 1rem; line-height: 1.7; }
+    .svn-text-large .text-xs { font-size: 0.82rem; }
+    .svn-text-large .text-2xl { font-size: 1.85rem; }
+    @media (min-width: 640px) {
+      .svn-text-large .sm\:text-3xl { font-size: 2.1rem; }
+    }
   </style>
 </head>
 <body class="antialiased selection:bg-[#D3E5EF] selection:text-[#37352F]">
@@ -278,9 +285,10 @@
         .trim();
     }
 
-    // 텍스트 내 강조 키워드 하이라이트 렌더링
-    function renderHighlightedText(text) {
+    // 텍스트 내 강조 키워드 하이라이트 렌더링 (설정에서 끄면 원문 그대로)
+    function renderHighlightedText(text, enabled = true) {
       if (!text) return null;
+      if (!enabled) return text;
       const regex = new RegExp(`(${RADAR_KEYWORDS.join('|')})`, 'g');
       const parts = text.split(regex);
       return parts.map((part, idx) =>
@@ -907,105 +915,186 @@ ${tagSummary || '(태그 없음)'}`;
     }
 
     // =========================================================================
-    // 6-B. MCP 부드러운 목소리 클라이언트 (Streamable HTTP JSON-RPC 2.0)
+    // 6-B. 웹앱 내장 음성 엔진 (브라우저 음성 · Gemini AI 음성)
+    //      외부 서버/MCP 없이 이 웹앱 안에서 100% 동작합니다.
     // =========================================================================
-    const DEFAULT_MCP_VOICE_URL = 'http://127.0.0.1:8765/mcp';
-    const FALLBACK_MCP_VOICES = [
+    const VOICE_ENGINE_BROWSER = 'browser';
+    const VOICE_ENGINE_GEMINI = 'gemini';
+    const DEFAULT_VOICE_ENGINE = VOICE_ENGINE_BROWSER;
+
+    // 말하기 스타일 프리셋 — 스타일에 따라 속도·음높이·문장 간 쉼을 자동 최적화
+    const SPEECH_STYLES = [
       {
-        id: 'ko-KR-SunHiNeural',
-        name: '선희',
-        label: '선희 · 부드러운 여성',
-        gender: 'Female',
-        mood: '따뜻하고 부드러운 기본 여성 목소리',
-        sample: '안녕하세요, 오늘 정리된 노트 핵심 요약을 부드럽게 읽어드릴게요.',
+        id: 'soft',
+        label: '부드럽게',
+        description: '따뜻하고 여유로운 호흡',
+        rate: 0.98,
+        pitch: 1.0,
+        pauseMs: 430,
+        geminiTone: '따뜻하고 부드러운 목소리로 아주 천천히',
+        geminiToneEn: 'warm, gentle and unhurried voice',
       },
       {
-        id: 'ko-KR-InJoonNeural',
-        name: '인준',
-        label: '인준 · 차분한 남성',
-        gender: 'Male',
-        mood: '안정적이고 차분한 한국어 남성 목소리',
-        sample: '오늘 정리된 핵심 요약과 실행 항목을 차분하게 안내해 드리겠습니다.',
+        id: 'calm',
+        label: '차분한 나레이션',
+        description: '느긋한 오디오북 톤',
+        rate: 0.92,
+        pitch: 0.92,
+        pauseMs: 540,
+        geminiTone: '차분하고 낮은 오디오북 나레이션 목소리로',
+        geminiToneEn: 'calm, low audiobook narrator voice',
       },
       {
-        id: 'en-US-AvaMultilingualNeural',
-        name: '에이바',
-        label: '에이바 · 감성적 다국어 여성',
-        gender: 'Female',
-        mood: '포근하고 감성적인 다국어 톤 (한국어 지원)',
-        sample: '안녕하세요, 에이바입니다. 정리된 내용을 포근하고 부드럽게 들려드릴게요.',
+        id: 'clear',
+        label: '또렷한 강의',
+        description: '명료하게 핵심을 짚는 톤',
+        rate: 1.02,
+        pitch: 1.0,
+        pauseMs: 340,
+        geminiTone: '또렷하고 명확한 강의 목소리로',
+        geminiToneEn: 'clear, articulate lecture voice',
       },
       {
-        id: 'en-US-EmmaMultilingualNeural',
-        name: '엠마',
-        label: '엠마 · 잔잔한 다국어 여성',
-        gender: 'Female',
-        mood: '잔잔하고 편안한 오디오북 느낌 (한국어 지원)',
-        sample: '오늘의 노션 요약 노트를 잔잔하고 편안한 목소리로 읽어드립니다.',
+        id: 'brief',
+        label: '빠른 핵심 브리핑',
+        description: '짧고 경쾌한 뉴스 브리핑',
+        rate: 1.18,
+        pitch: 1.04,
+        pauseMs: 170,
+        geminiTone: '경쾌하고 빠른 뉴스 브리핑 목소리로 짧게',
+        geminiToneEn: 'brisk, energetic news briefing voice',
       },
       {
-        id: 'en-US-AndrewMultilingualNeural',
-        name: '앤드류',
-        label: '앤드류 · 따뜻한 저음 남성',
-        gender: 'Male',
-        mood: '부드러운 중저음 다국어 남성 (한국어 지원)',
-        sample: '안녕하세요, 핵심 내용과 일정을 부드러운 목소리로 정리해 드릴게요.',
-      },
-      {
-        id: 'en-US-BrianMultilingualNeural',
-        name: '브라이언',
-        label: '브라이언 · 차분한 브리핑 남성',
-        gender: 'Male',
-        mood: '안정적인 브리핑 스타일 (한국어 지원)',
-        sample: '정리된 노트 브리핑을 시작합니다. 핵심 포인트부터 확인해 볼까요.',
+        id: 'natural',
+        label: '자연스럽게',
+        description: '군더더기 없는 기본 톤',
+        rate: 1.0,
+        pitch: 1.0,
+        pauseMs: 260,
+        geminiTone: '자연스럽고 편안한 목소리로',
+        geminiToneEn: 'natural, relaxed voice',
       },
     ];
-    const FALLBACK_MCP_STYLES = [
-      { id: 'soft', label: '부드럽게', description: '따뜻하고 여유로운 호흡' },
-      { id: 'calm', label: '차분한 나레이션', description: '느긋한 오디오북 톤' },
-      { id: 'natural', label: '자연스럽게', description: '원래 음성 그대로' },
-      { id: 'clear', label: '또렷하게', description: '명료한 브리핑 전달' },
+    const DEFAULT_SPEECH_STYLE_ID = 'soft';
+    const SPEECH_RATE_RANGE = { min: 0.7, max: 1.5, step: 0.01 };
+    const SPEECH_PITCH_RANGE = { min: 0.7, max: 1.3, step: 0.01 };
+
+    function getSpeechStyle(id) {
+      return SPEECH_STYLES.find((s) => s.id === id) || SPEECH_STYLES[0];
+    }
+
+    // Gemini AI 음성 (gemini-2.5-flash-preview-tts) 목소리 8종
+    const GEMINI_TTS_MODEL = 'gemini-2.5-flash-preview-tts';
+    const GEMINI_TTS_VOICES = [
+      { id: 'Kore', name: '코레', label: '코레 · 단정하고 따뜻한 여성', mood: '신뢰감 있는 기본 브리핑 톤', gender: '여성' },
+      { id: 'Aoede', name: '아오이데', label: '아오이데 · 가볍고 산뜻한 여성', mood: '밝고 부드러운 대화체', gender: '여성' },
+      { id: 'Leda', name: '레다', label: '레다 · 젊고 맑은 여성', mood: '또렷하고 청량한 발음', gender: '여성' },
+      { id: 'Zephyr', name: '제피르', label: '제피르 · 밝은 여성', mood: '경쾌한 브리핑에 잘 맞는 톤', gender: '여성' },
+      { id: 'Charon', name: '카론', label: '카론 · 낮고 안정적인 남성', mood: '차분한 나레이션', gender: '남성' },
+      { id: 'Puck', name: '퍽', label: '퍽 · 밝고 활기찬 남성', mood: '생기 있는 강의 톤', gender: '남성' },
+      { id: 'Orus', name: '오루스', label: '오루스 · 단호한 남성', mood: '핵심을 짚는 브리핑', gender: '남성' },
+      { id: 'Fenrir', name: '펜리르', label: '펜리르 · 힘 있는 남성', mood: '또렷한 전달력', gender: '남성' },
     ];
+    const DEFAULT_GEMINI_VOICE = 'Kore';
 
-    let mcpSeqId = 1;
-    async function mcpRpcCall(mcpUrl, method, params = {}, timeoutMs = 15000) {
-      const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), timeoutMs);
-      try {
-        const res = await fetch(mcpUrl, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            jsonrpc: '2.0',
-            id: mcpSeqId++,
-            method,
-            params,
-          }),
-          signal: controller.signal,
-        });
-        if (!res.ok) throw new Error(`MCP HTTP ${res.status}`);
-        const data = await res.json();
-        if (data.error) throw new Error(data.error.message || 'MCP 오류');
-        return data.result;
-      } finally {
-        clearTimeout(timer);
-      }
+    function clampNumber(value, min, max, fallback) {
+      if (value === null || value === undefined || value === '') return fallback;
+      const n = Number(value);
+      if (!Number.isFinite(n)) return fallback;
+      return Math.min(max, Math.max(min, n));
     }
 
-    function parseMcpToolPayload(toolResult) {
-      if (toolResult?.structuredContent) return toolResult.structuredContent;
-      const textItem = toolResult?.content?.find((c) => c.type === 'text');
-      if (textItem?.text) return JSON.parse(textItem.text);
-      return {};
+    function base64ToBytes(b64) {
+      const binary = atob(b64 || '');
+      const bytes = new Uint8Array(binary.length);
+      for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+      return bytes;
     }
 
-    function base64ToBlobUrl(b64, mimeType = 'audio/mpeg') {
-      const binary = atob(b64);
-      const len = binary.length;
-      const bytes = new Uint8Array(len);
-      for (let i = 0; i < len; i++) bytes[i] = binary.charCodeAt(i);
-      const blob = new Blob([bytes], { type: mimeType });
-      return URL.createObjectURL(blob);
+    // Gemini TTS는 헤더 없는 16bit PCM(24kHz mono)을 돌려주므로 WAV로 감싸 재생
+    function pcm16ToWavBytes(pcmBytes, sampleRate = 24000) {
+      const numChannels = 1;
+      const bitsPerSample = 16;
+      const byteRate = (sampleRate * numChannels * bitsPerSample) / 8;
+      const blockAlign = (numChannels * bitsPerSample) / 8;
+      const dataSize = pcmBytes.length;
+      const buffer = new ArrayBuffer(44 + dataSize);
+      const view = new DataView(buffer);
+      const writeStr = (offset, str) => {
+        for (let i = 0; i < str.length; i++) view.setUint8(offset + i, str.charCodeAt(i));
+      };
+      writeStr(0, 'RIFF');
+      view.setUint32(4, 36 + dataSize, true);
+      writeStr(8, 'WAVE');
+      writeStr(12, 'fmt ');
+      view.setUint32(16, 16, true);
+      view.setUint16(20, 1, true);
+      view.setUint16(22, numChannels, true);
+      view.setUint32(24, sampleRate, true);
+      view.setUint32(28, byteRate, true);
+      view.setUint16(32, blockAlign, true);
+      view.setUint16(34, bitsPerSample, true);
+      writeStr(36, 'data');
+      view.setUint32(40, dataSize, true);
+      new Uint8Array(buffer, 44).set(pcmBytes);
+      return new Uint8Array(buffer);
+    }
+
+    function pcmMimeSampleRate(mimeType) {
+      const match = /rate=(\d+)/i.exec(mimeType || '');
+      return match ? Number(match[1]) : 24000;
+    }
+
+    // Gemini AI 음성 합성 → 재생 가능한 WAV Blob URL
+    async function synthesizeGeminiSpeech({ text, apiKey, voiceName, style, lang }) {
+      const key = (apiKey || '').trim();
+      if (!key) throw new Error('Gemini API 키가 없습니다.');
+      const spoken = String(text || '').trim();
+      if (!spoken) throw new Error('읽을 문장이 없습니다.');
+      const tone = style || SPEECH_STYLES[0];
+      const isEnglish = (lang || '').toLowerCase().startsWith('en');
+      const prompt = isEnglish
+        ? `Read the following sentence aloud in a ${tone.geminiToneEn || 'natural voice'}:\n${spoken}`
+        : `아래 문장을 ${tone.geminiTone || '자연스러운 목소리로'} 읽어 주세요.\n${spoken}`;
+
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_TTS_MODEL}:generateContent?key=${encodeURIComponent(key)}`;
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          contents: [{ role: 'user', parts: [{ text: prompt }] }],
+          generationConfig: {
+            responseModalities: ['AUDIO'],
+            speechConfig: {
+              voiceConfig: {
+                prebuiltVoiceConfig: { voiceName: voiceName || DEFAULT_GEMINI_VOICE },
+              },
+            },
+          },
+        }),
+      });
+      if (!res.ok) throw new Error(`Gemini TTS HTTP ${res.status}`);
+      const data = await res.json();
+      const audioPart = (data?.candidates?.[0]?.content?.parts || []).find(
+        (p) => p?.inlineData?.data
+      );
+      if (!audioPart) throw new Error('Gemini TTS 응답에 오디오가 없습니다.');
+      const pcm = base64ToBytes(audioPart.inlineData.data);
+      const sampleRate = pcmMimeSampleRate(audioPart.inlineData.mimeType);
+      const wav = pcm16ToWavBytes(pcm, sampleRate);
+      return URL.createObjectURL(new Blob([wav], { type: 'audio/wav' }));
+    }
+
+    // 브라우저 내장 음성 중 한국어/영어 우선 선택
+    function pickPreferredBrowserVoice(list, lang) {
+      if (!Array.isArray(list) || list.length === 0) return null;
+      const code = (lang || 'ko').toLowerCase().slice(0, 2);
+      const sameLang = list.filter((v) => (v.lang || '').toLowerCase().startsWith(code));
+      const pool = sameLang.length > 0 ? sameLang : list;
+      return (
+        pool.find((v) => /natural|neural|google|yuna|sunhi|heami|sora|jenny|aria/i.test(v.name)) ||
+        pool[0]
+      );
     }
 
     // =========================================================================
@@ -1024,31 +1113,36 @@ ${tagSummary || '(태그 없음)'}`;
       const [showTagBar, setShowTagBar] = useState(false);
       const [copiedNotion, setCopiedNotion] = useState(false);
 
-      // Gemini API 키 & MCP 음성 서버 설정 (localStorage 저장)
+      // ⚙️ 설정 — 음성 엔진 · AI 키 · 녹음/화면 환경 (localStorage 저장)
       const [geminiApiKey, setGeminiApiKey] = useState(() => localStorage.getItem('svn_gemini_key') || '');
-      const [tempApiKey, setTempApiKey] = useState('');
-      const [mcpUrl, setMcpUrl] = useState(() => localStorage.getItem('svn_mcp_url') || DEFAULT_MCP_VOICE_URL);
-      const [tempMcpUrl, setTempMcpUrl] = useState('');
-      const [mcpConnected, setMcpConnected] = useState(false);
-      const [mcpConnecting, setMcpConnecting] = useState(false);
-      const [mcpVoices, setMcpVoices] = useState(FALLBACK_MCP_VOICES);
-      const [mcpStyles, setMcpStyles] = useState(FALLBACK_MCP_STYLES);
-      const [selectedMcpVoiceId, setSelectedMcpVoiceId] = useState(
-        () => localStorage.getItem('svn_mcp_voice') || 'ko-KR-SunHiNeural'
+      const [tempApiKey, setTempApiKey] = useState(() => localStorage.getItem('svn_gemini_key') || '');
+      const [showKeyText, setShowKeyText] = useState(false);
+      const [voiceEngine, setVoiceEngine] = useState(
+        () => localStorage.getItem('svn_voice_engine') || DEFAULT_VOICE_ENGINE
       );
-      const [selectedMcpStyle, setSelectedMcpStyle] = useState(
-        () => localStorage.getItem('svn_mcp_style') || 'soft'
+      const [geminiVoice, setGeminiVoice] = useState(
+        () => localStorage.getItem('svn_gemini_voice') || DEFAULT_GEMINI_VOICE
       );
-      const [showVoicePicker, setShowVoicePicker] = useState(false);
+      const [speechStyleId, setSpeechStyleId] = useState(
+        () => localStorage.getItem('svn_speech_style') || DEFAULT_SPEECH_STYLE_ID
+      );
+      const [ttsPitch, setTtsPitch] = useState(() =>
+        clampNumber(localStorage.getItem('svn_tts_pitch'), SPEECH_PITCH_RANGE.min, SPEECH_PITCH_RANGE.max, 1.0)
+      );
+      const [settingsTab, setSettingsTab] = useState('voice'); // 'voice' | 'ai' | 'env'
+      const [previewState, setPreviewState] = useState('idle'); // 'idle' | 'loading' | 'playing'
+      const [fontSize, setFontSize] = useState(() => localStorage.getItem('svn_font_size') || 'normal');
+      const [keywordHighlight, setKeywordHighlight] = useState(
+        () => localStorage.getItem('svn_keyword_highlight') !== 'off'
+      );
       const [ttsLoading, setTtsLoading] = useState(false);
-      const [previewingVoiceId, setPreviewingVoiceId] = useState(null);
 
       // 현재 노트 메타데이터
       const [title, setTitle] = useState(DEFAULT_TITLE);
       const [isTitleManual, setIsTitleManual] = useState(false);
       const [createdAt, setCreatedAt] = useState(() => new Date().toISOString());
       const [mode, setMode] = useState('voice'); // 'voice' | 'pdf'
-      const [sttLang, setSttLang] = useState('ko-KR');
+      const [sttLang, setSttLang] = useState(() => localStorage.getItem('svn_stt_lang') || 'ko-KR');
 
       // 녹음 상태 (최대 3시간)
       const [recStatus, setRecStatus] = useState('idle'); // 'idle' | 'recording' | 'paused' | 'stopped'
@@ -1098,9 +1192,13 @@ ${tagSummary || '(태그 없음)'}`;
       const [ttsStatus, setTtsStatus] = useState('idle'); // 'idle' | 'speaking' | 'paused'
       const [ttsIndex, setTtsIndex] = useState(0);
       const [ttsActiveSeg, setTtsActiveSeg] = useState(null);
-      const [ttsRate, setTtsRate] = useState(1.05);
+      const [ttsRate, setTtsRate] = useState(() =>
+        clampNumber(localStorage.getItem('svn_tts_rate'), SPEECH_RATE_RANGE.min, SPEECH_RATE_RANGE.max, 0.98)
+      );
       const [voices, setVoices] = useState([]);
-      const [selectedVoiceURI, setSelectedVoiceURI] = useState('');
+      const [selectedVoiceURI, setSelectedVoiceURI] = useState(
+        () => localStorage.getItem('svn_voice_uri') || ''
+      );
       const [showTtsPlaylist, setShowTtsPlaylist] = useState(false);
 
       // 토스트 알림
@@ -1122,29 +1220,40 @@ ${tagSummary || '(태그 없음)'}`;
       const pdfCanvasRef = useRef(null);
       const pdfContainerRef = useRef(null);
 
-      // TTS 제어용 Refs (경쟁 상태 방지 & MCP MP3 오디오 캐시/프리페치)
+      // TTS 제어용 Refs (경쟁 상태 방지 · 내장 음성 캐시/프리페치)
       const ttsRunIdRef = useRef(0);
       const ttsSegmentsRef = useRef([]);
       const ttsRateRef = useRef(ttsRate);
+      const ttsPitchRef = useRef(ttsPitch);
       const selectedVoiceURIRef = useRef(selectedVoiceURI);
       const voicesRef = useRef(voices);
       const ttsAudioRef = useRef(null);
-      const mcpAudioCacheRef = useRef(new Map());
-      const mcpConnectedRef = useRef(mcpConnected);
-      const mcpUrlRef = useRef(mcpUrl);
-      const selectedMcpVoiceRef = useRef(selectedMcpVoiceId);
-      const selectedMcpStyleRef = useRef(selectedMcpStyle);
+      const ttsPauseTimerRef = useRef(null);
+      const ttsEngineRef = useRef(VOICE_ENGINE_BROWSER);
+      const previewAudioRef = useRef(null);
+      const previewRunRef = useRef(0);
+      const audioCacheRef = useRef(new Map());
+      const voiceEngineRef = useRef(voiceEngine);
+      const geminiVoiceRef = useRef(geminiVoice);
+      const geminiKeyRef = useRef(geminiApiKey);
+      const speechStyleRef = useRef(speechStyleId);
+      const sttLangRef = useRef(sttLang);
+      const geminiFallbackNotifiedRef = useRef(false);
 
       useEffect(() => { recStatusRef.current = recStatus; }, [recStatus]);
       useEffect(() => { currentPageRef.current = currentPage; }, [currentPage]);
       useEffect(() => { modeRef.current = mode; }, [mode]);
-      useEffect(() => { ttsRateRef.current = ttsRate; }, [ttsRate]);
-      useEffect(() => { selectedVoiceURIRef.current = selectedVoiceURI; }, [selectedVoiceURI]);
+      useEffect(() => { ttsRateRef.current = ttsRate; localStorage.setItem('svn_tts_rate', String(ttsRate)); }, [ttsRate]);
+      useEffect(() => { ttsPitchRef.current = ttsPitch; localStorage.setItem('svn_tts_pitch', String(ttsPitch)); }, [ttsPitch]);
+      useEffect(() => { selectedVoiceURIRef.current = selectedVoiceURI; localStorage.setItem('svn_voice_uri', selectedVoiceURI || ''); }, [selectedVoiceURI]);
       useEffect(() => { voicesRef.current = voices; }, [voices]);
-      useEffect(() => { mcpConnectedRef.current = mcpConnected; }, [mcpConnected]);
-      useEffect(() => { mcpUrlRef.current = mcpUrl; }, [mcpUrl]);
-      useEffect(() => { selectedMcpVoiceRef.current = selectedMcpVoiceId; }, [selectedMcpVoiceId]);
-      useEffect(() => { selectedMcpStyleRef.current = selectedMcpStyle; }, [selectedMcpStyle]);
+      useEffect(() => { voiceEngineRef.current = voiceEngine; localStorage.setItem('svn_voice_engine', voiceEngine); }, [voiceEngine]);
+      useEffect(() => { geminiVoiceRef.current = geminiVoice; localStorage.setItem('svn_gemini_voice', geminiVoice); }, [geminiVoice]);
+      useEffect(() => { geminiKeyRef.current = geminiApiKey; }, [geminiApiKey]);
+      useEffect(() => { speechStyleRef.current = speechStyleId; localStorage.setItem('svn_speech_style', speechStyleId); }, [speechStyleId]);
+      useEffect(() => { sttLangRef.current = sttLang; localStorage.setItem('svn_stt_lang', sttLang); }, [sttLang]);
+      useEffect(() => { localStorage.setItem('svn_font_size', fontSize); }, [fontSize]);
+      useEffect(() => { localStorage.setItem('svn_keyword_highlight', keywordHighlight ? 'on' : 'off'); }, [keywordHighlight]);
 
       const showToast = useCallback((message, type = 'info') => {
         setToast({ message, type, id: Date.now() });
@@ -1217,158 +1326,105 @@ ${tagSummary || '(태그 없음)'}`;
       );
       useEffect(() => { ttsSegmentsRef.current = ttsSegments; }, [ttsSegments]);
 
-      // -----------------------------------------------------------------------
-      // MCP 부드러운 목소리 서버 연결 및 도구 호출 (list_soft_voices / synthesize_soft_speech)
-      // -----------------------------------------------------------------------
-      const connectMcpVoiceServer = useCallback(async (targetUrl, silent = false) => {
-        const url = (targetUrl || mcpUrlRef.current || DEFAULT_MCP_VOICE_URL).trim();
-        setMcpConnecting(true);
-        try {
-          await mcpRpcCall(
-            url,
-            'initialize',
-            {
-              protocolVersion: '2025-03-26',
-              capabilities: {},
-              clientInfo: { name: 'smart-voice-note-web', version: '1.0.0' },
-            },
-            3500
-          );
-          const listRes = await mcpRpcCall(
-            url,
-            'tools/call',
-            { name: 'list_soft_voices', arguments: {} },
-            4500
-          );
-          const payload = parseMcpToolPayload(listRes);
-          if (Array.isArray(payload.voices) && payload.voices.length > 0) {
-            setMcpVoices(payload.voices);
-          }
-          if (Array.isArray(payload.styles) && payload.styles.length > 0) {
-            setMcpStyles(payload.styles);
-          }
-          setMcpConnected(true);
-          mcpConnectedRef.current = true;
-          if (!silent) {
-            showToast('MCP 부드러운 목소리 서버에 연결되었습니다.', 'success');
-          }
-          return true;
-        } catch (err) {
-          setMcpConnected(false);
-          mcpConnectedRef.current = false;
-          if (!silent) {
-            showToast('MCP 음성 서버가 꺼져 있어 브라우저 기본 음성을 사용합니다. (start_voice_mcp.bat 실행)', 'warning');
-          }
-          return false;
-        } finally {
-          setMcpConnecting(false);
-        }
-      }, [showToast]);
-
+      // 설정 모달 — Esc로 닫기
       useEffect(() => {
-        connectMcpVoiceServer(mcpUrl, true);
-      }, [mcpUrl, connectMcpVoiceServer]);
+        if (!showSettingsModal) return;
+        const onKey = (e) => {
+          if (e.key === 'Escape') setShowSettingsModal(false);
+        };
+        window.addEventListener('keydown', onKey);
+        return () => window.removeEventListener('keydown', onKey);
+      }, [showSettingsModal]);
 
-      // MCP 도구로 MP3 오디오 URL 가져오기 (클라이언트 캐시 지원)
-      const fetchMcpAudioUrl = useCallback(async (text, voiceId, style, rate) => {
-        const key = `${voiceId}|${style}|${rate}|${text}`;
-        if (mcpAudioCacheRef.current.has(key)) {
-          return mcpAudioCacheRef.current.get(key);
-        }
-        const toolRes = await mcpRpcCall(
-          mcpUrlRef.current,
-          'tools/call',
-          {
-            name: 'synthesize_soft_speech',
-            arguments: {
-              text,
-              voice_id: voiceId,
-              style,
-              rate,
-            },
-          },
-          20000
-        );
-        const payload = parseMcpToolPayload(toolRes);
-        if (!payload.audio_base64) throw new Error('MCP 오디오 응답이 비어 있습니다.');
-        const blobUrl = base64ToBlobUrl(payload.audio_base64, payload.mime_type || 'audio/mpeg');
-        mcpAudioCacheRef.current.set(key, blobUrl);
-        if (mcpAudioCacheRef.current.size > 60) {
-          const oldestKey = mcpAudioCacheRef.current.keys().next().value;
-          const oldestUrl = mcpAudioCacheRef.current.get(oldestKey);
+      // -----------------------------------------------------------------------
+      // 내장 음성 엔진 — Gemini AI 음성 합성 (키가 없거나 실패하면 브라우저 음성으로 폴백)
+      // -----------------------------------------------------------------------
+      const fetchGeminiAudioUrl = useCallback(async (text, voiceName, style, lang) => {
+        const key = [voiceName, style.id, lang, text].join('|');
+        if (audioCacheRef.current.has(key)) return audioCacheRef.current.get(key);
+        const blobUrl = await synthesizeGeminiSpeech({
+          text,
+          apiKey: geminiKeyRef.current,
+          voiceName,
+          style,
+          lang,
+        });
+        audioCacheRef.current.set(key, blobUrl);
+        if (audioCacheRef.current.size > 60) {
+          const oldestKey = audioCacheRef.current.keys().next().value;
+          const oldestUrl = audioCacheRef.current.get(oldestKey);
           if (oldestUrl) URL.revokeObjectURL(oldestUrl);
-          mcpAudioCacheRef.current.delete(oldestKey);
+          audioCacheRef.current.delete(oldestKey);
         }
         return blobUrl;
       }, []);
 
+      // 어디서든 ⚙️ 설정 모달을 같은 방식으로 열기
+      const openSettings = useCallback((tab = 'voice') => {
+        setSettingsTab(tab);
+        setTempApiKey(localStorage.getItem('svn_gemini_key') || '');
+        setShowKeyText(false);
+        setShowSettingsModal(true);
+      }, []);
+
       // -----------------------------------------------------------------------
-      // Web Speech Synthesis (폴백용) 초기화 및 언마운트 정리
+      // 내장 브라우저 음성 초기화 및 언마운트 정리
       // -----------------------------------------------------------------------
       useEffect(() => {
         if (typeof window === 'undefined' || !window.speechSynthesis) return;
         const loadVoices = () => {
           const all = window.speechSynthesis.getVoices() || [];
           const sorted = [...all].sort((a, b) => {
-            const aKo = a.lang.toLowerCase().startsWith('ko') ? 0 : a.lang.toLowerCase().startsWith('en') ? 1 : 2;
-            const bKo = b.lang.toLowerCase().startsWith('ko') ? 0 : b.lang.toLowerCase().startsWith('en') ? 1 : 2;
-            return aKo - bKo;
+            const rank = (v) => {
+              const l = (v.lang || '').toLowerCase();
+              if (l.startsWith('ko')) return 0;
+              if (l.startsWith('en')) return 1;
+              return 2;
+            };
+            return rank(a) - rank(b);
           });
           setVoices(sorted);
-          if (!selectedVoiceURIRef.current && sorted.length > 0) {
-            const preferred =
-              sorted.find((v) => v.lang.toLowerCase().startsWith('ko') && /natural|google|yuna|sunhi|heami/i.test(v.name)) ||
-              sorted.find((v) => v.lang.toLowerCase().startsWith('ko')) ||
-              sorted[0];
+          const current = selectedVoiceURIRef.current;
+          const stillThere = current && sorted.some((v) => v.voiceURI === current);
+          if (!stillThere) {
+            const preferred = pickPreferredBrowserVoice(sorted, sttLangRef.current);
             if (preferred) setSelectedVoiceURI(preferred.voiceURI);
           }
         };
         loadVoices();
         window.speechSynthesis.onvoiceschanged = loadVoices;
+        // 일부 브라우저는 음성 목록을 늦게 채우므로 몇 번 더 확인
+        const retryTimers = [400, 1200, 2500].map((ms) => setTimeout(loadVoices, ms));
         return () => {
+          retryTimers.forEach((t) => clearTimeout(t));
           window.speechSynthesis.cancel();
           if (ttsAudioRef.current) {
             ttsAudioRef.current.pause();
             ttsAudioRef.current = null;
           }
+          if (previewAudioRef.current) {
+            previewAudioRef.current.pause();
+            previewAudioRef.current = null;
+          }
+          clearTimeout(ttsPauseTimerRef.current);
+          audioCacheRef.current.forEach((url) => URL.revokeObjectURL(url));
+          audioCacheRef.current.clear();
         };
       }, []);
 
+      // 화면 언어(한국어/영어)가 바뀌면 그 언어의 내장 음성으로 자동 전환
+      useEffect(() => {
+        if (!voices.length) return;
+        const current = voices.find((v) => v.voiceURI === selectedVoiceURI);
+        const code = (sttLang || 'ko').toLowerCase().slice(0, 2);
+        if (current && (current.lang || '').toLowerCase().startsWith(code)) return;
+        const preferred = pickPreferredBrowserVoice(voices, sttLang);
+        if (preferred) setSelectedVoiceURI(preferred.voiceURI);
+      }, [sttLang, voices, selectedVoiceURI]);
+
       const stopTts = useCallback(() => {
         ttsRunIdRef.current += 1;
-        if (window.speechSynthesis) {
-          window.speechSynthesis.cancel();
-        }
-        if (ttsAudioRef.current) {
-          ttsAudioRef.current.onended = null;
-          ttsAudioRef.current.onerror = null;
-          ttsAudioRef.current.pause();
-          ttsAudioRef.current = null;
-        }
-        setTtsLoading(false);
-        setPreviewingVoiceId(null);
-        setTtsStatus('idle');
-        setTtsIndex(0);
-        setTtsActiveSeg(null);
-      }, []);
-
-      const speakFromIndex = useCallback((startIndex, overrideSegments = null) => {
-        const list = overrideSegments || ttsSegmentsRef.current;
-        if (!list || list.length === 0) {
-          showToast('읽어줄 정리된 내용이 없습니다. 먼저 녹음하거나 샘플 발화를 추가해 보세요.', 'warning');
-          return;
-        }
-
-        // 원본 녹음 재생 중이면 정지하여 음성이 겹치지 않게 함
-        if (audioRef.current && !audioRef.current.paused) {
-          audioRef.current.pause();
-        }
-        setIsPlaying(false);
-
-        const clampedIdx = Math.max(0, Math.min(startIndex, list.length - 1));
-        ttsRunIdRef.current += 1;
-        const myRunId = ttsRunIdRef.current;
-
+        clearTimeout(ttsPauseTimerRef.current);
         if (window.speechSynthesis) window.speechSynthesis.cancel();
         if (ttsAudioRef.current) {
           ttsAudioRef.current.onended = null;
@@ -1376,115 +1432,194 @@ ${tagSummary || '(태그 없음)'}`;
           ttsAudioRef.current.pause();
           ttsAudioRef.current = null;
         }
-        setPreviewingVoiceId(null);
-        setTtsStatus('speaking');
+        setTtsLoading(false);
+        setTtsStatus('idle');
+        setTtsIndex(0);
+        setTtsActiveSeg(null);
+      }, []);
 
-        // 폴백: 브라우저 기본 Web Speech API
-        const playBrowserStep = (idx) => {
-          if (ttsRunIdRef.current !== myRunId) return;
-          if (!window.speechSynthesis) {
-            showToast('브라우저 음성 합성(TTS)을 사용할 수 없습니다.', 'error');
-            setTtsStatus('idle');
+      const stopPreview = useCallback(() => {
+        previewRunRef.current += 1;
+        if (previewAudioRef.current) {
+          previewAudioRef.current.onended = null;
+          previewAudioRef.current.onerror = null;
+          previewAudioRef.current.pause();
+          previewAudioRef.current = null;
+        }
+        setPreviewState('idle');
+      }, []);
+
+      const speakFromIndex = useCallback(
+        (startIndex, overrideSegments = null) => {
+          const list = overrideSegments || ttsSegmentsRef.current;
+          if (!list || list.length === 0) {
+            showToast('읽어줄 정리된 내용이 없습니다. 먼저 녹음하거나 샘플 발화를 추가해 보세요.', 'warning');
             return;
           }
-          if (idx >= list.length) {
+
+          // 원본 녹음 재생 중이면 정지하여 음성이 겹치지 않게 함
+          if (audioRef.current && !audioRef.current.paused) audioRef.current.pause();
+          setIsPlaying(false);
+          stopPreview();
+
+          const clampedIdx = Math.max(0, Math.min(startIndex, list.length - 1));
+          ttsRunIdRef.current += 1;
+          const myRunId = ttsRunIdRef.current;
+          clearTimeout(ttsPauseTimerRef.current);
+
+          if (window.speechSynthesis) window.speechSynthesis.cancel();
+          if (ttsAudioRef.current) {
+            ttsAudioRef.current.onended = null;
+            ttsAudioRef.current.onerror = null;
+            ttsAudioRef.current.pause();
+            ttsAudioRef.current = null;
+          }
+          setTtsStatus('speaking');
+
+          const style = getSpeechStyle(speechStyleRef.current);
+          const rate = clampNumber(ttsRateRef.current, SPEECH_RATE_RANGE.min, SPEECH_RATE_RANGE.max, 1.0);
+          const pitch = clampNumber(ttsPitchRef.current, SPEECH_PITCH_RANGE.min, SPEECH_PITCH_RANGE.max, 1.0);
+          const wantsGemini = voiceEngineRef.current === VOICE_ENGINE_GEMINI;
+          const hasKey = Boolean((geminiKeyRef.current || '').trim());
+          const engine = wantsGemini && hasKey ? VOICE_ENGINE_GEMINI : VOICE_ENGINE_BROWSER;
+          ttsEngineRef.current = engine;
+
+          if (wantsGemini && !hasKey && !geminiFallbackNotifiedRef.current) {
+            geminiFallbackNotifiedRef.current = true;
+            showToast('Gemini 음성은 API 키가 필요합니다. 설정에서 키를 넣거나 내장 음성으로 읽습니다.', 'warning');
+          }
+
+          const finishAll = () => {
+            if (ttsRunIdRef.current !== myRunId) return;
+            setTtsLoading(false);
             setTtsStatus('idle');
             setTtsIndex(0);
             setTtsActiveSeg(null);
-            return;
-          }
-          const seg = list[idx];
-          setTtsIndex(overrideSegments ? 0 : idx);
-          setTtsActiveSeg(seg);
-          const utter = new SpeechSynthesisUtterance(seg.text);
-          utter.rate = ttsRateRef.current;
-          utter.lang = sttLang;
-          const chosenVoice = voicesRef.current.find((v) => v.voiceURI === selectedVoiceURIRef.current);
-          if (chosenVoice) utter.voice = chosenVoice;
-
-          utter.onend = () => {
-            if (ttsRunIdRef.current !== myRunId) return;
-            playBrowserStep(idx + 1);
           };
-          utter.onerror = (e) => {
+
+          // 1) 내장 브라우저 음성 — 기본 엔진이자 모든 폴백의 착지점
+          const playBrowserStep = (idx) => {
             if (ttsRunIdRef.current !== myRunId) return;
-            if (e.error === 'interrupted' || e.error === 'canceled') return;
-            setTtsStatus('idle');
-            setTtsActiveSeg(null);
-          };
-          window.speechSynthesis.speak(utter);
-        };
-
-        // 기본 경로: MCP 부드러운 Neural 음성 (다음 구간 백그라운드 프리페치 포함)
-        const playMcpStep = async (idx) => {
-          if (ttsRunIdRef.current !== myRunId) return;
-          if (idx >= list.length) {
+            if (!window.speechSynthesis) {
+              showToast('이 브라우저에서는 내장 음성 합성을 사용할 수 없습니다.', 'error');
+              finishAll();
+              return;
+            }
+            if (idx >= list.length) {
+              finishAll();
+              return;
+            }
+            const seg = list[idx];
+            ttsEngineRef.current = VOICE_ENGINE_BROWSER;
             setTtsLoading(false);
-            setTtsStatus('idle');
-            setTtsIndex(0);
-            setTtsActiveSeg(null);
-            return;
-          }
-          const seg = list[idx];
-          const voiceId = selectedMcpVoiceRef.current;
-          const style = selectedMcpStyleRef.current;
-          const rate = ttsRateRef.current;
+            setTtsIndex(overrideSegments ? 0 : idx);
+            setTtsActiveSeg(seg);
 
-          setTtsIndex(overrideSegments ? 0 : idx);
-          setTtsActiveSeg(seg);
-          setTtsLoading(true);
-
-          try {
-            const audioBlobUrl = await fetchMcpAudioUrl(seg.text, voiceId, style, rate);
-            if (ttsRunIdRef.current !== myRunId) return;
-            setTtsLoading(false);
-
-            // 다음 문장 미리 합성해 두어 문장 간 끊김 최소화
-            if (idx + 1 < list.length) {
-              fetchMcpAudioUrl(list[idx + 1].text, voiceId, style, rate).catch(() => {});
+            const utter = new SpeechSynthesisUtterance(seg.text);
+            utter.rate = rate;
+            utter.pitch = pitch;
+            utter.lang = sttLangRef.current;
+            const chosenVoice =
+              voicesRef.current.find((v) => v.voiceURI === selectedVoiceURIRef.current) ||
+              pickPreferredBrowserVoice(voicesRef.current, sttLangRef.current);
+            if (chosenVoice) {
+              try {
+                utter.voice = chosenVoice;
+              } catch (_) {}
             }
 
-            const audio = new Audio(audioBlobUrl);
-            ttsAudioRef.current = audio;
-            audio.onended = () => {
+            utter.onend = () => {
               if (ttsRunIdRef.current !== myRunId) return;
-              playMcpStep(idx + 1);
+              ttsPauseTimerRef.current = setTimeout(() => playBrowserStep(idx + 1), style.pauseMs);
             };
-            audio.onerror = () => {
+            utter.onerror = (e) => {
               if (ttsRunIdRef.current !== myRunId) return;
-              playBrowserStep(idx);
+              if (e.error === 'interrupted' || e.error === 'canceled') return;
+              showToast(
+                '내장 음성을 재생하지 못했습니다. 설정에서 다른 목소리를 골라 보세요.',
+                'warning'
+              );
+              finishAll();
             };
-            await audio.play();
-          } catch (err) {
-            if (ttsRunIdRef.current !== myRunId) return;
-            setTtsLoading(false);
-            setMcpConnected(false);
-            mcpConnectedRef.current = false;
-            showToast('MCP 서버 응답이 없어 브라우저 기본 음성으로 이어서 읽습니다.', 'warning');
-            playBrowserStep(idx);
-          }
-        };
+            window.speechSynthesis.speak(utter);
+          };
 
-        if (mcpConnectedRef.current) {
-          playMcpStep(clampedIdx);
-        } else {
-          playBrowserStep(clampedIdx);
-        }
-      }, [fetchMcpAudioUrl, showToast, sttLang]);
+          // 2) Gemini AI 음성 — 키가 있을 때 선택, 실패하면 자동으로 내장 음성
+          const playGeminiStep = async (idx) => {
+            if (ttsRunIdRef.current !== myRunId) return;
+            if (idx >= list.length) {
+              finishAll();
+              return;
+            }
+            const seg = list[idx];
+            ttsEngineRef.current = VOICE_ENGINE_GEMINI;
+            setTtsIndex(overrideSegments ? 0 : idx);
+            setTtsActiveSeg(seg);
+            setTtsLoading(true);
+            try {
+              const blobUrl = await fetchGeminiAudioUrl(
+                seg.text,
+                geminiVoiceRef.current,
+                style,
+                sttLangRef.current
+              );
+              if (ttsRunIdRef.current !== myRunId) return;
+              setTtsLoading(false);
+              // 다음 문장 미리 합성해 문장 사이 끊김 최소화
+              if (idx + 1 < list.length) {
+                fetchGeminiAudioUrl(
+                  list[idx + 1].text,
+                  geminiVoiceRef.current,
+                  style,
+                  sttLangRef.current
+                ).catch(() => {});
+              }
+              const audio = new Audio(blobUrl);
+              audio.playbackRate = rate;
+              audio.preservesPitch = true;
+              ttsAudioRef.current = audio;
+              audio.onended = () => {
+                if (ttsRunIdRef.current !== myRunId) return;
+                ttsPauseTimerRef.current = setTimeout(() => playGeminiStep(idx + 1), style.pauseMs);
+              };
+              audio.onerror = () => {
+                if (ttsRunIdRef.current !== myRunId) return;
+                showToast('Gemini 음성을 재생하지 못해 내장 음성으로 이어 읽습니다.', 'warning');
+                playBrowserStep(idx);
+              };
+              await audio.play();
+            } catch (err) {
+              if (ttsRunIdRef.current !== myRunId) return;
+              setTtsLoading(false);
+              showToast('Gemini 음성 합성에 실패해 내장 음성으로 이어 읽습니다.', 'warning');
+              playBrowserStep(idx);
+            }
+          };
+
+          if (engine === VOICE_ENGINE_GEMINI) playGeminiStep(clampedIdx);
+          else playBrowserStep(clampedIdx);
+        },
+        [fetchGeminiAudioUrl, showToast, stopPreview]
+      );
 
       const toggleTtsPlayPause = () => {
         if (ttsStatus === 'speaking') {
-          if (mcpConnectedRef.current && ttsAudioRef.current && !ttsAudioRef.current.paused) {
+          if (
+            ttsEngineRef.current === VOICE_ENGINE_GEMINI &&
+            ttsAudioRef.current &&
+            !ttsAudioRef.current.paused
+          ) {
             ttsAudioRef.current.pause();
             setTtsStatus('paused');
             return;
           }
           ttsRunIdRef.current += 1;
+          clearTimeout(ttsPauseTimerRef.current);
           window.speechSynthesis?.cancel();
           setTtsLoading(false);
           setTtsStatus('paused');
         } else if (ttsStatus === 'paused') {
-          if (mcpConnectedRef.current && ttsAudioRef.current) {
+          if (ttsEngineRef.current === VOICE_ENGINE_GEMINI && ttsAudioRef.current) {
             ttsAudioRef.current.play().catch(() => speakFromIndex(ttsIndex));
             setTtsStatus('speaking');
             return;
@@ -1495,55 +1630,100 @@ ${tagSummary || '(태그 없음)'}`;
         }
       };
 
-      // MCP 목소리 미리듣기 (목소리 선택 UI에서 즉시 비교)
-      const previewMcpVoice = async (voiceObj) => {
-        if (!voiceObj) return;
-        stopTts();
-        if (!mcpConnectedRef.current) {
-          const ok = await connectMcpVoiceServer(mcpUrlRef.current, true);
-          if (!ok) {
-            showToast('미리듣기를 위해 start_voice_mcp.bat로 MCP 음성 서버를 먼저 실행해 주세요.', 'warning');
+      // 미리듣기 — 지금 고른 엔진·목소리·스타일 그대로 한 문장
+      const previewCurrentVoice = async (engineOverride = null, voiceOverride = null) => {
+        const engine = engineOverride || voiceEngine;
+        const sample = sttLang.startsWith('en')
+          ? 'Hello. This is how your summary briefing will sound.'
+          : '안녕하세요. 이 목소리로 정리된 노트 요약을 읽어드릴게요.';
+        if (ttsStatus !== 'idle') stopTts();
+        stopPreview();
+        const myId = previewRunRef.current;
+        const style = getSpeechStyle(speechStyleId);
+        const rate = clampNumber(ttsRate, SPEECH_RATE_RANGE.min, SPEECH_RATE_RANGE.max, 1.0);
+        const pitch = clampNumber(ttsPitch, SPEECH_PITCH_RANGE.min, SPEECH_PITCH_RANGE.max, 1.0);
+
+        if (engine === VOICE_ENGINE_GEMINI) {
+          if (!(geminiApiKey || '').trim()) {
+            showToast(
+              'Gemini AI 음성은 「AI 요약」 탭의 API 키가 있어야 합니다. 대신 내장 음성으로 들려드릴게요.',
+              'warning'
+            );
+            previewCurrentVoice(VOICE_ENGINE_BROWSER);
             return;
           }
+          setPreviewState('loading');
+          try {
+            const blobUrl = await synthesizeGeminiSpeech({
+              text: sample,
+              apiKey: geminiApiKey,
+              voiceName: voiceOverride || geminiVoice,
+              style,
+              lang: sttLang,
+            });
+            if (previewRunRef.current !== myId) {
+              URL.revokeObjectURL(blobUrl);
+              return;
+            }
+            const audio = new Audio(blobUrl);
+            audio.playbackRate = rate;
+            audio.preservesPitch = true;
+            previewAudioRef.current = audio;
+            const done = () => {
+              if (previewRunRef.current === myId) setPreviewState('idle');
+            };
+            audio.onended = done;
+            audio.onerror = done;
+            await audio.play();
+            if (previewRunRef.current === myId) setPreviewState('playing');
+          } catch (err) {
+            if (previewRunRef.current !== myId) return;
+            setPreviewState('idle');
+            showToast('Gemini 음성 미리듣기에 실패해 내장 음성으로 들려드립니다.', 'warning');
+            previewCurrentVoice(VOICE_ENGINE_BROWSER);
+          }
+          return;
         }
-        const myRunId = ++ttsRunIdRef.current;
-        setPreviewingVoiceId(voiceObj.id);
-        try {
-          const sampleText =
-            voiceObj.sample || `안녕하세요, ${voiceObj.name}입니다. 정리된 요약을 부드럽게 읽어드릴게요.`;
-          const url = await fetchMcpAudioUrl(sampleText, voiceObj.id, selectedMcpStyleRef.current, ttsRateRef.current);
-          if (ttsRunIdRef.current !== myRunId) return;
-          const audio = new Audio(url);
-          ttsAudioRef.current = audio;
-          audio.onended = () => {
-            if (ttsRunIdRef.current === myRunId) setPreviewingVoiceId(null);
-          };
-          audio.onerror = () => {
-            if (ttsRunIdRef.current === myRunId) setPreviewingVoiceId(null);
-          };
-          await audio.play();
-        } catch (err) {
-          setPreviewingVoiceId(null);
-          showToast('음성 미리듣기에 실패했습니다.', 'error');
+
+        // 내장 브라우저 음성 미리듣기
+        if (!window.speechSynthesis) {
+          showToast('이 브라우저에서는 내장 음성 합성을 사용할 수 없습니다.', 'error');
+          return;
         }
+        window.speechSynthesis.cancel();
+        const utter = new SpeechSynthesisUtterance(sample);
+        utter.lang = sttLang;
+        utter.rate = rate;
+        utter.pitch = pitch;
+        const chosenVoice =
+          voices.find((v) => v.voiceURI === selectedVoiceURI) ||
+          pickPreferredBrowserVoice(voices, sttLang);
+        if (chosenVoice) {
+          try {
+            utter.voice = chosenVoice;
+          } catch (_) {}
+        }
+        setPreviewState('playing');
+        const done = () => {
+          if (previewRunRef.current === myId) setPreviewState('idle');
+        };
+        utter.onend = done;
+        utter.onerror = done;
+        window.speechSynthesis.speak(utter);
       };
 
-      const selectMcpVoice = (voiceId) => {
-        setSelectedMcpVoiceId(voiceId);
-        selectedMcpVoiceRef.current = voiceId;
-        localStorage.setItem('svn_mcp_voice', voiceId);
-        if (ttsStatus === 'speaking') {
-          speakFromIndex(ttsIndex);
-        }
-      };
-
-      const selectMcpStyle = (styleId) => {
-        setSelectedMcpStyle(styleId);
-        selectedMcpStyleRef.current = styleId;
-        localStorage.setItem('svn_mcp_style', styleId);
-        if (ttsStatus === 'speaking') {
-          speakFromIndex(ttsIndex);
-        }
+      // 스타일을 고르면 속도·음높이·문장 간 쉼이 그 스타일에 맞춰 자동 최적화
+      const applySpeechStyle = (styleId) => {
+        const style = getSpeechStyle(styleId);
+        setSpeechStyleId(style.id);
+        speechStyleRef.current = style.id;
+        const nextRate = clampNumber(style.rate, SPEECH_RATE_RANGE.min, SPEECH_RATE_RANGE.max, 1.0);
+        const nextPitch = clampNumber(style.pitch, SPEECH_PITCH_RANGE.min, SPEECH_PITCH_RANGE.max, 1.0);
+        setTtsRate(nextRate);
+        ttsRateRef.current = nextRate;
+        setTtsPitch(nextPitch);
+        ttsPitchRef.current = nextPitch;
+        if (ttsStatus === 'speaking') speakFromIndex(ttsIndex);
       };
 
       // 단발성 문장/섹션 바로 듣기
@@ -1552,21 +1732,43 @@ ${tagSummary || '(태그 없음)'}`;
         speakFromIndex(0, [{ id: 'single', badge: label, text: cleanSpokenText(text) }]);
       };
 
-      // 배속이나 음성 변경 시 재생 중이면 현재 문장부터 즉시 새 설정으로 재개
+      // 속도·음높이·음성 변경 시 재생 중이면 현재 문장부터 새 설정으로 재개
       const handleTtsRateChange = (newRate) => {
-        setTtsRate(newRate);
-        ttsRateRef.current = newRate;
-        if (ttsStatus === 'speaking') {
-          speakFromIndex(ttsIndex);
-        }
+        const clamped = clampNumber(newRate, SPEECH_RATE_RANGE.min, SPEECH_RATE_RANGE.max, 1.0);
+        setTtsRate(clamped);
+        ttsRateRef.current = clamped;
+        if (ttsStatus === 'speaking') speakFromIndex(ttsIndex);
+      };
+
+      const handleTtsPitchChange = (newPitch) => {
+        const clamped = clampNumber(newPitch, SPEECH_PITCH_RANGE.min, SPEECH_PITCH_RANGE.max, 1.0);
+        setTtsPitch(clamped);
+        ttsPitchRef.current = clamped;
+        if (ttsStatus === 'speaking' && voiceEngine === VOICE_ENGINE_BROWSER) speakFromIndex(ttsIndex);
       };
 
       const handleVoiceChange = (uri) => {
         setSelectedVoiceURI(uri);
         selectedVoiceURIRef.current = uri;
-        if (ttsStatus === 'speaking') {
-          speakFromIndex(ttsIndex);
+        if (ttsStatus === 'speaking') speakFromIndex(ttsIndex);
+      };
+
+      // 음성 엔진 변경 — 재생 중이면 현재 문장부터 새 엔진으로
+      const handleVoiceEngineChange = (engine) => {
+        setVoiceEngine(engine);
+        voiceEngineRef.current = engine;
+        geminiFallbackNotifiedRef.current = false;
+        stopPreview();
+        if (engine === VOICE_ENGINE_GEMINI && !(geminiApiKey || '').trim()) {
+          showToast('Gemini AI 음성은 「AI 요약」 탭에 API 키를 넣어야 사용할 수 있습니다.', 'warning');
         }
+        if (ttsStatus === 'speaking') speakFromIndex(ttsIndex);
+      };
+
+      const handleGeminiVoiceChange = (voiceId) => {
+        setGeminiVoice(voiceId);
+        geminiVoiceRef.current = voiceId;
+        if (ttsStatus === 'speaking' && voiceEngine === VOICE_ENGINE_GEMINI) speakFromIndex(ttsIndex);
       };
 
       const handleTtsModeChange = (newMode) => {
@@ -2258,21 +2460,31 @@ ${tagSummary || '(태그 없음)'}`;
         setNewTodoText('');
       };
 
-      // 설정 저장 (MCP 서버 URL + Gemini API 키)
-      const saveApiKey = async () => {
+      // 설정 — Gemini API 키 저장/삭제 (오디오 캐시도 함께 비움)
+      const saveGeminiKey = () => {
         const cleanedKey = tempApiKey.trim();
-        const cleanedMcp = (tempMcpUrl.trim() || DEFAULT_MCP_VOICE_URL);
         setGeminiApiKey(cleanedKey);
+        geminiKeyRef.current = cleanedKey;
         if (cleanedKey) {
           localStorage.setItem('svn_gemini_key', cleanedKey);
+          showToast('Gemini API 키를 저장했습니다.', 'success');
         } else {
           localStorage.removeItem('svn_gemini_key');
+          showToast('저장된 Gemini API 키를 지웠습니다.', 'info');
         }
-        setMcpUrl(cleanedMcp);
-        mcpUrlRef.current = cleanedMcp;
-        localStorage.setItem('svn_mcp_url', cleanedMcp);
-        setShowSettingsModal(false);
-        await connectMcpVoiceServer(cleanedMcp, false);
+        audioCacheRef.current.forEach((url) => URL.revokeObjectURL(url));
+        audioCacheRef.current.clear();
+        geminiFallbackNotifiedRef.current = false;
+      };
+
+      const clearGeminiKey = () => {
+        setTempApiKey('');
+        setGeminiApiKey('');
+        geminiKeyRef.current = '';
+        localStorage.removeItem('svn_gemini_key');
+        audioCacheRef.current.forEach((url) => URL.revokeObjectURL(url));
+        audioCacheRef.current.clear();
+        showToast('Gemini API 키를 삭제했습니다. 이제 내장 음성으로 읽습니다.', 'info');
       };
 
       // 저장된 노트 편집 시 자동 동기화 (디바운스 700ms)
@@ -2349,64 +2561,498 @@ ${tagSummary || '(태그 없음)'}`;
             </div>
           )}
 
-          {/* MCP 부드러운 목소리 & Gemini 설정 모달 */}
+          {/* ⚙️ 설정 모달 — 음성 · AI 요약 · 녹음/화면 환경 */}
           {showSettingsModal && (
-            <div className="fixed inset-0 z-50 bg-black/30 backdrop-blur-[1px] flex items-center justify-center p-4">
-              <div className="bg-white rounded-xl max-w-md w-full p-5 shadow-xl border border-[#E9E9E7] space-y-5">
-                <div className="space-y-2">
-                  <div className="flex items-center justify-between">
-                    <h3 className="text-sm font-semibold text-[#37352F]">MCP 부드러운 목소리 서버</h3>
-                    <span
-                      className={`inline-flex items-center gap-1.5 text-[11px] font-medium ${
-                        mcpConnected ? 'text-emerald-700' : 'text-[#9B9A97]'
-                      }`}
-                    >
-                      <span
-                        className={`w-1.5 h-1.5 rounded-full ${
-                          mcpConnected ? 'bg-emerald-500' : 'bg-[#C7C7C4]'
-                        }`}
-                      />
-                      {mcpConnected ? '연결됨' : '미연결'}
-                    </span>
+            <div
+              className="fixed inset-0 z-50 bg-black/30 backdrop-blur-[1px] flex items-end sm:items-center justify-center p-0 sm:p-4"
+              onClick={() => setShowSettingsModal(false)}
+            >
+              <div
+                className="bg-white rounded-t-2xl sm:rounded-xl w-full max-w-lg max-h-[92vh] sm:max-h-[86vh] shadow-xl border border-[#E9E9E7] flex flex-col overflow-hidden"
+                onClick={(e) => e.stopPropagation()}
+              >
+                {/* 헤더 */}
+                <div className="px-5 pt-4 pb-3 border-b border-[#E9E9E7] flex items-start justify-between gap-3 shrink-0">
+                  <div className="min-w-0">
+                    <h3 className="text-sm font-semibold text-[#37352F] flex items-center gap-1.5">
+                      <Icon.Settings className="w-4 h-4 text-[#787774]" />
+                      설정
+                    </h3>
+                    <p className="text-[11px] text-[#9B9A97] mt-0.5">
+                      바꾼 내용은 바로 저장되어 새로고침해도 그대로 유지됩니다.
+                    </p>
                   </div>
-                  <p className="text-xs text-[#787774] leading-relaxed">
-                    로컬 MCP 서버(<code className="px-1 py-0.5 bg-[#F1F1EF] rounded text-[11px]">start_voice_mcp.bat</code>)를 실행하면 무료 Neural 부드러운 목소리 6종을 사용할 수 있습니다.
-                  </p>
-                  <input
-                    type="text"
-                    value={tempMcpUrl}
-                    onChange={(e) => setTempMcpUrl(e.target.value)}
-                    placeholder="http://127.0.0.1:8765/mcp"
-                    className="w-full px-3 py-2 text-xs font-mono border border-[#E9E9E7] rounded-md focus:outline-none focus:border-[#37352F]"
-                  />
-                </div>
-
-                <div className="space-y-2 pt-3 border-t border-[#E9E9E7]">
-                  <h3 className="text-sm font-semibold text-[#37352F]">Gemini AI 심화 요약 (선택)</h3>
-                  <p className="text-xs text-[#787774] leading-relaxed">
-                    API 키 없이도 실시간 노션 요약과 MCP 음성 브리핑이 동작합니다. 더 정교한 요약을 원할 때만 입력하세요.
-                  </p>
-                  <input
-                    type="password"
-                    value={tempApiKey}
-                    onChange={(e) => setTempApiKey(e.target.value)}
-                    placeholder="AIzaSy... (비워두면 로컬 요약 사용)"
-                    className="w-full px-3 py-2 text-xs border border-[#E9E9E7] rounded-md focus:outline-none focus:border-[#37352F]"
-                  />
-                </div>
-
-                <div className="flex justify-end gap-2">
                   <button
                     onClick={() => setShowSettingsModal(false)}
-                    className="px-3 py-1.5 rounded-md text-xs font-medium text-[#787774] hover:bg-[#EFEFED] cursor-pointer"
+                    className="p-1.5 -mt-1 -mr-1 rounded-md hover:bg-[#EFEFED] text-[#9B9A97] hover:text-[#37352F] transition cursor-pointer shrink-0"
+                    aria-label="설정 닫기"
+                    title="닫기 (Esc)"
+                  >
+                    <svg viewBox="0 0 24 24" className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+                      <path d="M6 6l12 12M18 6L6 18" />
+                    </svg>
+                  </button>
+                </div>
+
+                {/* 탭 */}
+                <div className="px-5 pt-3 shrink-0">
+                  <div className="inline-flex w-full rounded-lg bg-[#F7F7F5] p-0.5 border border-[#E9E9E7]">
+                    {[
+                      { id: 'voice', label: '음성 · 브리핑' },
+                      { id: 'ai', label: 'AI 요약' },
+                      { id: 'env', label: '녹음 · 화면' },
+                    ].map((tp) => (
+                      <button
+                        key={tp.id}
+                        onClick={() => setSettingsTab(tp.id)}
+                        className={`flex-1 px-2 py-1.5 rounded-md text-[11px] sm:text-xs font-medium transition cursor-pointer ${
+                          settingsTab === tp.id
+                            ? 'bg-white text-[#37352F] shadow-sm'
+                            : 'text-[#787774] hover:text-[#37352F]'
+                        }`}
+                      >
+                        {tp.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {/* 본문 */}
+                <div className="flex-1 overflow-y-auto px-5 py-4 space-y-5">
+                  {/* ───────────────── 음성 · 브리핑 읽기 ───────────────── */}
+                  {settingsTab === 'voice' && (
+                    <div className="space-y-5">
+                      <div className="space-y-2">
+                        <div className="flex items-center justify-between">
+                          <span className="text-[11px] font-semibold text-[#787774] uppercase tracking-wide">
+                            음성 엔진
+                          </span>
+                          <span className="text-[10px] text-[#9B9A97]">웹앱 내장 · 서버 불필요</span>
+                        </div>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                          <button
+                            onClick={() => handleVoiceEngineChange(VOICE_ENGINE_BROWSER)}
+                            className={`text-left px-3 py-2.5 rounded-lg border transition cursor-pointer ${
+                              voiceEngine === VOICE_ENGINE_BROWSER
+                                ? 'bg-[#EBF4FC] border-[#2383E2]'
+                                : 'bg-[#FBFBFA] border-[#E9E9E7] hover:bg-[#F1F1EF]'
+                            }`}
+                          >
+                            <div className="flex items-center justify-between gap-1">
+                              <span className="text-xs font-semibold text-[#37352F]">내장 음성</span>
+                              {voiceEngine === VOICE_ENGINE_BROWSER && (
+                                <Icon.Check className="w-3.5 h-3.5 text-[#2383E2] shrink-0" />
+                              )}
+                            </div>
+                            <p className="text-[10px] text-[#787774] mt-1 leading-relaxed">
+                              브라우저 음성 · API 키 없이 바로 재생, 스타일·속도·음높이 미세 조정
+                            </p>
+                          </button>
+                          <button
+                            onClick={() => handleVoiceEngineChange(VOICE_ENGINE_GEMINI)}
+                            className={`text-left px-3 py-2.5 rounded-lg border transition cursor-pointer ${
+                              voiceEngine === VOICE_ENGINE_GEMINI
+                                ? 'bg-[#EBF4FC] border-[#2383E2]'
+                                : 'bg-[#FBFBFA] border-[#E9E9E7] hover:bg-[#F1F1EF]'
+                            }`}
+                          >
+                            <div className="flex items-center justify-between gap-1">
+                              <span className="text-xs font-semibold text-[#37352F]">Gemini AI 음성</span>
+                              {voiceEngine === VOICE_ENGINE_GEMINI ? (
+                                <Icon.Check className="w-3.5 h-3.5 text-[#2383E2] shrink-0" />
+                              ) : (
+                                <span className="text-[9px] px-1.5 py-0.5 rounded bg-[#F1F1EF] text-[#787774] shrink-0">
+                                  {geminiApiKey ? '키 등록됨' : '키 필요'}
+                                </span>
+                              )}
+                            </div>
+                            <p className="text-[10px] text-[#787774] mt-1 leading-relaxed">
+                              gemini-2.5-flash-preview-tts · 8가지 목소리 고품질 합성
+                            </p>
+                          </button>
+                        </div>
+                        {voiceEngine === VOICE_ENGINE_GEMINI && !geminiApiKey && (
+                          <div className="px-3 py-2 rounded-lg bg-[#FBF3DB] text-[11px] text-[#787774] leading-relaxed">
+                            아직 API 키가 없어 지금은 내장 음성으로 읽습니다.{' '}
+                            <button
+                              onClick={() => setSettingsTab('ai')}
+                              className="underline underline-offset-2 font-medium text-[#37352F] cursor-pointer"
+                            >
+                              AI 요약 탭에서 키 입력
+                            </button>
+                            하면 Gemini 음성으로 자동 전환됩니다.
+                          </div>
+                        )}
+                      </div>
+
+                      {/* 목소리 선택 */}
+                      <div className="space-y-2 pt-4 border-t border-[#E9E9E7]">
+                        <div className="flex items-center justify-between">
+                          <span className="text-[11px] font-semibold text-[#787774] uppercase tracking-wide">
+                            목소리
+                          </span>
+                          <span className="text-[10px] text-[#9B9A97]">
+                            {voiceEngine === VOICE_ENGINE_GEMINI
+                              ? `Gemini ${GEMINI_TTS_VOICES.length}종`
+                              : `브라우저 ${voices.length}종`}
+                          </span>
+                        </div>
+
+                        {voiceEngine === VOICE_ENGINE_GEMINI ? (
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+                            {GEMINI_TTS_VOICES.map((v) => {
+                              const active = geminiVoice === v.id;
+                              return (
+                                <div
+                                  key={v.id}
+                                  onClick={() => handleGeminiVoiceChange(v.id)}
+                                  className={`px-2.5 py-2 rounded-lg border flex items-center justify-between gap-2 cursor-pointer transition ${
+                                    active
+                                      ? 'bg-[#F1F1EF] border-[#37352F]'
+                                      : 'bg-white border-[#E9E9E7] hover:bg-[#F7F7F5]'
+                                  }`}
+                                >
+                                  <div className="min-w-0">
+                                    <div className="flex items-center gap-1">
+                                      <span className="text-[11px] font-medium text-[#37352F] truncate">
+                                        {v.name}
+                                      </span>
+                                      {active && <Icon.Check className="w-3 h-3 text-[#2383E2] shrink-0" />}
+                                    </div>
+                                    <p className="text-[10px] text-[#9B9A97] truncate">{v.mood}</p>
+                                  </div>
+                                  <button
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      handleGeminiVoiceChange(v.id);
+                                      previewCurrentVoice(VOICE_ENGINE_GEMINI, v.id);
+                                    }}
+                                    className="px-1.5 py-1 rounded-md border border-[#E9E9E7] bg-white hover:border-[#37352F] text-[10px] text-[#5A5852] shrink-0 cursor-pointer"
+                                    title="이 목소리 미리듣기"
+                                  >
+                                    ▶
+                                  </button>
+                                </div>
+                              );
+                            })}
+                          </div>
+                        ) : voices.length > 0 ? (
+                          <select
+                            value={selectedVoiceURI}
+                            onChange={(e) => handleVoiceChange(e.target.value)}
+                            className="w-full px-3 py-2 text-xs text-[#37352F] bg-white border border-[#E9E9E7] rounded-lg focus:outline-none focus:border-[#37352F] cursor-pointer"
+                          >
+                            {voices.map((v) => (
+                              <option key={v.voiceURI} value={v.voiceURI}>
+                                {v.name.replace(/Microsoft |Google /g, '')} ({v.lang})
+                              </option>
+                            ))}
+                          </select>
+                        ) : (
+                          <p className="text-[11px] text-[#9B9A97] leading-relaxed">
+                            이 브라우저에서 사용할 수 있는 음성을 찾지 못했습니다. 최신 Chrome·Edge·Safari에서
+                            열면 음성 목록이 표시됩니다.
+                          </p>
+                        )}
+                      </div>
+
+                      {/* 말하기 스타일 */}
+                      <div className="space-y-2 pt-4 border-t border-[#E9E9E7]">
+                        <div className="flex items-center justify-between">
+                          <span className="text-[11px] font-semibold text-[#787774] uppercase tracking-wide">
+                            말하기 스타일
+                          </span>
+                          <span className="text-[10px] text-[#9B9A97]">속도 · 음높이 · 쉼 자동 최적화</span>
+                        </div>
+                        <div className="grid grid-cols-2 gap-1.5">
+                          {SPEECH_STYLES.map((st) => (
+                            <button
+                              key={st.id}
+                              onClick={() => applySpeechStyle(st.id)}
+                              className={`px-2.5 py-2 rounded-lg border text-left transition cursor-pointer ${
+                                speechStyleId === st.id
+                                  ? 'bg-[#EBF4FC] border-[#2383E2]'
+                                  : 'bg-[#FBFBFA] border-[#E9E9E7] hover:bg-[#F1F1EF]'
+                              }`}
+                            >
+                              <div className="flex items-center justify-between gap-1">
+                                <span className="text-[11px] font-medium text-[#37352F]">{st.label}</span>
+                                {speechStyleId === st.id && (
+                                  <Icon.Check className="w-3 h-3 text-[#2383E2] shrink-0" />
+                                )}
+                              </div>
+                              <p className="text-[10px] text-[#9B9A97] mt-0.5 leading-snug">{st.description}</p>
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+
+                      {/* 속도 · 음높이 */}
+                      <div className="space-y-3 pt-4 border-t border-[#E9E9E7]">
+                        <div className="space-y-1.5">
+                          <div className="flex items-center justify-between text-[11px]">
+                            <span className="font-medium text-[#5A5852]">속도</span>
+                            <span className="font-mono text-[#37352F]">{ttsRate.toFixed(2)}x</span>
+                          </div>
+                          <input
+                            type="range"
+                            min={SPEECH_RATE_RANGE.min}
+                            max={SPEECH_RATE_RANGE.max}
+                            step={SPEECH_RATE_RANGE.step}
+                            value={ttsRate}
+                            onChange={(e) => handleTtsRateChange(parseFloat(e.target.value))}
+                            className="w-full h-1 bg-[#E2E2DF] rounded-full appearance-none cursor-pointer accent-[#37352F]"
+                          />
+                          <div className="flex justify-between text-[9px] text-[#9B9A97] font-mono">
+                            <span>0.70x</span>
+                            <span>1.00x</span>
+                            <span>1.50x</span>
+                          </div>
+                        </div>
+                        <div className={`space-y-1.5 ${voiceEngine === VOICE_ENGINE_GEMINI ? 'opacity-50' : ''}`}>
+                          <div className="flex items-center justify-between text-[11px]">
+                            <span className="font-medium text-[#5A5852]">음높이</span>
+                            <span className="font-mono text-[#37352F]">{ttsPitch.toFixed(2)}</span>
+                          </div>
+                          <input
+                            type="range"
+                            min={SPEECH_PITCH_RANGE.min}
+                            max={SPEECH_PITCH_RANGE.max}
+                            step={SPEECH_PITCH_RANGE.step}
+                            value={ttsPitch}
+                            disabled={voiceEngine === VOICE_ENGINE_GEMINI}
+                            onChange={(e) => handleTtsPitchChange(parseFloat(e.target.value))}
+                            className="w-full h-1 bg-[#E2E2DF] rounded-full appearance-none cursor-pointer accent-[#37352F] disabled:cursor-not-allowed"
+                          />
+                          <p className="text-[9px] text-[#9B9A97]">
+                            {voiceEngine === VOICE_ENGINE_GEMINI
+                              ? 'Gemini 음성은 목소리 자체의 음높이를 사용합니다.'
+                              : '낮게(0.7) ~ 높게(1.3)'}
+                          </p>
+                        </div>
+                      </div>
+
+                      {/* 미리듣기 */}
+                      <div className="pt-4 border-t border-[#E9E9E7]">
+                        <button
+                          onClick={() => previewCurrentVoice()}
+                          disabled={previewState !== 'idle'}
+                          className="w-full inline-flex items-center justify-center gap-2 px-3 py-2 rounded-lg bg-[#37352F] hover:bg-black disabled:bg-[#C7C7C4] text-white text-xs font-medium transition cursor-pointer"
+                        >
+                          {previewState === 'loading' ? (
+                            <>
+                              <span className="w-3 h-3 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                              <span>음성 만드는 중...</span>
+                            </>
+                          ) : previewState === 'playing' ? (
+                            <>
+                              <Icon.Volume className="w-3.5 h-3.5" />
+                              <span>미리듣는 중...</span>
+                            </>
+                          ) : (
+                            <>
+                              <Icon.Play className="w-3.5 h-3.5" />
+                              <span>미리듣기</span>
+                            </>
+                          )}
+                        </button>
+                        <p className="text-[10px] text-[#9B9A97] text-center mt-1.5">
+                          {voiceEngine === VOICE_ENGINE_GEMINI
+                            ? `${(GEMINI_TTS_VOICES.find((v) => v.id === geminiVoice) || {}).name || '코레'} · ${
+                                getSpeechStyle(speechStyleId).label
+                              }`
+                            : `${
+                                (voices.find((v) => v.voiceURI === selectedVoiceURI) || {}).name || '내장 음성'
+                              } · ${getSpeechStyle(speechStyleId).label}`}
+                        </p>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* ───────────────── AI 요약 (Gemini) ───────────────── */}
+                  {settingsTab === 'ai' && (
+                    <div className="space-y-4">
+                      <div className="flex items-center justify-between">
+                        <span className="text-[11px] font-semibold text-[#787774] uppercase tracking-wide">
+                          Gemini API 키
+                        </span>
+                        <span
+                          className={`inline-flex items-center gap-1.5 text-[11px] font-medium ${
+                            geminiApiKey ? 'text-emerald-700' : 'text-[#9B9A97]'
+                          }`}
+                        >
+                          <span
+                            className={`w-1.5 h-1.5 rounded-full ${
+                              geminiApiKey ? 'bg-emerald-500' : 'bg-[#C7C7C4]'
+                            }`}
+                          />
+                          {geminiApiKey ? '등록됨' : '없음'}
+                        </span>
+                      </div>
+
+                      <div className="space-y-2">
+                        <div className="relative">
+                          <input
+                            type={showKeyText ? 'text' : 'password'}
+                            value={tempApiKey}
+                            onChange={(e) => setTempApiKey(e.target.value)}
+                            placeholder="AIzaSy... (비워두면 로컬 스마트 요약 사용)"
+                            className="w-full pl-3 pr-16 py-2 text-xs font-mono border border-[#E9E9E7] rounded-lg focus:outline-none focus:border-[#37352F]"
+                          />
+                          <button
+                            onClick={() => setShowKeyText((v) => !v)}
+                            className="absolute right-1.5 top-1/2 -translate-y-1/2 px-2 py-1 rounded text-[10px] text-[#787774] hover:bg-[#EFEFED] cursor-pointer"
+                          >
+                            {showKeyText ? '숨기기' : '보기'}
+                          </button>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <button
+                            onClick={saveGeminiKey}
+                            className="flex-1 px-3 py-1.5 rounded-md bg-[#37352F] hover:bg-black text-white text-xs font-medium cursor-pointer"
+                          >
+                            저장
+                          </button>
+                          <button
+                            onClick={clearGeminiKey}
+                            disabled={!geminiApiKey && !tempApiKey}
+                            className="px-3 py-1.5 rounded-md bg-white border border-[#E9E9E7] hover:bg-[#EFEFED] disabled:opacity-40 text-xs font-medium text-[#787774] cursor-pointer"
+                          >
+                            삭제
+                          </button>
+                        </div>
+                      </div>
+
+                      <div className="px-3 py-2.5 rounded-lg bg-[#F7F7F5] text-[11px] text-[#787774] leading-relaxed space-y-1.5">
+                        <p>
+                          키가 없어도 <strong className="text-[#37352F]">로컬 스마트 요약</strong>이 즉시
+                          동작합니다. 녹음하는 동안 제목·한 줄 요약·주제별 정리·할 일이 실시간으로 만들어집니다.
+                        </p>
+                        <p>
+                          키를 넣으면 <strong className="text-[#37352F]">AI 심화 정리</strong>(gemini-2.5-flash)와{' '}
+                          <strong className="text-[#37352F]">Gemini AI 음성</strong>까지 사용할 수 있습니다.
+                        </p>
+                        <p className="text-[10px] text-[#9B9A97]">
+                          키는 이 브라우저(localStorage)에만 저장되고 다른 곳으로 보내지 않습니다. 새로 발급하려면
+                          aistudio.google.com/apikey 에서 만들 수 있습니다.
+                        </p>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* ───────────────── 녹음 · 화면 환경 ───────────────── */}
+                  {settingsTab === 'env' && (
+                    <div className="space-y-5">
+                      <div className="space-y-2">
+                        <span className="text-[11px] font-semibold text-[#787774] uppercase tracking-wide">
+                          음성인식 언어
+                        </span>
+                        <div className="grid grid-cols-2 gap-1.5">
+                          {[
+                            { id: 'ko-KR', label: '한국어', sub: 'ko-KR' },
+                            { id: 'en-US', label: 'English', sub: 'en-US' },
+                          ].map((lg) => (
+                            <button
+                              key={lg.id}
+                              onClick={() => setSttLang(lg.id)}
+                              className={`px-3 py-2 rounded-lg border text-left transition cursor-pointer ${
+                                sttLang === lg.id
+                                  ? 'bg-[#EBF4FC] border-[#2383E2]'
+                                  : 'bg-[#FBFBFA] border-[#E9E9E7] hover:bg-[#F1F1EF]'
+                              }`}
+                            >
+                              <span className="text-xs font-medium text-[#37352F]">{lg.label}</span>
+                              <span className="block text-[10px] text-[#9B9A97] font-mono">{lg.sub}</span>
+                            </button>
+                          ))}
+                        </div>
+                        <p className="text-[10px] text-[#9B9A97]">
+                          바꾸면 다음 녹음부터 그 언어로 받아 적고, 브리핑 음성도 그 언어에 맞는 목소리를 고릅니다.
+                        </p>
+                      </div>
+
+                      <div className="space-y-2 pt-4 border-t border-[#E9E9E7]">
+                        <span className="text-[11px] font-semibold text-[#787774] uppercase tracking-wide">
+                          본문 글자 크기
+                        </span>
+                        <div className="inline-flex w-full rounded-lg bg-[#F7F7F5] p-0.5 border border-[#E9E9E7]">
+                          {[
+                            { id: 'normal', label: '보통' },
+                            { id: 'large', label: '크게' },
+                          ].map((fs) => (
+                            <button
+                              key={fs.id}
+                              onClick={() => setFontSize(fs.id)}
+                              className={`flex-1 px-2 py-1.5 rounded-md text-[11px] font-medium transition cursor-pointer ${
+                                fontSize === fs.id
+                                  ? 'bg-white text-[#37352F] shadow-sm'
+                                  : 'text-[#787774] hover:text-[#37352F]'
+                              }`}
+                            >
+                              {fs.label}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+
+                      <div className="pt-4 border-t border-[#E9E9E7]">
+                        <div className="flex items-center justify-between gap-3">
+                          <div className="min-w-0">
+                            <p className="text-xs font-medium text-[#37352F]">실시간 키워드 하이라이트</p>
+                            <p className="text-[10px] text-[#9B9A97] mt-0.5">
+                              시험·중요·핵심·마감·결정 같은 키워드를 노란색으로 표시합니다.
+                            </p>
+                          </div>
+                          <button
+                            onClick={() => setKeywordHighlight((v) => !v)}
+                            className={`relative w-10 h-5 rounded-full transition shrink-0 cursor-pointer ${
+                              keywordHighlight ? 'bg-[#2383E2]' : 'bg-[#D3D3D0]'
+                            }`}
+                            role="switch"
+                            aria-checked={keywordHighlight}
+                            aria-label="실시간 키워드 하이라이트"
+                          >
+                            <span
+                              className={`absolute top-0.5 w-4 h-4 rounded-full bg-white shadow transition-all ${
+                                keywordHighlight ? 'left-[22px]' : 'left-0.5'
+                              }`}
+                            />
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                {/* 푸터 */}
+                <div className="px-5 py-3 border-t border-[#E9E9E7] bg-[#FBFBFA] flex items-center justify-between gap-2 shrink-0">
+                  <div className="flex items-center gap-2 min-w-0">
+                    {settingsTab === 'voice' && (
+                      <button
+                        onClick={() => previewCurrentVoice()}
+                        disabled={previewState !== 'idle'}
+                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md bg-white border border-[#E9E9E7] hover:border-[#37352F] disabled:opacity-50 text-[11px] font-medium text-[#37352F] cursor-pointer shrink-0"
+                      >
+                        {previewState === 'idle' ? (
+                          <>
+                            <Icon.Play className="w-3 h-3" />
+                            <span>미리듣기</span>
+                          </>
+                        ) : (
+                          <>
+                            <span className="w-2.5 h-2.5 border-2 border-[#37352F] border-t-transparent rounded-full animate-spin" />
+                            <span>재생 중</span>
+                          </>
+                        )}
+                      </button>
+                    )}
+                    <span className="text-[10px] text-[#9B9A97] truncate">자동 저장됨 · 이 브라우저에만 보관</span>
+                  </div>
+                  <button
+                    onClick={() => setShowSettingsModal(false)}
+                    className="px-3.5 py-1.5 rounded-md text-xs font-medium text-white bg-[#37352F] hover:bg-black transition cursor-pointer"
                   >
                     닫기
-                  </button>
-                  <button
-                    onClick={saveApiKey}
-                    className="px-3 py-1.5 rounded-md text-xs font-medium text-white bg-[#37352F] hover:bg-black cursor-pointer"
-                  >
-                    저장 및 연결
                   </button>
                 </div>
               </div>
@@ -2433,7 +3079,7 @@ ${tagSummary || '(태그 없음)'}`;
 
           {/* 좌측 노션 스타일 사이드바 */}
           <aside
-            className={`fixed lg:static inset-y-0 left-0 z-40 bg-[#F7F7F5] border-r border-[#E9E9E7] flex flex-col transition-all duration-200 ${
+            className={`fixed lg:sticky lg:top-0 lg:h-screen shrink-0 inset-y-0 left-0 z-40 bg-[#F7F7F5] border-r border-[#E9E9E7] flex flex-col transition-all duration-200 ${
               mobileSidebarOpen ? 'translate-x-0 w-64' : '-translate-x-full lg:translate-x-0'
             } ${sidebarOpen ? 'lg:w-64' : 'lg:w-0 lg:overflow-hidden lg:border-r-0'}`}
           >
@@ -2523,19 +3169,24 @@ ${tagSummary || '(태그 없음)'}`;
               )}
             </div>
 
-            <div className="p-2.5 border-t border-[#E9E9E7] flex items-center justify-between text-[11px] text-[#787774]">
+            <div className="p-2.5 border-t border-[#E9E9E7] space-y-1">
               <button
                 onClick={() => {
-                  setTempApiKey(geminiApiKey);
-                  setTempMcpUrl(mcpUrl);
-                  setShowSettingsModal(true);
+                  setMobileSidebarOpen(false);
+                  openSettings('voice');
                 }}
-                className="flex items-center gap-1.5 px-2 py-1 rounded hover:bg-[#EFEFED] transition cursor-pointer"
+                className="w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-md hover:bg-[#EFEFED] text-[#37352F] text-xs font-medium transition cursor-pointer"
+                title="설정 — 음성 · AI 요약 · 녹음/화면 환경"
               >
-                <Icon.Settings className="w-3.5 h-3.5" />
-                <span>{mcpConnected ? 'MCP 음성 · 설정' : 'MCP / AI 설정'}</span>
+                <span className="flex items-center gap-2">
+                  <Icon.Settings className="w-3.5 h-3.5 text-[#787774]" />
+                  <span>설정</span>
+                </span>
+                <span className="text-[10px] font-normal text-[#9B9A97]">
+                  {voiceEngine === VOICE_ENGINE_GEMINI && geminiApiKey ? 'Gemini 음성' : '내장 음성'}
+                </span>
               </button>
-              <span className="text-[10px] text-[#9B9A97]">최대 3시간</span>
+              <div className="px-2.5 text-[10px] text-[#9B9A97]">최대 3시간 녹음</div>
             </div>
           </aside>
 
@@ -2638,11 +3289,24 @@ ${tagSummary || '(태그 없음)'}`;
                     </>
                   )}
                 </div>
+                {/* ⚙️ 설정 — 음성/브리핑, AI 요약, 녹음·화면 환경 */}
+                <button
+                  onClick={() => openSettings('voice')}
+                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md hover:bg-[#EFEFED] text-xs font-medium text-[#5A5852] hover:text-[#37352F] transition cursor-pointer"
+                  title="설정 — 음성 · AI 요약 · 녹음/화면 환경"
+                >
+                  <Icon.Settings className="w-3.5 h-3.5" />
+                  <span className="hidden sm:inline">설정</span>
+                </button>
               </div>
             </header>
 
             {/* 본문 노션 문서 영역 */}
-            <main className="flex-1 w-full max-w-3xl mx-auto px-5 sm:px-10 py-8 sm:py-10 space-y-6">
+            <main
+              className={`flex-1 w-full max-w-3xl mx-auto px-5 sm:px-10 py-8 sm:py-10 space-y-6 ${
+                fontSize === 'large' ? 'svn-text-large' : ''
+              }`}
+            >
               {/* 1. 노션 페이지 제목 & 메타 속성 */}
               <section className="space-y-4">
                 <div>
@@ -2877,9 +3541,9 @@ ${tagSummary || '(태그 없음)'}`;
                 )}
               </section>
 
-              {/* 3. 정리된 내용 읽어주기 (MCP 부드러운 목소리 브리핑 플레이어) */}
+              {/* 3. 정리된 내용 읽어주기 (웹앱 내장 음성 브리핑 플레이어) */}
               <section className="rounded-xl border border-[#E9E9E7] bg-white p-3.5 space-y-3">
-                {/* 상단: 재생 컨트롤 + MCP 연결 상태 */}
+                {/* 상단: 재생 컨트롤 + 음성 엔진 상태 */}
                 <div className="flex flex-wrap items-center justify-between gap-2.5">
                   <div className="flex items-center gap-2">
                     <button
@@ -2890,7 +3554,7 @@ ${tagSummary || '(태그 없음)'}`;
                       {ttsLoading ? (
                         <>
                           <span className="w-3 h-3 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                          <span>목소리 생성 중</span>
+                          <span>음성 만드는 중</span>
                         </>
                       ) : ttsStatus === 'speaking' ? (
                         <>
@@ -2931,42 +3595,31 @@ ${tagSummary || '(태그 없음)'}`;
                       </div>
                     )}
 
-                    {/* MCP 연결 상태 뱃지 */}
+                    {/* 음성 엔진 · 목소리 · 스타일 배지 (누르면 ⚙️ 설정) */}
                     <button
-                      onClick={() => {
-                        if (mcpConnected) {
-                          setShowVoicePicker((v) => !v);
-                        } else {
-                          connectMcpVoiceServer(mcpUrl, false);
-                        }
-                      }}
-                      className={`inline-flex items-center gap-1.5 px-2 py-1 rounded-md text-[11px] font-medium transition cursor-pointer ${
-                        mcpConnected
-                          ? 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100/80'
-                          : 'bg-[#F7F7F5] text-[#787774] hover:bg-[#EFEFED]'
-                      }`}
-                      title={
-                        mcpConnected
-                          ? 'MCP 부드러운 신경망 목소리 연결됨'
-                          : '클릭해 MCP 서버 재연결 (start_voice_mcp.bat 실행 필요)'
-                      }
+                      onClick={() => openSettings('voice')}
+                      className="inline-flex items-center gap-1.5 px-2 py-1 rounded-md bg-[#F7F7F5] hover:bg-[#EFEFED] text-[11px] font-medium text-[#5A5852] transition cursor-pointer"
+                      title="음성 엔진 · 목소리 · 스타일 바꾸기 (설정)"
                     >
                       <span
                         className={`w-1.5 h-1.5 rounded-full ${
-                          mcpConnecting
-                            ? 'bg-amber-400 animate-pulse'
-                            : mcpConnected
-                            ? 'bg-emerald-500'
-                            : 'bg-[#C7C7C4]'
+                          voiceEngine === VOICE_ENGINE_GEMINI && geminiApiKey
+                            ? 'bg-[#2383E2]'
+                            : 'bg-emerald-500'
                         }`}
                       />
-                      <span>
-                        {mcpConnecting ? 'MCP 연결 중' : mcpConnected ? 'MCP 부드러운 음성' : 'MCP 재연결'}
+                      <span className="max-w-[150px] truncate">
+                        {voiceEngine === VOICE_ENGINE_GEMINI && geminiApiKey
+                          ? `Gemini · ${
+                              (GEMINI_TTS_VOICES.find((v) => v.id === geminiVoice) || {}).name || '코레'
+                            }`
+                          : `내장 음성 · ${getSpeechStyle(speechStyleId).label}`}
                       </span>
+                      <Icon.Settings className="w-3 h-3 text-[#9B9A97]" />
                     </button>
                   </div>
 
-                  {/* 읽기 모드 + 목소리 선택 팝오버 + 배속 */}
+                  {/* 읽기 모드 + 속도 */}
                   <div className="flex flex-wrap items-center gap-1.5">
                     <div className="inline-flex rounded-md bg-[#F7F7F5] p-0.5 border border-[#E9E9E7]">
                       {[
@@ -2988,129 +3641,21 @@ ${tagSummary || '(태그 없음)'}`;
                       ))}
                     </div>
 
-                    {/* 목소리 선택 버튼 & 노션 스타일 팝오버 */}
-                    {mcpConnected ? (
-                      <div className="relative">
-                        <button
-                          onClick={() => setShowVoicePicker((v) => !v)}
-                          className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[#F7F7F5] hover:bg-[#EFEFED] border border-[#E9E9E7] text-[11px] font-medium text-[#37352F] transition cursor-pointer"
-                          title="부드러운 목소리 및 톤 선택"
-                        >
-                          <span>
-                            {(mcpVoices.find((v) => v.id === selectedMcpVoiceId)?.name || '선희') +
-                              ' · ' +
-                              (mcpStyles.find((s) => s.id === selectedMcpStyle)?.label || '부드럽게')}
-                          </span>
-                          <Icon.ChevronDown className="w-3 h-3 text-[#787774]" />
-                        </button>
-
-                        {showVoicePicker && (
-                          <>
-                            <div
-                              className="fixed inset-0 z-20"
-                              onClick={() => setShowVoicePicker(false)}
-                            />
-                            <div className="absolute right-0 mt-1.5 w-80 max-w-[90vw] bg-white rounded-xl shadow-xl border border-[#E9E9E7] p-3 z-30 space-y-3">
-                              {/* 톤 스타일 프리셋 */}
-                              <div className="space-y-1.5">
-                                <div className="flex items-center justify-between">
-                                  <span className="text-[11px] font-semibold text-[#787774]">목소리 톤</span>
-                                  <span className="text-[10px] text-[#9B9A97]">MCP Neural TTS</span>
-                                </div>
-                                <div className="grid grid-cols-2 gap-1">
-                                  {mcpStyles.map((st) => (
-                                    <button
-                                      key={st.id}
-                                      onClick={() => selectMcpStyle(st.id)}
-                                      className={`px-2 py-1.5 rounded-md text-left border text-[11px] transition cursor-pointer ${
-                                        selectedMcpStyle === st.id
-                                          ? 'bg-[#EBF4FC] border-[#2383E2] text-[#37352F] font-medium'
-                                          : 'bg-[#FBFBFA] border-[#E9E9E7] text-[#5A5852] hover:bg-[#F1F1EF]'
-                                      }`}
-                                    >
-                                      <div>{st.label}</div>
-                                    </button>
-                                  ))}
-                                </div>
-                              </div>
-
-                              {/* 목소리 리스트 + 미리듣기 */}
-                              <div className="space-y-1 border-t border-[#E9E9E7] pt-2.5">
-                                <span className="text-[11px] font-semibold text-[#787774] block pb-0.5">
-                                  목소리 선택 ({mcpVoices.length}종)
-                                </span>
-                                <div className="max-h-60 overflow-y-auto space-y-1 pr-0.5">
-                                  {mcpVoices.map((v) => {
-                                    const active = v.id === selectedMcpVoiceId;
-                                    const isPreviewing = previewingVoiceId === v.id;
-                                    return (
-                                      <div
-                                        key={v.id}
-                                        onClick={() => selectMcpVoice(v.id)}
-                                        className={`px-2.5 py-2 rounded-lg flex items-center justify-between gap-2 cursor-pointer transition ${
-                                          active ? 'bg-[#F1F1EF]' : 'hover:bg-[#F7F7F5]'
-                                        }`}
-                                      >
-                                        <div className="min-w-0 flex-1">
-                                          <div className="flex items-center gap-1.5">
-                                            <span className="text-xs font-medium text-[#37352F]">{v.label}</span>
-                                            {active && <Icon.Check className="w-3.5 h-3.5 text-[#2383E2] shrink-0" />}
-                                          </div>
-                                          <p className="text-[10px] text-[#9B9A97] truncate mt-0.5">{v.mood}</p>
-                                        </div>
-                                        <button
-                                          onClick={(e) => {
-                                            e.stopPropagation();
-                                            selectMcpVoice(v.id);
-                                            previewMcpVoice(v);
-                                          }}
-                                          className={`px-2 py-1 rounded-md text-[10px] font-medium shrink-0 transition cursor-pointer ${
-                                            isPreviewing
-                                              ? 'bg-[#2383E2] text-white'
-                                              : 'bg-white border border-[#E9E9E7] text-[#5A5852] hover:border-[#37352F]'
-                                          }`}
-                                          title="이 목소리 미리듣기"
-                                        >
-                                          {isPreviewing ? '재생 중' : '미리듣기'}
-                                        </button>
-                                      </div>
-                                    );
-                                  })}
-                                </div>
-                              </div>
-                            </div>
-                          </>
-                        )}
-                      </div>
-                    ) : (
-                      voices.length > 0 && (
-                        <select
-                          value={selectedVoiceURI}
-                          onChange={(e) => handleVoiceChange(e.target.value)}
-                          className="max-w-[130px] px-2 py-1 text-[11px] text-[#5A5852] bg-[#F7F7F5] border border-[#E9E9E7] rounded-md focus:outline-none truncate cursor-pointer"
-                          title="브라우저 기본 음성 선택"
-                        >
-                          {voices.slice(0, 12).map((v) => (
-                            <option key={v.voiceURI} value={v.voiceURI}>
-                              {v.name.replace(/Microsoft |Google /g, '')}
-                            </option>
-                          ))}
-                        </select>
-                      )
-                    )}
-
                     <select
                       value={ttsRate}
                       onChange={(e) => handleTtsRateChange(parseFloat(e.target.value))}
                       className="px-2 py-1 text-[11px] font-medium text-[#5A5852] bg-[#F7F7F5] border border-[#E9E9E7] rounded-md focus:outline-none cursor-pointer"
-                      title="읽기 속도"
+                      title="읽기 속도 (설정에서 0.7x~1.5x 미세 조정)"
                     >
-                      <option value={0.85}>0.85x</option>
-                      <option value={0.95}>0.95x</option>
-                      <option value={1.0}>1.0x</option>
-                      <option value={1.05}>1.05x</option>
-                      <option value={1.2}>1.2x</option>
-                      <option value={1.4}>1.4x</option>
+                      {Array.from(
+                        new Set([0.7, 0.85, 0.95, 1.0, 1.05, 1.2, 1.35, 1.5, Number(ttsRate.toFixed(2))])
+                      )
+                        .sort((a, b) => a - b)
+                        .map((r) => (
+                        <option key={r} value={r}>
+                          {r.toFixed(2)}x
+                        </option>
+                      ))}
                     </select>
                   </div>
                 </div>
@@ -3323,7 +3868,7 @@ ${tagSummary || '(태그 없음)'}`;
                               {activeNotionData.summary.map((bullet, idx) => (
                                 <li key={idx} className="flex items-start gap-2.5 text-sm text-[#37352F] leading-relaxed">
                                   <span className="w-1.5 h-1.5 rounded-full bg-[#37352F] mt-2 shrink-0" />
-                                  <span>{renderHighlightedText(bullet)}</span>
+                                  <span>{renderHighlightedText(bullet, keywordHighlight)}</span>
                                 </li>
                               ))}
                             </ul>
@@ -3384,7 +3929,7 @@ ${tagSummary || '(태그 없음)'}`;
                                               className="flex items-start gap-2 text-sm text-[#37352F] leading-relaxed"
                                             >
                                               <span className="text-[#9B9A97] mt-0.5">–</span>
-                                              <span className="flex-1">{renderHighlightedText(txt)}</span>
+                                              <span className="flex-1">{renderHighlightedText(txt, keywordHighlight)}</span>
                                               {ts !== undefined && (
                                                 <button
                                                   onClick={() => jumpToTime(ts, pg)}
@@ -3535,7 +4080,7 @@ ${tagSummary || '(태그 없음)'}`;
                                     className="text-sm text-[#37352F] leading-relaxed"
                                     title="더블클릭하여 수정"
                                   >
-                                    {renderHighlightedText(item.text)}
+                                    {renderHighlightedText(item.text, keywordHighlight)}
                                   </p>
                                 )}
                                 {(item.page || kws.length > 0) && (
@@ -3619,7 +4164,7 @@ ${tagSummary || '(태그 없음)'}`;
                                   <span>{detectKeywords(item.text).map((k) => `#${k}`).join(' ')}</span>
                                 </div>
                                 <p className="text-xs sm:text-sm text-[#37352F] leading-relaxed">
-                                  {renderHighlightedText(item.text)}
+                                  {renderHighlightedText(item.text, keywordHighlight)}
                                 </p>
                               </div>
                             ))}
