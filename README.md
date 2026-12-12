@@ -332,3 +332,46 @@ python3 -m http.server 8765
   네 번째 JSON(`bid_history_cases.json`)까지 올리고 내려받아 `bid-history-cases` 자리표시자에 주입합니다.
 - 검증: `qa/test_bid_cases.py` — 카드 1,436건 표시, 모달 50행·1/29쪽, 검색 '청소' 986건, 업종 건물 217건, 정렬·페이지 넘김,
   계산기 적용(1,003,567,000원 → 권장 904,470,000원), 모바일 390px 가로 넘침 0, 콘솔 오류 0.
+
+## v6.0 — 웹앱 5종 Firebase 자동 동기화 (2026-12-12)
+
+정호 님 지시 `"홈페이지에 등록된 웹앱은 모두 파이어베이스를 사용해서 자동 동기화 할수 있는 방식으로 바꿔줘."`에 따라,
+잠금 페이지 5종(**매도·세금 `sale-tax` · 경매 낙찰가·세무손익 `bid-tax` · 부동산 수익률 `estate` · 데이터 확인 `tm10` · 전자입찰 `bid`**)의
+브라우저 저장값을 Firebase(Firestore `vault_data`)와 **양방향 자동 동기화**합니다.
+
+- **구조** — `tools/gm_cloud_sync.js`(동기화 모듈) + `tools/cloud_sync.py`(빌드 때 삽입). 각 `build_*_page.py`가 원본을 읽은 뒤
+  `cloud_sync.inject(source, app)`로 **암호화되기 전 원문**에 스크립트를 붙이고, 그 다음 통째로 잠급니다.
+  그래서 Firebase 계정·API 키는 **암호문 안쪽**에만 있고 평문 껍데기 HTML·저장소에는 없습니다(`verify_no_plaintext.py`가 비밀번호를 검사).
+- **문서** — 앱마다 문서 하나: `vault_data/sale_tax_v1`(`GM_SALE_TAX_MULTI_V2`) · `bid_tax_v1`(`auction_calculator_basic_info_v1`) ·
+  `estate_v1`(`estate_saved_targets_v1`) · `tm10_v1`(`SLEEVE_859541_TM10_SLOTS_V3`) · `bid_tracker_v1`(`gm_bid_tracker_v1`).
+  값은 `items[localStorage키] = { t: 마지막 수정 ms, v: 값 }` 형태이고, 삭제는 `d: true` 표시로 남겨 다른 기기에서도 지워집니다.
+  (`secure-vault-repo/firestore.rules`의 `vault_data/{docId}` 소유자 UID 규칙을 그대로 씁니다 — 규칙 재배포 불필요.)
+- **동작** — ① 앱을 열면 클라우드 최신본을 먼저 확인해 이 기기 값과 병합(클라우드가 더 새로우면 반영 후 앱을 한 번 다시 그림,
+  이때만 바깥 껍데기를 새로 고침) ② 앱이 값을 고치면 2.5초 안에 감지해 1.5초 디바운스로 자동 저장 ③ 45초마다(화면이 보일 때) 확인
+  ④ 탭을 닫거나 가릴 때 마지막 변경을 즉시 올림(keepalive).
+- **화면** — 오른쪽 아래 작은 배지 `☁️ 동기화됨 21:47` / `저장 중…` / `⚠️ 동기화 안 됨` / `⬇️ 새 내용 있음`.
+  누르면 패널: 앱·상태·마지막 저장·마지막 확인·문서 경로 + `지금 확인`·`새 내용 불러오기`·`이 기기 내용 올리기`.
+- **인증** — `identitytoolkit` 비밀번호 로그인은 **기기당 한 번**만 하고(refresh 토큰을 `localStorage(gm_sync_auth_v1)`에 보관),
+  이후에는 `securetoken` refresh로 갱신합니다. (Firebase는 짧은 시간에 비밀번호 확인을 반복하면 `QUOTA_EXCEEDED`로 막습니다.)
+- **큰 값** — 한 값이 400KB를 넘으면 `vault_data/<문서>-k<hash>-<n>` 조각 문서로 나눠 저장하고 읽을 때 다시 합칩니다(문서 1MiB 제한 회피).
+- **충돌 규칙** — 키 단위 마지막 수정 시각 비교. 앱을 연 직후(첫 확인)에는 **클라우드 최신본이 우선**이고, 열어 둔 채로 고친 값은
+  **이 기기 값이 우선**입니다. 이 기기에서 처음 동기화할 때 클라우드 값과 다르면 이 기기 값을 올리고 클라우드 값은
+  `localStorage(gm_sync_backup_v1:<문서>:<키>)`에 백업합니다(패널에 안내).
+- **오프라인** — 네트워크가 없으면 배지가 `오프라인 · 이 기기에만 저장`/`동기화 안 됨`으로 바뀌고, 앱은 지금처럼 브라우저에 저장합니다.
+  연결이 돌아오면 자동(또는 `지금 확인`)으로 맞춥니다.
+- **검증** — `qa/test_cloud_sync.py`(5개 앱: 잠금 해제 → 배지 → 값 고치면 클라우드 저장 → 다른 기기 값 감지·반영 → 창을 새로 열면 자동 반영 →
+  콘솔 오류 0), `qa/test_cloud_sync_devices.py`(브라우저 3개로 기기 3대 흉내 + 29KB 값을 15조각으로 나눠 저장·복원).
+  실서비스 확인(2026-12-12 21:49): `https://goodmondaysljh-cyber.github.io/homepage/sale-tax.html` 잠금 해제 → `☁️ 동기화됨`,
+  `GMCloudSync.doc = sale_tax_v1`, 콘솔 오류 0.
+- 재빌드:
+  ```bash
+  python3 personal-homepage/build_sale_tax_page.py   # bid-tax / estate / tm10 / bid 도 같은 방식
+  python3 personal-homepage/verify_no_plaintext.py
+  python3 personal-homepage/verify_tm10_plaintext.py
+  cp personal-homepage/{sale-tax,bid-tax,estate,tm10,bid}.html homepage-repo/ && cd homepage-repo && git add … && git commit && git push
+  ```
+  검사용 빌드는 `GM_SYNC_DOC_SUFFIX=_test python3 build_…_page.py --out /tmp/...` 로 문서 ID를 `_test`로 분리합니다(운영 문서 보호).
+- **주의** — ① 동기화되는 값은 Firestore에 **앱 수준 암호화 없이**(Google 저장 암호화만) 들어갑니다. 소유자 계정만 읽을 수 있습니다.
+  ② Firebase 계정 비밀번호가 5개 페이지 **암호문 안**에 들어 있으므로, 비서실 비밀번호를 아는 사람은 그 값을 꺼낼 수 있습니다
+  (그 사람은 이미 이 앱들의 내용을 볼 수 있는 사람입니다). ③ 값은 키 단위로 통째 교체되므로 같은 키를 두 기기에서 동시에 고치면
+  나중에 저장된 쪽이 남습니다. ④ 구글 드라이브 「전자입찰」 폴더의 `bid.html`도 새 판으로 교체했습니다.
