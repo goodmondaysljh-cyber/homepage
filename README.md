@@ -272,3 +272,17 @@ python3 -m http.server 8765
 - 평문 검사: `verify_no_plaintext.py`에 `check_bid()`를 추가해 `gm_bid_tracker_v1`·`renderTracker`·`bid-tracker-data`·`하한 대비 평균`·공고번호·금액이 암호문 밖에 없는지 확인합니다.
 - 로그인 기록: 페이지 값 `bid`. Firestore 규칙(`secure-vault-repo/firestore.rules`)의 `page in [...]` 목록에 `bid`를 추가해 두었으니, 규칙을 배포해야 이 페이지의 잠금 시도도 알림에 잡힙니다(배포 전에는 기록이 조용히 거부).
 - 재빌드: `python3 personal-homepage/build_bid_page.py` → `python3 personal-homepage/build_single.py --password "$(cat secrets/homepage_vault_password.txt)"` → `python3 personal-homepage/verify_no_plaintext.py` → `homepage-repo`에 `bid.html`·`index.html`·`assets/app-bidtracker.jpg` 복사 후 커밋·푸시 → 드라이브 `index.html`·`bid.html` 동기화.
+
+## v5.0 — 전자입찰: 구글 드라이브가 원본, 웹페이지는 불러오기 (2026-12-12)
+
+- 정호 님 지시 `"전자입찰 구글 드라이버 폴더를 만들어서 웹앱을 저장해주고 입찰 물건을 웹페이지에 올리기전에 구글 드라이버에 저장하여 웹페이지는 불러오는 기능으로 만들어줘"`에 따라, **드라이브를 원본으로 삼는 구조**로 바꿨습니다.
+- **새 폴더**: 드라이브 `웹앱 아카이브(01_완료된_웹앱)`(`1EgXmjCUnrBTsp1CZ_OgWrve7DP3fp4gG`) 아래 **「전자입찰」**(`1Na0uRumwDl8-HKq89yyNSRppEF-kHdF9`). 그 안에 `koreabid_daily.json`(`1WoJdw5zYBUfEV-rdeZs2-FXWuM8Cwbu7`)·`bid-tracker.json`(`1c3L4WpAeo36cFCRFhBVsa6fPVETgSKRG`)을 원본으로 두고, 웹앱 파일(`bid.html`·`bid-src.html`·`build_bid_page.py`)도 같은 폴더에 저장합니다.
+- **설정 파일**: `data/drive_bid_config.json` — `folderId`·`folderUrl`·`dailyFileId`·`trackerFileId`·파일명만 기록(민감정보 없음).
+- **빌드**: `build_bid_page.py`에 `--from-drive`(드라이브에서 두 JSON을 `gog --readonly drive download`로 `work_bid/drive/`에 내려받아 그것으로 빌드)와 `--push-drive`(로컬 JSON을 드라이브의 **기존 파일에 덮어쓰기** — `gog drive upload --replace`, ID가 없으면 폴더에 새로 올리고 설정에 기록)를 넣었습니다. `--push-drive --from-drive`를 함께 쓰면 "드라이브에 저장 → 불러와 빌드"를 한 번에 합니다. 빌드는 드라이브 폴더 링크·동기화 시각을 `bid-drive-config` 자리표시자로 원본 HTML에 넣습니다(암호문 안에만 존재).
+- **웹페이지(☁️ 드라이브 불러오기 버튼)**: 상단 툴바 버튼 → 모달 3단.
+  ① **폴더 바로가기**(전자입찰 폴더 · 빌드 데이터 출처 표기) ② **실시간 드라이브 동기화** — Apps Script 웹앱 URL을 `localStorage(gm_bid_drive_apps_url)`에 저장하면 페이지 로드 시·`지금 불러오기` 시 `koreabid_daily.json`·`bid-tracker.json`을 **JSONP(callback=)로 CORS 없이** 읽어 화면을 갱신. 모달 안 접이식에 **12줄짜리 Apps Script 코드 + 복사 버튼**(폴더 ID 포함)과 배포 5단계 안내. ③ **드라이브 JSON 파일 직접 불러오기** — 드라이브에서 내려받은 파일을 고르면 `recommendations`/`bids`를 보고 종류를 알아내 즉시 반영.
+- 받아 온 데이터는 `localStorage(gm_bid_drive_cache_v1)`에 남겨 다음 방문에도 드라이브 최신본으로 뜨고, **내가 고친 투찰 기록(`gm_bid_tracker_v1`)은 그 위에 우선 적용**됩니다. 빌드 스크립트와 같은 규칙으로 `bidNo·agency·baseAmount·deadline` ↔ `id·org·base·closeAt`을 맞춥니다. 3탭·AES-256-GCM 잠금·비서실 자동 해제는 그대로입니다.
+- 헤더에 **`☁️ 드라이브 연동`** 배지(폴더 링크), 푸터에 `데이터 출처: 구글 드라이브 · 전자입찰 (빌드 시각 · 지금 화면 동기화 시각)`을 표시합니다.
+- 비서실: `data/pickle-office-private.json` `apps.links.bidtracker.drive` = `1Na0uRumwDl8-HKq89yyNSRppEF-kHdF9` → 비서실 「전자입찰」 카드에 **드라이브 폴더** 버튼이 생깁니다.
+- 매일 09:30 스케줄(`🏛️ 코리아비드 전국 전자입찰 매일 추천`) 2번 절차를 "드라이브에 먼저 저장(`--push-drive`) → 드라이브에서 불러와 빌드(`--from-drive`) → 배포"로 바꿨습니다.
+- 재빌드: `python3 personal-homepage/build_bid_page.py --push-drive --from-drive` → `python3 personal-homepage/build_single.py --password "$(cat secrets/homepage_vault_password.txt)"` → `cp tmp/drive_homepage/index.html personal-homepage/index.html` → `python3 personal-homepage/verify_no_plaintext.py` → `homepage-repo`에 `bid.html`·`index.html`·`README.md` 복사 후 커밋·푸시 → 드라이브 `전자입찰` 폴더에 `bid.html`·`bid-src.html`·`build_bid_page.py` 저장 + 홈페이지 드라이브 `index.html`(`14KY-y0hh_TtPDxN5CXBwx81ih-1VeUaP`)·`bid.html`(`1t2LAYajy70KQMpEj8pRuTx-L4hXaeF3H`) 갱신.
