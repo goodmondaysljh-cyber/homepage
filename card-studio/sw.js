@@ -1,48 +1,21 @@
-const CACHE_NAME = 'cardcraft-studio-v1';
-const ASSETS = [
-  './',
-  './index.html',
-  './manifest.json',
-  './css/styles.css',
-  './js/utils.js',
-  './js/templates.js',
-  './js/photo-processor.js',
-  './js/logo-studio.js',
-  './js/card-editor.js',
-  './js/export-share.js',
-  './js/app.js'
-];
-
-self.addEventListener('install', (event) => {
-  event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(ASSETS)).catch(() => {})
-  );
-  self.skipWaiting();
-});
+// CardCraft Studio 서비스 워커 — 자동 동기화 전환(2026-12-12)으로 단일 파일 배포가 되면서
+// 이 SW 는 더 이상 페이지를 캐시하지 않는다. 예전에 설치된 기기가 옛 index.html(캠시)을
+// 계속 보지 않도록, 캐시를 모두 지우고 스스로 등록을 해제한 뒤 페이지를 다시 연다.
+self.addEventListener('install', () => { self.skipWaiting(); });
 
 self.addEventListener('activate', (event) => {
-  event.waitUntil(
-    caches.keys().then((keys) =>
-      Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))
-    )
-  );
-  self.clients.claim();
+  event.waitUntil((async () => {
+    try {
+      const keys = await caches.keys();
+      await Promise.all(keys.map((k) => caches.delete(k)));
+    } catch (e) {}
+    try { await self.registration.unregister(); } catch (e) {}
+    try {
+      const clients = await self.clients.matchAll({ type: 'window' });
+      clients.forEach((c) => { try { c.navigate(c.url); } catch (e) {} });
+    } catch (e) {}
+  })());
 });
 
-self.addEventListener('fetch', (event) => {
-  if (event.request.method !== 'GET') return;
-  event.respondWith(
-    caches.match(event.request).then((cached) => {
-      const fetchPromise = fetch(event.request)
-        .then((response) => {
-          if (response && response.status === 200 && response.type === 'basic') {
-            const clone = response.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
-          }
-          return response;
-        })
-        .catch(() => cached);
-      return cached || fetchPromise;
-    })
-  );
-});
+// 네트워크 우선(캐시에 기대지 않는다)
+self.addEventListener('fetch', () => {});
