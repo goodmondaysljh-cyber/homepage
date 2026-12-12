@@ -260,3 +260,15 @@ python3 -m http.server 8765
 - 로그인 기록: 페이지 값 `tm10`. Firestore 규칙(`secure-vault-repo/firestore.rules`)의 `page in [...]` 목록에는 아직 `tm10`이 없어 **규칙을 배포하기 전까지는 기록이 조용히 거부**됩니다(알림 대상에도 아직 없음).
 - 재빌드: `python3 personal-homepage/build_tm10_page.py` → `python3 personal-homepage/verify_tm10_plaintext.py` → `python3 personal-homepage/build_single.py --password "$(cat secrets/homepage_vault_password.txt)"` → `python3 personal-homepage/verify_no_plaintext.py` → `homepage-repo`에 `tm10.html`·`index.html` 복사 후 커밋·푸시 → 드라이브 `index.html`(`14KY-y0hh_TtPDxN5CXBwx81ih-1VeUaP`) 교체 + `tm10.html` 업로드.
 - 실서비스 확인(2026-12-12 00:50): `tm10.html` 잠금 해제 → 앱 4슬롯·3D·표·도면 정상, 콘솔 오류 0건. 비서실 → 웹앱 아카이브 → `데이터 확인 프로그램 앱 열기` → 같은 창에서 자동 잠금 해제(`sessionStorage.gm_office_session_pw`)로 열림. 화면 캡처는 `downloads/tm10_live_*.png`.
+
+## v4.9 — 전자입찰 웹앱(bid.html) 구축·게시 (2026-12-12)
+
+- 정호 님 지시로 **「전자입찰」 웹앱**을 새로 만들었습니다. 코리아비드 맞춤입찰·나라장터에서 무실적에 맞는 공고를 골라 추천하고, 투찰·개찰을 누적하며, 투찰가를 계산하는 한 페이지입니다. 판별기·매도·세금·경매 손익·데이터 확인과 같은 **PBKDF2-SHA256 310,000회 + AES-256-GCM**(AAD `bid-v1`, 비밀번호는 `secrets/homepage_vault_password.txt`)으로 잠갔습니다.
+- 새 파일: `bid-src.html`(평문 원본) → `build_bid_page.py` → `bid.html`(암호화 배포본). 빌드는 `data/bid-tracker.json`(투찰 4건)과 `data/koreabid_daily.json`(추천 12건)을 원본의 자리표시자에 넣은 뒤 전체를 암호화합니다. 두 JSON은 매일 09:30 「코리아비드 전국 전자입찰 매일 추천」 스케줄이 갱신하고, 같은 스케줄이 `build_bid_page.py`를 다시 돌려 `bid.html`을 재배포하는 구조입니다(필드 이름이 `bidNo`·`agency`·`baseAmount`·`deadline`처럼 달라도 빌드가 화면 형식으로 맞춰 줍니다).
+- 화면 3탭: ① **오늘의 추천 공고** — 적합도(추천/검토/참고)·발주기관·키워드 필터, 카드마다 공고번호·기관·지역·업종·기초/추정·마감·개찰·추천 사유·원문 링크와 `투찰 내역에 등록` ② **투찰·패찰 추적** — 상태 필터·검색, 예정가·1위·순위·복기 메모 수정/삭제, 새 기록 추가, JSON/CSV 내보내기 ③ **투찰가 계산기** — 기초금액·사정률·낙찰하한율·안전 여유로 예정가·하한가·권장 투찰가를 내고 사정률 99.5~100.5% 민감도 표를 보여 줍니다. 상단 KPI는 추천 수·투찰 완료·개찰 완료·평균 투찰률(하한 대비)입니다.
+- **투찰률 기준**: 예정가격이 있으면 `내 투찰가 ÷ 예정가격`(나라장터 표기와 같음)으로, 예정가가 없을 때만 기초금액 대비로 표시합니다. 그래서 울진 91.014%·청소년수련원 87.525%·산림환경연구원 87.547%로 기존 기록과 숫자가 맞습니다.
+- 수정분은 이 브라우저 `localStorage`(`gm_bid_tracker_v1`)에 저장되고 내장 초기 데이터와 병합됩니다(삭제 표시·초기화 지원). 추천 공고를 등록하면 같은 공고번호 기록이 있으면 그 건을 수정하는 쪽으로 열립니다.
+- 연동: `data/pickle-office-private.json` `apps.links.bidtracker.href` = `https://goodmondaysljh-cyber.github.io/homepage/bid.html`, `app.js`에 `webApps.bidtracker`(장점 4개)와 `OFFICE_SAME_TAB`의 `bidtracker: './bid.html'`을 넣어 비서실에서 **비밀번호 재입력 없이 같은 창**에서 열립니다. 아카이브 카드는 `assets/app-bidtracker.jpg`(576×567 잠금 화면 캡처) · `🔒 잠금`, 아카이브 숫자는 13개(완료 12·진행 중 1)로 맞췄습니다.
+- 평문 검사: `verify_no_plaintext.py`에 `check_bid()`를 추가해 `gm_bid_tracker_v1`·`renderTracker`·`bid-tracker-data`·`하한 대비 평균`·공고번호·금액이 암호문 밖에 없는지 확인합니다.
+- 로그인 기록: 페이지 값 `bid`. Firestore 규칙(`secure-vault-repo/firestore.rules`)의 `page in [...]` 목록에 `bid`를 추가해 두었으니, 규칙을 배포해야 이 페이지의 잠금 시도도 알림에 잡힙니다(배포 전에는 기록이 조용히 거부).
+- 재빌드: `python3 personal-homepage/build_bid_page.py` → `python3 personal-homepage/build_single.py --password "$(cat secrets/homepage_vault_password.txt)"` → `python3 personal-homepage/verify_no_plaintext.py` → `homepage-repo`에 `bid.html`·`index.html`·`assets/app-bidtracker.jpg` 복사 후 커밋·푸시 → 드라이브 `index.html`·`bid.html` 동기화.
