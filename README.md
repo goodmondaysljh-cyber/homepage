@@ -286,3 +286,26 @@ python3 -m http.server 8765
 - 비서실: `data/pickle-office-private.json` `apps.links.bidtracker.drive` = `1Na0uRumwDl8-HKq89yyNSRppEF-kHdF9` → 비서실 「전자입찰」 카드에 **드라이브 폴더** 버튼이 생깁니다.
 - 매일 09:30 스케줄(`🏛️ 코리아비드 전국 전자입찰 매일 추천`) 2번 절차를 "드라이브에 먼저 저장(`--push-drive`) → 드라이브에서 불러와 빌드(`--from-drive`) → 배포"로 바꿨습니다.
 - 재빌드: `python3 personal-homepage/build_bid_page.py --push-drive --from-drive` → `python3 personal-homepage/build_single.py --password "$(cat secrets/homepage_vault_password.txt)"` → `cp tmp/drive_homepage/index.html personal-homepage/index.html` → `python3 personal-homepage/verify_no_plaintext.py` → `homepage-repo`에 `bid.html`·`index.html`·`README.md` 복사 후 커밋·푸시 → 드라이브 `전자입찰` 폴더에 `bid.html`·`bid-src.html`·`build_bid_page.py` 저장 + 홈페이지 드라이브 `index.html`(`14KY-y0hh_TtPDxN5CXBwx81ih-1VeUaP`)·`bid.html`(`1t2LAYajy70KQMpEj8pRuTx-L4hXaeF3H`) 갱신.
+
+## v5.1 — 비서실 「앱 열기」는 항상 새 창 (2026-12-12)
+
+정호 님 지시 `"비서실의 앱열기는 항상 새창으로 열어줘"`로, v3.9부터 쓰던 '같은 창에서 열기'(`OFFICE_SAME_TAB`)를 걷어냈습니다.
+
+- 비서실(`#office`)의 **모든 「앱 열기」·「추천 리포트」·「관리 페이지 열기」가 `target="_blank" rel="noopener noreferrer"`** 로 새 창(새 탭)에서 열립니다. 홈페이지 오리진(깃허브 페이지·로컬)에서 열었을 때는 암호 페이지도 이 오리진의 상대 주소(`./daehang.html` 등)로 엽니다.
+- `target=_blank` 만 쓰면 새 탭이 `sessionStorage` 세션을 물려받지 않아 판별기·매도·세금·경매 손익·전자입찰·데이터 확인이 비밀번호를 다시 물어봅니다(Chromium 실측). 그래서 `app.js`의 `openInNewTab()`이 **빈 창을 먼저 열어 잠금을 푼 비밀번호를 새 탭 `sessionStorage`에 옮겨 담은 뒤 주소로 보냅니다** — 새 탭에서도 잠금 화면 없이 바로 열립니다. 새 탭의 `window.opener`는 `null`로 끊고, 가운데 클릭·Ctrl+클릭처럼 브라우저가 직접 여는 경우는 세션 없이 새 탭이 열립니다(필요하면 그 탭에서 비밀번호 입력).
+- 비서실 아카이브 카드의 안내 문구도 "앱 열기는 모두 새 창(새 탭)으로 열립니다"로 고쳤습니다.
+- **주의 — `personal-homepage/index.html`은 빌드 입력 템플릿입니다.** 12-12 v5.0 절차의 `cp tmp/drive_homepage/index.html personal-homepage/index.html`을 실행하면 템플릿이 빌드 결과물로 덮여 다음 `build_single.py`가 실패합니다(템플릿에는 `<link rel="stylesheet" href="styles.css">`·`<script src="app.js"></script>`·`{}` 자리표시자가 있어야 함). 이번에 그 상태에서 템플릿을 복원했습니다. 배포는 `build_single.py` → 결과물을 `homepage-repo/index.html`과 드라이브 `index.html`(`14KY-y0hh_TtPDxN5CXBwx81ih-1VeUaP`)로 복사하는 방식으로 합니다.
+- 실서비스 확인(2026-12-12 19:4x): 30개 연결 링크 전부 `_blank`+`noopener noreferrer`, 「앱 열기」 12개 위반 0, 판별기·매도세금·부동산·경매손익·전자입찰·데이터확인·추천리포트·회비정산 모두 새 탭에서 잠금 화면 없이 열림, 콘솔 오류 0건(`personal-homepage/qa/verify_office_newtab.py`).
+
+## v5.1 — 과거 개찰 1,436건 분석 · 엑셀(.xlsx) 내보내기 · 나라장터 진행 표시 (2026-12-12)
+
+- 정호 님 지시 `"전자입찰 내보내기 csv 파일이 다 깨져(첨부). 전자 입찰 나라장터에서 진행되는 결과를 잘 표시해주고 입찰 금액은 과거 사례를 1000건 이상 분석해서 낙찰 확율을 높을 수 있는 금액을 제시해줘"`에 따라 세 가지를 고쳤습니다.
+- **과거 개찰 1,436건 통계** — 코리아비드 낙찰정보 > 용역 결과에서 업종 `위생관리용역업(216140)`·`건물(시설)관리용역(217130)`, 최근 1년(2026-03-31~2026-12-11) 개찰완료 공고 1,460건을 골라, 건별 개찰결과 상세에서 기초금액·예정가격·사정률·참여업체수·낙찰순위 투찰률·하한선 미달 표시를 읽어 1,436건을 집계했습니다(`data/bid_history_stats.json`, 드라이브 `1zdnjpO2TiZw1MYjtMPQX8qYbEXzojXzL`).
+  - 사정률(예정가/기초×100) 중앙값 99.923% · Q1 99.436 · Q3 100.339 · 최빈 100.00~100.25%.
+  - 1위 낙찰자의 투찰률(기초 대비) 중앙값 88.017% · Q1 87.508 · Q3 88.844.
+  - 하한율 분포는 87.995%(673건) > 87.745%(445건) > 89.995%(268건) 순.
+- **권장 투찰가** — 추천 공고 카드마다 `과거 N건 분석 권장 투찰가` 박스(표준 금액·기초 대비 %·적용 사정률·하한가·전략 3버튼)를 넣고, 계산기 탭에 **보수적(75백분위)/표준(중앙값)/공격적(25백분위)** 3전략 카드와 **사정률 분포 차트·표**를 붙였습니다. 계산기의 사정률 기본값도 과거 중앙값으로 시작합니다.
+- **내보내기** — ① `엑셀(.xlsx)로 내보내기`를 메뉴 첫 항목으로 추가(외부 라이브러리 없이 ZIP+XLSX를 직접 생성, 열 너비·`#,##0`/`0.000` 서식, 머리글 고정·녹색 헤더). ② CSV는 `TextEncoder` 결과 앞에 **UTF-8 BOM 바이트(EF BB BF)를 직접 붙여** 엑셀에서 한글이 깨지지 않게 했고, `2.28E+08` 지수 표기를 없앴습니다.
+- **나라장터 진행 표시** — 투찰·패찰 카드에 `나라장터 투찰 전 / 투찰완료·개찰대기 / 개찰완료·낙찰·패찰` 단계 배지와 `투찰마감 D-3일 전`·`개찰 1일 지남` 배지, 사정률(%), 1위 낙찰가·낙찰하한가와 내 투찰가의 차이(원·%p), 나라장터 공고검색·코리아비드 개찰 바로가기를 넣었습니다.
+- 빌드: `build_bid_page.py`가 세 번째 JSON(`bid_history_stats.json`, `statsFileId`)까지 `--push-drive`/`--from-drive`로 다루고 `bid-history-stats` 자리표시자에 주입합니다.
+- 검증: `personal-homepage/qa/test_bid_v2.py` — 추천 권장박스 12개·전략버튼 36개, 추적 배지 8개·차이 줄 7개·링크 8개, 전략카드 3개·분포막대 25개, xlsx ZIP 유효(openpyxl 로드, `#,##0` 서식), CSV 첫 3바이트 `EF BB BF`, 콘솔 오류 0건.
