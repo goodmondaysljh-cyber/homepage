@@ -977,6 +977,12 @@ export default {
       }, 200, headers);
     }
 
+    // 검증된 출처(내 페이지·로컬·파일 직접 열기)가 아니면 브라우저 호출을 막아
+    // 공공데이터 하루 500건 한도를 남이 소진하지 못하게 한다. (Origin 없는 curl·서버 호출은 통과)
+    if (origin && origin !== 'null' && !ALLOWED_ORIGINS.includes(origin)) {
+      return jsonResponse({ ok: false, error: 'Forbidden origin' }, 403, headers);
+    }
+
     const key = env.DATA_GO_KR_KEY;
     if (!key) {
       return jsonResponse({ ok: false, error: 'DATA_GO_KR_KEY 시크릿이 설정되지 않았습니다' }, 500, headers);
