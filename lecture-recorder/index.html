@@ -1068,14 +1068,19 @@
         };
         blocks.push(current);
       };
-      lines.forEach((line) => {
+      lines.forEach((line, lineIdx) => {
         if (!current) {
           startBlock(line, '');
         } else {
           const last = current.lines[current.lines.length - 1];
+          const nextTopic = lines[lineIdx + 1] && lines[lineIdx + 1].topic ? lines[lineIdx + 1].topic.label : null;
+          const startsTopicRun = Boolean(line.topic && nextTopic === line.topic.label);
           const caseChanged = Boolean(line.caseKey && current.caseKey && line.caseKey !== current.caseKey);
           const topicChanged = Boolean(
-            line.topic && current.topicLabel && line.topic.label !== current.topicLabel && current.lines.length >= 1
+            line.topic &&
+              current.topicLabel &&
+              line.topic.label !== current.topicLabel &&
+              (current.lines.length >= 2 || startsTopicRun)
           );
           const longGap = Boolean(last && line.timeSec - last.timeSec > 120);
           const newRound = Boolean(current.lines.length >= 5 && current.lines[0] && line.speaker === current.lines[0].speaker);
