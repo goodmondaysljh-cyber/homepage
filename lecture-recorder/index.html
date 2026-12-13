@@ -1114,10 +1114,16 @@
           const top = [...list].sort((a, b) => b.score - a.score).slice(0, 2);
           opinions.push({ speaker, lines: top.map((ln) => clipText(ln.text, 110)) });
         });
+        const isQuestion = (ln) => /(\?|까요|나요|인가요)/.test(ln.text);
         const decisionLine = [...block.lines]
           .reverse()
-          .find((ln) => ln !== issueLine && /(결론|정리하면|그래서|따라서|결정|확정|하기로|좋겠|판단|예정|계획|주의|가능|보류)/.test(ln.text));
-        const lastOtherLine = [...block.lines].reverse().find((ln) => ln !== issueLine);
+          .find(
+            (ln) =>
+              ln !== issueLine &&
+              !isQuestion(ln) &&
+              /(결론|정리하면|그래서|따라서|결정|확정|하기로|좋겠|판단|예정|계획|주의|가능|보류)/.test(ln.text)
+          );
+        const lastOtherLine = [...block.lines].reverse().find((ln) => ln !== issueLine && !isQuestion(ln));
         const conclusionLine = decisionLine || lastOtherLine;
         return {
           id: block.id,
@@ -5210,8 +5216,8 @@ ${tagSummary || '(태그 없음)'}`;
                           </div>
 
                           <p className="text-[10px] text-[#9B9A97] leading-relaxed break-words">
-                            은성 게시판에 붙여넣기 좋은 마크다운으로 정리합니다. 사건번호(20XX타경XXXXX)와 경매
-                            키워드(권리분석·임장·대출·세금·명도·입찰가) 전환을 기준으로 토의 블록을 나뉩니다.
+                            은성 게시판에 붙여넣기 좋은 마크다운으로 정리합니다. 사건번호(20XX타경XXXXX)나 경매
+                            키워드(권리분석·임장·대출·세금·명도·입찰가)가 바뀌는 지점에서 토의 블록을 나눕니다.
                           </p>
                         </div>
                       </div>
