@@ -401,3 +401,31 @@ python3 -m http.server 8765
 - **남은 것**: ① Firestore `vault_data/bid_tracker_v1` 문서가 아직 없어 첫 읽기가 404이고 오른쪽 아래 배지가 `동기화 안 됨`으로 보입니다
   — 이 앱에서 기록을 한 번 저장하면 문서가 만들어지며 사라집니다. ② `homepage_login_logs`의 `bid` 규칙이 아직 배포되지 않아
   잠금 해제 기록 POST가 403으로 거부됩니다(콘솔에 1건). 두 건 모두 앱 코드 오류가 아닙니다.
+
+## v6.1 — 강의 녹음기·회비 정산기 무료 공개 전환 (2026-12-13)
+
+정호 님 지시(`"회비 정산기·강의 녹음기를 누구나 비밀번호 없이 완전 무료로"`)로 두 웹앱을 공개 앱으로 정리했습니다.
+
+- **강의 녹음기 = 비밀번호 잠금 제거.** 12-12 밤 Firebase 잠금(`2152a97`·`97a1cff`) 직전 커밋 `ea1c4a1`의
+  깔끔한 버전(브라우저 내장 음성 + 선택적 Gemini TTS + `⚙️ 설정` 3탭 모달, 198KB)을 그대로 복원해
+  `lecture-recorder/index.html`(깃허브 페이지)과 `personal-homepage/lecture-recorder/{src,index}.html`에 넣었습니다.
+  잠금 화면·`locked-payload`·Firebase 동기화(`gm-cloud-*`, `voice-note-cloud.js`)·`vault-jh` 자격증명은 **한 줄도 남기지 않았습니다.**
+  녹음·받아쓰기·요약·음성 재생은 각 사용자의 브라우저(IndexedDB `SmartVoiceNoteDB_v1`, localStorage `svn_*`)에서만 돌아가고,
+  AI 요약·Gemini 음성은 사용자가 ⚙️ 설정에 **자기 Gemini 키**를 넣을 때만 동작합니다.
+- **검사 스크립트 신설**: `verify_lecture_public.py` — 공개본 3개(깃허브 페이지·personal-homepage 2개)에서
+  `vault-jh`·`goodmondaysljh`·`pickle-vault`·`locked-payload`·`firebase`·refresh token·하드코딩 Google 키·잠금 화면 문구를 찾고,
+  앱 코드 4종(`SmartVoiceNoteDB_v1`·`svn_gemini_key`·`startSpeechRecognition`·`synthesizeGeminiSpeech`)이 살아 있는지 확인합니다.
+  결과: **사적 정보 0건 · 앱 코드 4/4**(2026-12-13).
+- **빌드**: 잠금 버전을 만들던 `build_lecture_page.py` 대신 `build_lecture_public.py`를 씁니다.
+  ```bash
+  python3 personal-homepage/build_lecture_public.py     # src.html → index.html + homepage-repo 복사 + 검사
+  ```
+  `src.html`은 이제 cloud 자리표시자(`@@…@@`)가 없는 공개 원본이라, 예전 잠금 빌드는 자리표시자를 못 찾아 **일부러 실패**합니다(잠금 재발 방지).
+- **회비 정산기(`dues.html`)는 12-09 공개 전환(v4.1) 그대로**입니다. 비밀번호 없이 열리고, 관리자 PIN(`1234`, 설정에서 변경)만 남아 있습니다.
+  Firestore `dues_ledger/main_state` 연동(공개 웹 API 키)은 스터디 공유용 설계라 손대지 않았습니다.
+- **홈페이지 아카이브**: `app.js`에 `PUBLIC_APP_PAGES`(`lecture: './lecture-recorder/'`, `dues: './dues.html'`)와
+  `appendPublicAppAction()`을 넣어, 두 앱의 **「앱 열기」는 비서실 잠금을 풀지 않아도** 새 창으로 바로 열립니다.
+  비서실 아카이브 목록과 아카이브 카드 상세 모달(`#app-modal-open`) 양쪽에 나오고, **「드라이브 폴더」만 예전처럼 잠금 뒤**에 있습니다.
+  홈페이지 오리진이 아닌 곳(드라이브 배포본)에서 열면 깃허브 페이지 주소로 엽니다.
+- **드라이브**: `웹앱 아카이브` 폴더의 `index.html`(`16kDhIWqvR_RqIkbWqh4edEXlC1zd0UTN`)을 이 공개본으로 교체했습니다.
+- **검증(실서비스)**: `dues.html`·`lecture-recorder/` 모두 잠금 화면 없이 즉시 열림, 콘솔·페이지 오류 0, 390px 가로 넘침 0.
