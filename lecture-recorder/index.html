@@ -1075,7 +1075,7 @@
           const last = current.lines[current.lines.length - 1];
           const caseChanged = Boolean(line.caseKey && current.caseKey && line.caseKey !== current.caseKey);
           const topicChanged = Boolean(
-            line.topic && current.topicLabel && line.topic.label !== current.topicLabel && current.lines.length >= 2
+            line.topic && current.topicLabel && line.topic.label !== current.topicLabel && current.lines.length >= 1
           );
           const longGap = Boolean(last && line.timeSec - last.timeSec > 120);
           const newRound = Boolean(current.lines.length >= 5 && current.lines[0] && line.speaker === current.lines[0].speaker);
@@ -1109,9 +1109,11 @@
           const top = [...list].sort((a, b) => b.score - a.score).slice(0, 2);
           opinions.push({ speaker, lines: top.map((ln) => clipText(ln.text, 110)) });
         });
-        const conclusionLine = block.lines
-          .filter((ln) => /(결론|정리하면|그래서|따라서|결정|확정|하기로|좋겠|판단|예정|계획|주의|필요)/.test(ln.text))
-          .sort((a, b) => b.score - a.score)[0];
+        const decisionLine = [...block.lines]
+          .reverse()
+          .find((ln) => ln !== issueLine && /(결론|정리하면|그래서|따라서|결정|확정|하기로|좋겠|판단|예정|계획|주의|가능|보류)/.test(ln.text));
+        const lastOtherLine = [...block.lines].reverse().find((ln) => ln !== issueLine);
+        const conclusionLine = decisionLine || lastOtherLine;
         return {
           id: block.id,
           index: idx + 1,
@@ -1120,10 +1122,9 @@
           title: [block.caseKey, topicLabel].filter(Boolean).join(' · '),
           issue: issueLine ? clipText(issueLine.text, 120) : '쟁점이 아직 정리되지 않았습니다.',
           opinions,
-          conclusion:
-            conclusionLine && conclusionLine !== issueLine
-              ? clipText(conclusionLine.text, 130)
-              : '결론은 아직 확정되지 않았습니다. 다음 스터디에서 정리해 보세요.',
+          conclusion: conclusionLine
+            ? clipText(conclusionLine.text, 130)
+            : '결론은 아직 확정되지 않았습니다. 다음 스터디에서 정리해 보세요.',
           keywords: topicSet,
           lineCount: block.lines.length,
         };
@@ -1145,9 +1146,12 @@
           addAction(tg.memo, '본인', `${formatMS(tg.timeSec)} 태그`);
         }
       });
-      const dueRe = /(다음\s*주[^,.\n]{0,14}|이번\s*주[^,.\n]{0,14}|\d{1,2}\s*월\s*\d{1,2}\s*일(?:까지)?|오늘|내일|모레|\d{1,2}일까지)/;
+      const dueRe = /(다음\s*주(?:\s*[월화수목금토일]요일)?(?:까지)?|이번\s*주(?:\s*[월화수목금토일]요일)?(?:까지)?|다음\s*모임(?:까지)?|다음\s*달\s*\d{1,2}\s*일(?:까지)?|\d{1,2}\s*월\s*\d{1,2}\s*일(?:까지)?|오늘|내일|모레)/;
+      const actionVerbRe = /(까지\s*\S*(?:확인|공유|정리|준비|제출|연락|알아보|체크|마무리|정산)|확인하고|확인해|공유하|정리해|준비하|제출하|연락하|알아보|문의하|체크하|다녀오)/;
       lines.forEach((ln) => {
-        if (!/(까지|알아보|확인해|확인하고|공유하|정리해|준비하|제출|연락|문의|체크|다녀오)/.test(ln.text)) return;
+        // 질문은 토의 쟁점이지 할 일이 아니므로 제외
+        if (/(\?|까요|나요|인가요)/.test(ln.text)) return;
+        if (!actionVerbRe.test(ln.text)) return;
         const dueMatch = ln.text.match(dueRe);
         addAction(ln.text, ln.speaker, dueMatch ? dueMatch[1] : '다음 스터디까지');
       });
