@@ -508,7 +508,7 @@
 
             <div>
               <label class="block text-[11px] font-bold text-slate-400 mb-1">③ 브이월드 (V-World) API 키 (선택 · 국토부 지형 레이어)</label>
-              <input id="set-vworld-key" type="text" placeholder="미입력 시 Open-Meteo DEM + CARTO/OSM 사용" class="w-full px-3 py-2.5 rounded-xl bg-oled border border-slate-700 text-xs text-white font-mono focus:outline-none focus:border-cyan-500" />
+              <input id="set-vworld-key" type="text" placeholder="선택 항목 · 미입력 시 Open-Meteo DEM + Esri/OSM 사용" class="w-full px-3 py-2.5 rounded-xl bg-oled border border-slate-700 text-xs text-white font-mono focus:outline-none focus:border-cyan-500" />
             </div>
 
             <div class="grid grid-cols-2 gap-2">
@@ -800,49 +800,245 @@
         { type: 'shop', icon: '🔧', name: '형산강 바이크 정비소', lat: 36.0322, lon: 129.3660, desc: '펑크 수리 · 기본 정비' }
       ];
 
-      const WORKER_JS = `// Cloudflare Workers 무료 중계 서버 (worker.js)
-// Environment Variable: DATA_GO_KR_KEY (공공데이터포털 일반 인증키 Decoding)
+      const WORKER_JS = `// RideOn Korea — Cloudflare Worker API 프록시
+// Environment / Secret: DATA_GO_KR_KEY = 공공데이터포털 일반 인증키(Decoding)
+// Routes: GET /api/kma · /api/weather ?nx=&ny=   |   GET /api/bicycle ?region=&pages=
+//         GET / (health)
+
+const ALLOWED_ORIGINS = [
+  'https://goodmondaysljh-cyber.github.io',
+  'http://localhost:8080',
+  'http://127.0.0.1:8080',
+  'http://localhost:3000',
+  'http://127.0.0.1:3000'
+];
+
+function corsHeaders(origin) {
+  const allow = ALLOWED_ORIGINS.includes(origin)
+    ? origin
+    : (origin === 'null' ? 'null' : ALLOWED_ORIGINS[0]);
+  return {
+    'Access-Control-Allow-Origin': allow,
+    'Access-Control-Allow-Methods': 'GET, OPTIONS',
+    'Access-Control-Allow-Headers': 'Content-Type',
+    'Access-Control-Max-Age': '86400',
+    'Vary': 'Origin'
+  };
+}
+
+// 공공데이터포털 API는 성공 코드를 '00'으로도 '0'으로도 준다
+function isOkCode(code) {
+  if (code === undefined || code === null) return true;
+  const t = String(code).trim();
+  return t === '00' || t === '0' || Number(t) === 0;
+}
+
+function jsonResponse(obj, status, headers) {
+  return new Response(JSON.stringify(obj), {
+    status: status || 200,
+    headers: Object.assign({}, headers, {
+      'Content-Type': 'application/json; charset=utf-8',
+      'Cache-Control': 'no-store'
+    })
+  });
+}
+
+// KST 기준 초단기실황 발표시각 (매시 :00, 약 :40 이후 제공) → 40분 전으로 계산
+function kmaBase(hourShift) {
+  const shift = (hourShift || 0);
+  const kst = new Date(Date.now() + 9 * 3600 * 1000 - 40 * 60 * 1000 - shift * 3600 * 1000);
+  const y = kst.getUTCFullYear();
+  const m = String(kst.getUTCMonth() + 1).padStart(2, '0');
+  const d = String(kst.getUTCDate()).padStart(2, '0');
+  const h = String(kst.getUTCHours()).padStart(2, '0');
+  return { date: \`\${y}\${m}\${d}\`, time: \`\${h}00\` };
+}
+
+async function fetchKma(key, nx, ny) {
+  let lastText = '';
+  for (let shift = 0; shift <= 2; shift++) {
+    const base = kmaBase(shift);
+    const target = 'https://apis.data.go.kr/1360000/VilageFcstInfoService_2.0/getUltraSrtNcst'
+      + '?serviceKey=' + encodeURIComponent(key)
+      + '&numOfRows=20&pageNo=1&dataType=JSON'
+      + '&base_date=' + base.date + '&base_time=' + base.time
+      + '&nx=' + encodeURIComponent(nx) + '&ny=' + encodeURIComponent(ny);
+    const res = await fetch(target, { headers: { Accept: 'application/json' } });
+    const text = await res.text();
+    lastText = text;
+    let parsed = null;
+    try { parsed = JSON.parse(text); } catch (e) { parsed = null; }
+    const header = parsed && parsed.response && parsed.response.header;
+    if (header && isOkCode(header.resultCode)) {
+      const body = parsed.response.body;
+      const items = body && body.items && body.items.item;
+      return {
+        ok: true,
+        passedAt: { base_date: base.date, base_time: base.time },
+        response: { header: header, body: body },
+        items: Array.isArray(items) ? items : (items ? [items] : [])
+      };
+    }
+    const rc = header && header.resultCode;
+    // 발표 직후 자료가 아직 없을 때(NO_DATA) 이전 시간대로 재시도
+    if (rc && String(rc).trim() !== '03' && !isOkCode(rc)) {
+      return { ok: false, code: rc, message: (header && header.resultMsg) || 'KMA API 오류', raw: text.slice(0, 400) };
+    }
+  }
+  return { ok: false, code: 'NO_DATA', message: '기상청 초단기실황 자료 없음', raw: lastText.slice(0, 400) };
+}
+
+async function fetchBicycle(key, region, pages) {
+  const collected = [];
+  let total = 0;
+  for (let page = 1; page <= pages; page++) {
+    let target = 'https://apis.data.go.kr/1741000/bicycle_parking_info/info'
+      + '?serviceKey=' + encodeURIComponent(key)
+      + '&pageNo=' + page + '&numOfRows=100&type=json';
+    if (region) target += '&cond[LCTN_LOTNO_ADDR::LIKE]=' + encodeURIComponent(region);
+    const res = await fetch(target, { headers: { Accept: 'application/json' } });
+    const text = await res.text();
+    let parsed = null;
+    try { parsed = JSON.parse(text); } catch (e) { parsed = null; }
+    const header = parsed && parsed.response && parsed.response.header;
+    if (!header) {
+      if (page === 1) return { ok: false, code: 'BAD_RESPONSE', message: '자전거보관소 API 응답을 해석하지 못했습니다', raw: text.slice(0, 400) };
+      break;
+    }
+    if (header.resultCode && !isOkCode(header.resultCode)) {
+      return { ok: false, code: header.resultCode, message: header.resultMsg || '자전거보관소 API 오류', raw: text.slice(0, 400) };
+    }
+    const body = parsed.response.body || {};
+    total = Number(body.totalCount) || total;
+    let list = body.items && body.items.item;
+    if (!list) break;
+    if (!Array.isArray(list)) list = [list];
+    collected.push.apply(collected, list);
+    if (collected.length >= total) break;
+  }
+
+  // 같은 시설의 날짜별 이력이 여러 행으로 오므로 MNG_NO 기준 최신 행만 남기고, 삭제(D) 행은 제외
+  const byFacility = new Map();
+  for (const it of collected) {
+    if (String(it.DAT_UPDT_SE || '').toUpperCase() === 'D') continue;
+    const k = it.MNG_NO || (it.BCCL_STRGE_NM + '|' + it.WGS84_LAT + '|' + it.WGS84_LOT);
+    const prev = byFacility.get(k);
+    if (!prev || String(it.DAT_CRTR_YMD || '') >= String(prev.DAT_CRTR_YMD || '')) byFacility.set(k, it);
+  }
+
+  const items = [];
+  for (const it of byFacility.values()) {
+    const lat = parseFloat(it.WGS84_LAT);
+    const lon = parseFloat(it.WGS84_LOT);
+    if (isNaN(lat) || isNaN(lon)) continue;
+    items.push({
+      BCCL_STRGE_NM: it.BCCL_STRGE_NM || '',
+      WGS84_LAT: lat,
+      WGS84_LOT: lon,
+      AIRPMP_FRNSH_YN: it.AIRPMP_FRNSH_YN || 'N',
+      AIRPMP_TYPE_NM: it.AIRPMP_TYPE_NM || '',
+      KPNGBX_CNT: it.KPNGBX_CNT || '',
+      INSTL_SHP: it.INSTL_SHP || '',
+      LCTN_LOTNO_ADDR: it.LCTN_LOTNO_ADDR || '',
+      LCTN_ROAD_NM_ADDR: it.LCTN_ROAD_NM_ADDR || '',
+      MNG_INST_NM: it.MNG_INST_NM || '',
+      MNG_INST_TELNO: it.MNG_INST_TELNO || '',
+      MNG_NO: it.MNG_NO || ''
+    });
+  }
+  // 공기주입기 있는 곳 먼저, 그다음 이름순
+  items.sort(function (a, b) {
+    const pa = a.AIRPMP_FRNSH_YN === 'Y' ? 0 : 1;
+    const pb = b.AIRPMP_FRNSH_YN === 'Y' ? 0 : 1;
+    if (pa !== pb) return pa - pb;
+    return String(a.BCCL_STRGE_NM).localeCompare(String(b.BCCL_STRGE_NM), 'ko');
+  });
+  return { ok: true, region: region || '전국', totalRows: total, count: items.length, items: items };
+}
+
 export default {
   async fetch(request, env, ctx) {
-    const cors = {
-      'Access-Control-Allow-Origin': '*',
-      'Access-Control-Allow-Methods': 'GET, OPTIONS',
-      'Content-Type': 'application/json; charset=utf-8'
-    };
-    if (request.method === 'OPTIONS') return new Response(null, { headers: cors });
-
     const url = new URL(request.url);
+    const origin = request.headers.get('Origin') || '';
+    const headers = corsHeaders(origin);
+
+    if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers });
+    if (request.method !== 'GET' && request.method !== 'HEAD') {
+      return jsonResponse({ ok: false, error: 'Method Not Allowed' }, 405, headers);
+    }
+
+    if (url.pathname === '/' || url.pathname === '/health') {
+      return jsonResponse({
+        ok: true,
+        service: 'rideon-korea-api',
+        routes: ['/api/kma?nx=102&ny=95', '/api/weather?nx=102&ny=95', '/api/bicycle?region=포항시&pages=2'],
+        time: new Date().toISOString()
+      }, 200, headers);
+    }
+
+    const key = env.DATA_GO_KR_KEY;
+    if (!key) {
+      return jsonResponse({ ok: false, error: 'DATA_GO_KR_KEY 시크릿이 설정되지 않았습니다' }, 500, headers);
+    }
+
     const cache = caches.default;
-    const cached = await cache.match(request);
-    if (cached) return cached;
+    const cacheKey = new Request(url.toString(), { method: 'GET' });
+    try {
+      const hit = await cache.match(cacheKey);
+      if (hit) {
+        const body = await hit.text();
+        return new Response(body, {
+          status: 200,
+          headers: Object.assign({}, headers, {
+            'Content-Type': 'application/json; charset=utf-8',
+            'Cache-Control': 'public, max-age=300',
+            'X-RideOn-Cache': 'HIT'
+          })
+        });
+      }
+    } catch (e) { /* cache 미사용 환경 무시 */ }
 
-    const key = encodeURIComponent(env.DATA_GO_KR_KEY || '');
-    let target = '';
+    let payload = null;
+    let status = 200;
 
-    // 1. 기상청 초단기실황 API (getUltraSrtNcst)
-    if (url.pathname === '/api/kma') {
+    if (url.pathname === '/api/kma' || url.pathname === '/api/weather') {
       const nx = url.searchParams.get('nx') || '102';
       const ny = url.searchParams.get('ny') || '95';
-      const kst = new Date(Date.now() + 9 * 3600000 - 45 * 60000);
-      const baseDate = kst.toISOString().slice(0, 10).replace(/-/g, '');
-      const baseTime = String(kst.getUTCHours()).padStart(2, '0') + '00';
-      target = \`https://apis.data.go.kr/1360000/VilageFcstInfoService_2.0/getUltraSrtNcst?serviceKey=\${key}&numOfRows=10&pageNo=1&dataType=JSON&base_date=\${baseDate}&base_time=\${baseTime}&nx=\${nx}&ny=\${ny}\`;
-    }
-    // 2. 전국자전거보관소·공기주입기 표준데이터 API
-    else if (url.pathname === '/api/bicycle') {
-      const instt = encodeURIComponent(url.searchParams.get('insttNm') || '포항시');
-      target = \`https://api.data.go.kr/openapi/tn_pubr_public_bcycl_dpstry_api?serviceKey=\${key}&pageNo=1&numOfRows=100&type=json&insttNm=\${instt}\`;
+      const result = await fetchKma(key, nx, ny);
+      if (result.ok) {
+        payload = { ok: true, source: 'KMA getUltraSrtNcst', grid: { nx: nx, ny: ny }, passedAt: result.passedAt, response: result.response, items: result.items };
+      } else {
+        payload = result;
+        status = 502;
+      }
+    } else if (url.pathname === '/api/bicycle') {
+      const region = (url.searchParams.get('region') || url.searchParams.get('insttNm') || '').trim();
+      const pages = Math.min(Math.max(parseInt(url.searchParams.get('pages') || '2', 10) || 2, 1), 3);
+      const result = await fetchBicycle(key, region, pages);
+      payload = result;
+      status = result.ok ? 200 : 502;
     } else {
-      return new Response(JSON.stringify({ ok: false, error: 'Not Found' }), { status: 404, headers: cors });
+      return jsonResponse({ ok: false, error: 'Not Found', path: url.pathname }, 404, headers);
     }
 
-    const res = await fetch(target);
-    const out = new Response(await res.text(), {
-      status: res.status,
-      headers: { ...cors, 'Cache-Control': 'public, max-age=600' }
+    const bodyText = JSON.stringify(payload);
+    if (status === 200) {
+      try {
+        ctx.waitUntil(cache.put(cacheKey, new Response(bodyText, {
+          status: 200,
+          headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'public, max-age=300' }
+        })));
+      } catch (e) { /* noop */ }
+    }
+
+    return new Response(bodyText, {
+      status: status,
+      headers: Object.assign({}, headers, {
+        'Content-Type': 'application/json; charset=utf-8',
+        'Cache-Control': status === 200 ? 'public, max-age=300' : 'no-store',
+        'X-RideOn-Cache': 'MISS'
+      })
     });
-    ctx.waitUntil(cache.put(request, out.clone()));
-    return out;
   }
 };`;
 
@@ -854,8 +1050,8 @@ export default {
           gpsMode: 'sim', // 'sim' | 'real'
           regionName: '',
           autoPauseKmh: 2.0,
-          kakaoKey: '',
-          workerUrl: '',
+          kakaoKey: '721cbb75b99a20d87bb1fd0894cead06',
+          workerUrl: 'https://rideon-api.goodmondaysljh.workers.dev',
           vworldKey: ''
         },
         apiStatus: {
@@ -913,8 +1109,8 @@ export default {
         roomCode: 'EUNSEONG-2026',
         riders: [
           { name: '김선두 (리더)', gapM: 170, speed: 26.8, angle: -18, role: 'leader' },
-          { name: '박효승', gapM: 55, speed: 24.5, angle: 22, role: 'member' },
-          { name: '최시영', gapM: -530, speed: 19.4, angle: 168, role: 'member' }
+          { name: '강민수', gapM: 55, speed: 24.5, angle: 22, role: 'member' },
+          { name: '윤서연', gapM: -530, speed: 19.4, angle: 168, role: 'member' }
         ],
 
         history: [],
@@ -1156,32 +1352,37 @@ export default {
         }
 
         try {
-          const res = await fetch(`${worker}/api/bicycle?insttNm=${encodeURIComponent(region)}`);
+          const res = await fetch(`${worker}/api/bicycle?region=${encodeURIComponent(region)}&pages=2`);
           if (!res.ok) throw new Error('HTTP ' + res.status);
           const json = await res.json();
-          const rawItems = json?.response?.body?.items || json?.items || [];
+          if (json && json.ok === false) throw new Error(json.message || json.error || 'API 오류');
+          // Worker(행정안전부_자전거보관소정보 조회서비스) 응답은 items 배열로 정규화되어 내려온다.
+          const rawItems = json?.items || json?.response?.body?.items?.item || [];
+          const list = Array.isArray(rawItems) ? rawItems : [rawItems];
 
-          const parsed = rawItems
+          const parsed = list
             .map((it) => {
-              const pLat = parseFloat(it.latitude || it.lat);
-              const pLon = parseFloat(it.longitude || it.lng || it.lon);
+              const pLat = parseFloat(it.WGS84_LAT ?? it.latitude ?? it.lat);
+              const pLon = parseFloat(it.WGS84_LOT ?? it.longitude ?? it.lng ?? it.lon);
               if (isNaN(pLat) || isNaN(pLon)) return null;
-              const hasPump = String(it.airInjectorYn || it.airPumpYn || '').toUpperCase() === 'Y';
-              const cap = it.cstdyCo || it.capacity || '-';
+              const hasPump = String(it.AIRPMP_FRNSH_YN ?? it.airInjectorYn ?? it.airPumpYn ?? '').toUpperCase() === 'Y';
+              const cap = it.KPNGBX_CNT ?? it.cstdyCo ?? it.capacity ?? '-';
+              const addr = it.LCTN_ROAD_NM_ADDR || it.LCTN_LOTNO_ADDR || '';
               return {
                 type: 'pump',
                 icon: hasPump ? '💨' : '🚲',
-                name: it.bcyclDpstryNm || it.name || `${region} 자전거보관소`,
+                name: it.BCCL_STRGE_NM || it.bcyclDpstryNm || it.name || `${region} 자전거보관소`,
                 lat: pLat,
                 lon: pLon,
-                desc: `공공데이터 · 보관 ${cap}대 · 공기주입기 ${hasPump ? '있음' : '없음'}`
+                desc: `공공데이터 · 보관 ${cap || '-'}대 · 공기주입기 ${hasPump ? '있음' : '없음'}${addr ? ' · ' + addr : ''}`
               };
             })
             .filter(Boolean);
 
           if (parsed.length > 0) {
+            const pumpCount = parsed.filter((p) => p.icon === '💨').length;
             state.dynamicInfraPois = parsed;
-            state.apiStatus.bicycle = { live: true, detail: `${region} 보관소·공기주입기 ${parsed.length}건 실측 수신` };
+            state.apiStatus.bicycle = { live: true, detail: `${region} 보관소 ${parsed.length}건 · 공기주입기 ${pumpCount}곳 실측 수신` };
             showToast(`${region} 자전거 인프라 ${parsed.length}건 로드 완료!`, 'success');
           } else {
             state.dynamicInfraPois = DEFAULT_BICYCLE_INFRA.slice();
@@ -1313,9 +1514,15 @@ export default {
         container.innerHTML = '';
 
         leafletMap = L.map('map-container', { center: [state.lat, state.lng], zoom: 14, zoomControl: false });
-        darkTile = L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
-          attribution: '&copy; OSM &copy; CARTO', maxZoom: 19
-        });
+        // 무료 다크 베이스맵 (CARTO dark_all은 API 키 워터마크가 찍혀 Esri Dark Gray Canvas로 교체)
+        darkTile = L.layerGroup([
+          L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}', {
+            attribution: '&copy; Esri &copy; HERE, Garmin, OpenStreetMap contributors', maxZoom: 19, maxNativeZoom: 16
+          }),
+          L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}', {
+            maxZoom: 19, maxNativeZoom: 16
+          })
+        ]);
         lightTile = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
           attribution: '&copy; OpenStreetMap', maxZoom: 19
         });
@@ -2210,7 +2417,12 @@ export default {
       window.addEventListener('load', async () => {
         try {
           const s = localStorage.getItem(SETTINGS_KEY);
-          if (s) state.settings = { ...state.settings, ...JSON.parse(s) };
+          if (s) {
+            const saved = JSON.parse(s) || {};
+            // 예전에 빈 값으로 저장된 키 항목이 기본값(내장 키·Worker URL)을 덮어쓰지 않게 한다
+            ['kakaoKey', 'workerUrl'].forEach((k) => { if (!saved[k]) delete saved[k]; });
+            state.settings = { ...state.settings, ...saved };
+          }
           const h = localStorage.getItem(HISTORY_KEY);
           if (h) state.history = JSON.parse(h);
           const st = localStorage.getItem(STAMPS_KEY);
