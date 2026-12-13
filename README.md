@@ -439,3 +439,14 @@ python3 -m http.server 8765
   python3 personal-homepage/qa/test_public_apps.py
   ```
   (이 작업 환경의 chromium-headless-shell 은 `libnspr4` 등이 없어 실행되지 않아, 필요한 `.so` 를 `work_tmp/chromedeps` 에 풀어 두고 위처럼 실행합니다.)
+
+## v6.2 — 아카이브에 RideOn Korea 추가 (2026-12-14)
+
+자전거 라이딩 웹앱 `rideon/`을 아카이브 15번째 카드와 비서실 목록에 올렸습니다.
+
+- **`app.js` `webApps.rideon`** — 상태 `done`, kicker `자전거 · 5개 API 연결`, 장점 4개(기상청 초단기실황 · 행정안전부 자전거보관소 · 카카오맵·국토종주 인증센터 · Worker 뒤의 키).
+- **`index.html` 아카이브 카드** — `data-app-id="rideon"`, 썸네일 `assets/app-rideon.jpg`(카카오맵·실시간 속도계 화면, 768×576), 태그 `공개`. 머리·비서실 숫자는 `syncArchiveCounts()`가 세므로 문구만 `15개 · 완료 14 · 진행 중 1`로 맞췄습니다.
+- **비서실 `앱 열기`** — `data/pickle-office-private.json`의 `apps.links.rideon` = `https://goodmondaysljh-cyber.github.io/homepage/rideon/` + 드라이브 폴더 `14l6KO65pLI_E-NrJNMgra6d7iwN42QpJ`(RideOn Korea). 잠금을 푼 뒤 새 창으로 열립니다(비밀번호 재입력 없음).
+- **API 키** — 카카오 JavaScript 키는 공개 클라이언트 키라 페이지에 그대로 있고, 공공데이터포털 인증키는 Cloudflare Worker 시크릿(`DATA_GO_KR_KEY`)에만 있습니다. 홈페이지 공개 HTML에는 어느 쪽도 새로 들어가지 않습니다.
+- 재빌드: `python3 personal-homepage/build_single.py --password "$(cat secrets/homepage_vault_password.txt)"` → `verify_no_plaintext.py` → `homepage-repo`에 `index.html`·`assets/app-rideon.jpg` 복사 후 커밋·푸시 → 드라이브 `index.html`(`14KY-y0hh_TtPDxN5CXBwx81ih-1VeUaP`) 동기화.
+- 검증: `python3 personal-homepage/qa/test_rideon.py` — 390px·1280px 가로 넘침 0, 콘솔·페이지 오류 0, 5대 API 「실측 연결됨」, 지도 엔진 Kakao Map.
