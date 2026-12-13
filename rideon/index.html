@@ -1381,9 +1381,18 @@ export default {
 
           if (parsed.length > 0) {
             const pumpCount = parsed.filter((p) => p.icon === '💨').length;
-            state.dynamicInfraPois = parsed;
-            state.apiStatus.bicycle = { live: true, detail: `${region} 보관소 ${parsed.length}건 · 공기주입기 ${pumpCount}곳 실측 수신` };
-            showToast(`${region} 자전거 인프라 ${parsed.length}건 로드 완료!`, 'success');
+            // 보관소가 수십 곳이면 지도가 마커로 덮이므로, 현재 위치에서 가까운 15곳만 얹는다
+            const dist = (p) => {
+              const dLat = (p.lat - lat) * 111.0;
+              const dLon = (p.lon - lng) * 88.0;
+              return dLat * dLat + dLon * dLon;
+            };
+            const sorted = parsed.slice().sort((a, b) => dist(a) - dist(b));
+            const shown = sorted.slice(0, 15);
+            state.dynamicInfraPois = shown;
+            const moreTxt = parsed.length > shown.length ? ` (지도에는 가까운 ${shown.length}곳)` : '';
+            state.apiStatus.bicycle = { live: true, detail: `${region} 보관소 ${parsed.length}곳 · 공기주입기 ${pumpCount}곳 실측${moreTxt}` };
+            showToast(`${region} 자전거 인프라 ${parsed.length}곳 로드 완료!${parsed.length > state.dynamicInfraPois.length ? ` (지도 ${state.dynamicInfraPois.length}곳)` : ''}`, 'success');
           } else {
             state.dynamicInfraPois = DEFAULT_BICYCLE_INFRA.slice();
             state.apiStatus.bicycle = { live: true, detail: `${region} 조회 0건 (기본 데이터 유지)` };
