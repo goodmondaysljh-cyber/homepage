@@ -234,14 +234,212 @@
     const DEFAULT_TITLE = '제목 없는 노트';
     const RADAR_KEYWORDS = ['시험', '중요', '핵심', '마감', '결정', '필수', '기한', '과제', '출제', '확인', '확정', '일정'];
 
-    const SAMPLE_UTTERANCES = [
-      '오늘 회의의 가장 핵심 목표는 4분기 신규 AI 학습 서비스 런칭 일정을 최종 확정하는 것입니다.',
-      '특히 이번 주 금요일 오후 6시까지 디자인 시안 마감을 반드시 지켜주셔야 합니다.',
-      '다음 주 중간고사 시험에는 수요의 가격탄력성 공식과 그래프 비교 문제가 꼭 출제됩니다.',
-      '결제 모듈 연동 건은 김대리님이 내일까지 API 스펙을 확인하고 팀에 공유하기로 결정했습니다.',
-      '이 개념은 실무와 시험 모두에서 정말 중요하니까 필수 체크리스트로 따로 정리해 두세요.',
-      '최종 프로젝트 보고서 제출 기한은 다음 달 15일이며, 과제 누락 시 감점이 있으니 주의하세요.',
+    // -------------------------------------------------------------------------
+    // 🎤 보이스 포커스(잡음 제거) 강도 — ⚙️ 설정 → 녹음 · 화면
+    // -------------------------------------------------------------------------
+    const NOISE_MODE_STANDARD = 'standard';
+    const NOISE_MODE_FOCUS = 'voice_focus';
+    const NOISE_MODE_OFF = 'off';
+    const DEFAULT_NOISE_MODE = NOISE_MODE_FOCUS;
+    const NOISE_MODES = [
+      {
+        id: NOISE_MODE_STANDARD,
+        label: '표준',
+        desc: '브라우저 기본 잡음 억제(에코 캔슬링 · 노이즈 서프레션 · 자동 게인)만 씁니다.',
+      },
+      {
+        id: NOISE_MODE_FOCUS,
+        label: '강력 보이스 포커스',
+        desc: '고음·저음 필터 + 목소리 대역 부스트 + 압축기 + 음성 게이트로 사람 목소리만 남깁니다.',
+      },
+      {
+        id: NOISE_MODE_OFF,
+        label: '끄기',
+        desc: '가공 없이 마이크 원음을 그대로 녹음합니다.',
+      },
     ];
+    function getNoiseMode(id) {
+      return NOISE_MODES.find((m) => m.id === id) || NOISE_MODES[1];
+    }
+
+    // -------------------------------------------------------------------------
+    // 👥 화자 분리 — 톤(피치·스펙트럼) · 말투 프로파일
+    // -------------------------------------------------------------------------
+    const SPEAKER_COLORS = ['#2383E2', '#0F7B6C', '#6940A5', '#D9730D', '#AD1A72', '#B45309'];
+    const MAX_SPEAKERS = 6;
+
+    // 샘플 발화 — 진행자(교수님) · 참석자 A · 참석자 B가 섞여 나오는 강의 시나리오
+    // (마이크 없이도 화자 분리 · 화자별 분리 요약을 바로 체험할 수 있게 한다)
+    const SAMPLE_DIALOGUE = [
+      { speaker: 1, pitchHz: 118, style: '설명형', text: '오늘 강의의 핵심 목표는 4분기 신규 AI 학습 서비스 런칭 일정을 최종 확정하는 것입니다.' },
+      { speaker: 3, pitchHz: 236, style: '질문형', text: '교수님, 그러면 결제 모듈 연동 일정도 이번 주 안에 확정되는 건가요?' },
+      { speaker: 1, pitchHz: 121, style: '존댓말', text: '네, 결제 모듈은 이번 주 금요일 오후 6시까지 디자인 시안 마감 후 다음 주 월요일에 연동을 시작합니다.' },
+      { speaker: 2, pitchHz: 176, style: '존댓말', text: '제가 API 스펙을 내일까지 정리해서 팀에 공유하겠습니다.' },
+      { speaker: 1, pitchHz: 116, style: '설명형', text: '이 개념은 실무와 시험 모두에서 정말 중요하니까 필수 체크리스트로 따로 정리해 두세요.' },
+      { speaker: 3, pitchHz: 241, style: '질문형', text: '중간고사 시험에는 수요의 가격탄력성 공식과 그래프 비교 문제가 출제될까요?' },
+      { speaker: 1, pitchHz: 123, style: '존댓말', text: '네, 공식과 그래프 비교 문제는 꼭 출제되니 두 문제 모두 꼭 확인해 주세요.' },
+      { speaker: 2, pitchHz: 179, style: '명령·요청형', text: '보고서 초안은 제가 다음 달 15일까지 제출 기한에 맞춰 준비하겠습니다.' },
+      { speaker: 1, pitchHz: 119, style: '설명형', text: '최종 프로젝트 보고서 제출 기한은 다음 달 15일이며, 과제 누락 시 감점이 있으니 주의하세요.' },
+      { speaker: 3, pitchHz: 233, style: '질문형', text: '혹시 발표 자료 마감도 같은 날짜로 맞추면 될까요?' },
+      { speaker: 2, pitchHz: 181, style: '존댓말', text: '발표 자료는 제가 금요일까지 정리해서 공유하기로 결정했습니다.' },
+      { speaker: 1, pitchHz: 122, style: '존댓말', text: '좋습니다. 오늘 결정된 일정은 세 가지이니 모두 일정 탭에서 확인하고 실행해 주세요.' },
+    ];
+
+    // 발화 톤(저음·중음·고음) 판정 — 피치(Hz) 기준
+    function toneLabelFromPitch(pitchHz) {
+      if (!pitchHz || pitchHz <= 0) return '톤 미측정';
+      if (pitchHz < 145) return '저음';
+      if (pitchHz < 205) return '중음';
+      return '고음';
+    }
+
+    // 말투(존댓말 · 질문형 · 명령·요청형 · 설명형) 판정
+    function detectSpeakingStyle(text) {
+      const t = (text || '').trim();
+      if (!t) return '설명형';
+      if (/(\?|까요|나요|인가요|될까요|있을까요|어떨까요|맞나요)/.test(t)) return '질문형';
+      if (/(하세요|해주세요|해 주세요|하십시오|바랍니다|주시기|마세요|해야 합니다)/.test(t)) return '명령·요청형';
+      if (/(습니다|입니다|합니다|됩니다|해요|예요|이에요|십니다)/.test(t)) return '존댓말';
+      return '설명형';
+    }
+
+    // 발화 길이 추정(초) — 한국어 기준 초당 약 5자
+    function estimateUtteranceSeconds(text) {
+      const chars = (text || '').replace(/\s+/g, '').length;
+      return Math.max(1.4, chars / 5.2);
+    }
+
+    // 시간영역 파형에서 피치(Hz) 근사 — 4배 다운샘플 자기상관(가볍게 10Hz 주기로 호출)
+    function estimatePitchHz(timeData, sampleRate) {
+      const step = 4;
+      const n = Math.floor(timeData.length / step);
+      if (n < 200) return 0;
+      const buf = new Float32Array(n);
+      let energy = 0;
+      for (let i = 0; i < n; i++) {
+        buf[i] = timeData[i * step];
+        energy += buf[i] * buf[i];
+      }
+      if (energy / n < 8e-6) return 0;
+      const sr = sampleRate / step;
+      const minLag = Math.max(8, Math.floor(sr / 400));
+      const maxLag = Math.min(Math.floor(sr / 70), Math.floor(n / 2));
+      const win = Math.min(n - maxLag, 700);
+      if (win < 120) return 0;
+      let bestLag = 0;
+      let bestScore = 0;
+      for (let lag = minLag; lag <= maxLag; lag++) {
+        let corr = 0;
+        let e1 = 0;
+        let e2 = 0;
+        for (let i = 0; i < win; i++) {
+          const a = buf[i];
+          const b = buf[i + lag];
+          corr += a * b;
+          e1 += a * a;
+          e2 += b * b;
+        }
+        const score = corr / Math.sqrt(e1 * e2 + 1e-9);
+        if (score > bestScore) {
+          bestScore = score;
+          bestLag = lag;
+        }
+      }
+      if (!bestLag || bestScore < 0.34) return 0;
+      const hz = sr / bestLag;
+      return hz >= 65 && hz <= 420 ? Math.round(hz) : 0;
+    }
+
+    // 주파수 스펙트럼 중심 주파수(Hz) — 목소리 대역(4kHz 이하) 가중 평균
+    function spectralCentroid(freqData, sampleRate, fftSize) {
+      const binHz = sampleRate / fftSize;
+      const maxBin = Math.min(freqData.length, Math.max(2, Math.floor(4000 / binHz)));
+      let num = 0;
+      let den = 0;
+      for (let i = 1; i < maxBin; i++) {
+        const p = freqData[i] / 255;
+        num += i * binHz * p;
+        den += p;
+      }
+      return den > 0.05 ? Math.round(num / den) : 0;
+    }
+
+    // 화자별 분리 요약 — 각 화자의 톤·말투 특징과 주요 발언·핵심 요점
+    function buildSpeakerSummaries(transcriptList) {
+      const order = [];
+      const map = new Map();
+      (transcriptList || []).forEach((item) => {
+        if (!item || !item.speakerId) return;
+        const key = item.speakerId;
+        if (!map.has(key)) {
+          map.set(key, {
+            id: key,
+            label: item.speakerLabel || `화자 ${order.length + 1}`,
+            pitches: [],
+            styles: {},
+            lines: [],
+            times: [],
+          });
+          order.push(key);
+        }
+        const bucket = map.get(key);
+        if (item.speakerLabel) bucket.label = item.speakerLabel;
+        if (item.pitchHz) bucket.pitches.push(item.pitchHz);
+        if (item.speechStyle) bucket.styles[item.speechStyle] = (bucket.styles[item.speechStyle] || 0) + 1;
+        if (item.text) {
+          bucket.lines.push({ text: cleanSpokenText(item.text), timeSec: item.timeSec || 0, style: item.speechStyle || '' });
+          bucket.times.push(item.timeSec || 0);
+        }
+      });
+      const total = (transcriptList || []).filter((t) => t && t.speakerId).length || 1;
+      return order.map((key, idx) => {
+        const b = map.get(key);
+        const avgPitch = b.pitches.length
+          ? Math.round(b.pitches.reduce((s, v) => s + v, 0) / b.pitches.length)
+          : 0;
+        const styleEntry = Object.entries(b.styles).sort((a, c) => c[1] - a[1])[0];
+        const speakingStyle = styleEntry ? styleEntry[0] : '설명형';
+        const scored = b.lines
+          .map((ln) => {
+            let score = detectKeywords(ln.text).length * 3 + Math.min(ln.text.replace(/\s+/g, '').length, 90) / 45;
+            if (/(결정|확정|마감|기한|제출|공유|정리|질문|확인|일정|핵심)/.test(ln.text)) score += 2;
+            if (ln.style === '질문형') score += 1.2;
+            return { ...ln, score };
+          })
+          .sort((a, c) => c.score - a.score);
+        const keyPoints = [];
+        const seen = new Set();
+        scored.forEach((ln) => {
+          if (keyPoints.length >= 3) return;
+          const t = ln.text.length > 96 ? `${ln.text.slice(0, 96).trim()}…` : ln.text;
+          if (!t || seen.has(t)) return;
+          seen.add(t);
+          keyPoints.push(t);
+        });
+        const count = b.lines.length;
+        const share = Math.round((count / total) * 100);
+        const traits = [
+          avgPitch ? `${toneLabelFromPitch(avgPitch)} ${avgPitch}Hz` : '톤 미측정',
+          `${speakingStyle} 말투`,
+          `발화 ${count}회 · ${share}%`,
+        ];
+        const firstSec = b.times.length ? Math.min(...b.times) : 0;
+        return {
+          id: b.id,
+          label: b.label,
+          toneLabel: toneLabelFromPitch(avgPitch),
+          pitchHz: avgPitch,
+          speakingStyle,
+          count,
+          share,
+          traits,
+          keyPoints,
+          conclusion: keyPoints[0] || '발화가 아직 기록되지 않았습니다.',
+          firstSec,
+          color: SPEAKER_COLORS[idx % SPEAKER_COLORS.length],
+        };
+      });
+    }
 
     function formatHMS(totalSeconds) {
       const sec = Math.max(0, Math.floor(totalSeconds || 0));
@@ -360,6 +558,7 @@
           decisions: [],
           actionItems: [],
           quizzes: [],
+          speakerSummaries: [],
           isEmpty: true,
         };
       }
@@ -517,6 +716,9 @@
         });
       }
 
+      // 7) 👥 화자별 분리 요약 (톤 · 말투 · 발화량 · 핵심 발언)
+      const speakerSummaries = buildSpeakerSummaries(transcriptList);
+
       return {
         suggestedTitle,
         oneLineSummary,
@@ -525,6 +727,7 @@
         decisions: buckets.decisions.map((d) => d.text),
         actionItems,
         quizzes,
+        speakerSummaries,
         isEmpty: false,
       };
     }
@@ -695,6 +898,16 @@
         lines.push('');
       }
 
+      if (notionData.speakerSummaries?.length > 0) {
+        lines.push(`## 👥 화자별 분리 요약`);
+        notionData.speakerSummaries.forEach((sp) => {
+          lines.push(`### ${sp.label} — ${(sp.traits || []).join(' · ')}`);
+          (sp.keyPoints || []).forEach((kp) => lines.push(`- ${kp}`));
+          if (sp.conclusion) lines.push(`> 주요 요지: ${sp.conclusion}`);
+          lines.push('');
+        });
+      }
+
       if (notionData.sections?.length > 0) {
         lines.push(`## 주제별 정리`);
         notionData.sections.forEach((sec) => {
@@ -732,7 +945,10 @@
       if (transcript.length > 0) {
         lines.push(`---`);
         lines.push(`## 전체 스크립트`);
-        transcript.forEach((t) => lines.push(`- \`${formatMS(t.timeSec)}\` ${t.text}`));
+        transcript.forEach((t) => {
+          const who = t.speakerLabel ? `**${t.speakerLabel}**${t.toneLabel ? `(${t.toneLabel})` : ''} ` : '';
+          lines.push(`- \`${formatMS(t.timeSec)}\` ${who}${t.text}`);
+        });
         lines.push('');
       }
 
@@ -796,7 +1012,7 @@
     // =========================================================================
     // 6. Gemini AI 노션 심화 요약 연동 (API 키 없을 시 로컬 즉시 폴백)
     // =========================================================================
-    async function analyzeWithGemini(title, transcriptList, tagsList, userApiKey = '') {
+    async function analyzeWithGemini(title, transcriptList, tagsList, userApiKey = '', audioInput = null) {
       const apiKey = (userApiKey || '').trim();
       const localResult = buildLiveNotionSummary(transcriptList, tagsList, title);
 
@@ -810,8 +1026,18 @@
       }
 
       const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
-      const fullScript = transcriptList.map((t) => `[${formatMS(t.timeSec)}] ${t.text}`).join('\n');
+      const fullScript = transcriptList
+        .map((t) => {
+          const who = t.speakerLabel
+            ? `(${t.speakerLabel}${t.toneLabel ? ` · ${t.toneLabel}` : ''}${t.speechStyle ? ` · ${t.speechStyle}` : ''}${t.pitchHz ? ` · ${t.pitchHz}Hz` : ''}) `
+            : '';
+          return `[${formatMS(t.timeSec)}] ${who}${t.text}`;
+        })
+        .join('\n');
       const tagSummary = tagsList.map((tg) => `[${formatMS(tg.timeSec)}][${tg.type}] ${tg.memo}`).join('\n');
+      const localSpeakerHints = buildSpeakerSummaries(transcriptList)
+        .map((sp) => `- ${sp.label}: ${(sp.traits || []).join(' / ')}`)
+        .join('\n');
 
       const prompt = `다음은 "${title}" 녹음의 실시간 텍스트 스크립트와 스마트 태그입니다.
 노션(Notion) AI 회의록/강의노트 스타일로 간결하고 구조화된 한국어 JSON 결과를 만들어 주세요.
@@ -822,15 +1048,26 @@
 5) decisions: 확정되거나 결정된 사항
 6) actionItems: 실행할 일(task, owner, due)
 7) quizzes: 복습용 객관식/OX 퀴즈 2~3문제
+8) speakers: 화자별 분리 정리 — 목소리 톤(저음/중음/고음)과 말투(존댓말/질문형/명령·설명형)를 근거로 화자를 구분하고,
+   각 화자의 핵심 발언(keyPoints 2~3개)과 결론·주장(conclusion)을 따로 정리 (speaker, tone, keyPoints, conclusion)
+${audioInput ? '녹음 원본 오디오도 함께 전달합니다. 음색과 말투로 화자를 구분하는 데 참고하세요.' : ''}
 
 [스크립트]
 ${fullScript || '(텍스트 없음)'}
 
+[기기에서 측정한 화자 톤·말투]
+${localSpeakerHints || '(아직 화자 구분 없음)'}
+
 [사용자 스마트 태그]
 ${tagSummary || '(태그 없음)'}`;
 
+      const parts = [{ text: prompt }];
+      if (audioInput && audioInput.data) {
+        parts.push({ inlineData: { mimeType: audioInput.mimeType || 'audio/webm', data: audioInput.data } });
+      }
+
       const payload = {
-        contents: [{ parts: [{ text: prompt }] }],
+        contents: [{ parts }],
         generationConfig: {
           responseMimeType: 'application/json',
           responseSchema: {
@@ -877,8 +1114,21 @@ ${tagSummary || '(태그 없음)'}`;
                   required: ['type', 'question', 'options', 'answerIndex', 'explanation'],
                 },
               },
+              speakers: {
+                type: 'ARRAY',
+                items: {
+                  type: 'OBJECT',
+                  properties: {
+                    speaker: { type: 'STRING' },
+                    tone: { type: 'STRING' },
+                    keyPoints: { type: 'ARRAY', items: { type: 'STRING' } },
+                    conclusion: { type: 'STRING' },
+                  },
+                  required: ['speaker', 'tone', 'keyPoints', 'conclusion'],
+                },
+              },
             },
-            required: ['suggestedTitle', 'oneLineSummary', 'summary', 'sections', 'decisions', 'actionItems', 'quizzes'],
+            required: ['suggestedTitle', 'oneLineSummary', 'summary', 'sections', 'decisions', 'actionItems', 'quizzes', 'speakers'],
           },
         },
       };
@@ -902,7 +1152,16 @@ ${tagSummary || '(태그 없음)'}`;
             heading: sec.heading,
             items: (sec.items || []).map((txt) => ({ text: txt })),
           }));
+          // 화자별 분리 정리 보정
+          parsed.speakers = (parsed.speakers || []).map((sp, idx) => ({
+            id: `ai_spk_${idx}`,
+            speaker: sp.speaker || `화자 ${idx + 1}`,
+            tone: sp.tone || '',
+            keyPoints: sp.keyPoints || [],
+            conclusion: sp.conclusion || '',
+          }));
           parsed._isFallback = false;
+          parsed._usedAudio = Boolean(audioInput && audioInput.data);
           return parsed;
         } catch (err) {
           if (attempt < delays.length) {
@@ -1130,6 +1389,17 @@ ${tagSummary || '(태그 없음)'}`;
         clampNumber(localStorage.getItem('svn_tts_pitch'), SPEECH_PITCH_RANGE.min, SPEECH_PITCH_RANGE.max, 1.0)
       );
       const [settingsTab, setSettingsTab] = useState('voice'); // 'voice' | 'ai' | 'env'
+      // 🎤 잡음 제거 강도 (표준 / 강력 보이스 포커스 / 끄기)
+      const [noiseMode, setNoiseMode] = useState(
+        () => localStorage.getItem('svn_noise_mode') || DEFAULT_NOISE_MODE
+      );
+      // 👥 화자 분리 — 화자 목록(이름·색·톤 프로파일)과 이름 수정 상태
+      const [speakers, setSpeakers] = useState([]);
+      const [editingSpeakerId, setEditingSpeakerId] = useState(null);
+      const [speakerDraft, setSpeakerDraft] = useState('');
+      // 실시간 음성 입력 레벨 · 게이트 작동 표시기
+      const [voiceLevel, setVoiceLevel] = useState(0);
+      const [gateActive, setGateActive] = useState(false);
       const [previewState, setPreviewState] = useState('idle'); // 'idle' | 'loading' | 'playing'
       const [fontSize, setFontSize] = useState(() => localStorage.getItem('svn_font_size') || 'normal');
       const [keywordHighlight, setKeywordHighlight] = useState(
@@ -1239,6 +1509,16 @@ ${tagSummary || '(태그 없음)'}`;
       const speechStyleRef = useRef(speechStyleId);
       const sttLangRef = useRef(sttLang);
       const geminiFallbackNotifiedRef = useRef(false);
+      // 🎤 보이스 포커스 파이프라인 (AudioContext · 필터 · 게이트 · 분석기)
+      const audioCtxRef = useRef(null);
+      const gateGainRef = useRef(null);
+      const analyserNodeRef = useRef(null);
+      const destStreamRef = useRef(null);
+      const monitorTimerRef = useRef(null);
+      const acousticFramesRef = useRef([]);
+      // 👥 화자 분리 프로파일
+      const speakersRef = useRef([]);
+      const lastTurnRef = useRef(null);
 
       useEffect(() => { recStatusRef.current = recStatus; }, [recStatus]);
       useEffect(() => { currentPageRef.current = currentPage; }, [currentPage]);
@@ -1254,6 +1534,7 @@ ${tagSummary || '(태그 없음)'}`;
       useEffect(() => { sttLangRef.current = sttLang; localStorage.setItem('svn_stt_lang', sttLang); }, [sttLang]);
       useEffect(() => { localStorage.setItem('svn_font_size', fontSize); }, [fontSize]);
       useEffect(() => { localStorage.setItem('svn_keyword_highlight', keywordHighlight ? 'on' : 'off'); }, [keywordHighlight]);
+      useEffect(() => { localStorage.setItem('svn_noise_mode', noiseMode); }, [noiseMode]);
 
       const showToast = useCallback((message, type = 'info') => {
         setToast({ message, type, id: Date.now() });
@@ -1293,9 +1574,41 @@ ${tagSummary || '(태그 없음)'}`;
             }
           : liveNotionData;
         const mergedActions = [...(base.actionItems || []), ...customTodos];
+        // 👥 화자별 분리 요약 — 로컬 톤·말투 통계에 Gemini의 화자별 핵심 발언을 입혀 합친다
+        const localSpeakers = base.speakerSummaries || [];
+        const aiSpeakers = aiAnalysis && Array.isArray(aiAnalysis.speakers) ? aiAnalysis.speakers : [];
+        let mergedSpeakers = localSpeakers.map((sp, idx) => {
+          const ai = aiSpeakers[idx];
+          if (!ai) return sp;
+          return {
+            ...sp,
+            toneLabel: ai.tone || sp.toneLabel,
+            keyPoints:
+              Array.isArray(ai.keyPoints) && ai.keyPoints.length > 0 ? ai.keyPoints : sp.keyPoints,
+            conclusion: ai.conclusion || sp.conclusion,
+            aiEnhanced: true,
+          };
+        });
+        if (mergedSpeakers.length === 0 && aiSpeakers.length > 0) {
+          mergedSpeakers = aiSpeakers.map((ai, idx) => ({
+            id: ai.id || `ai_spk_${idx}`,
+            label: ai.speaker || `화자 ${idx + 1}`,
+            toneLabel: ai.tone || '톤 미측정',
+            pitchHz: 0,
+            speakingStyle: '',
+            count: 0,
+            share: 0,
+            traits: [ai.tone ? `${ai.tone}` : '톤 미측정', 'AI 화자 분리'],
+            keyPoints: ai.keyPoints || [],
+            conclusion: ai.conclusion || '',
+            color: SPEAKER_COLORS[idx % SPEAKER_COLORS.length],
+            aiEnhanced: true,
+          }));
+        }
         return {
           ...base,
           actionItems: mergedActions,
+          speakerSummaries: mergedSpeakers,
           isAiEnhanced: Boolean(aiAnalysis && !aiAnalysis._isFallback),
         };
       }, [aiAnalysis, liveNotionData, customTodos]);
@@ -1873,6 +2186,251 @@ ${tagSummary || '(태그 없음)'}`;
       // -----------------------------------------------------------------------
       // Web Speech API (실시간 STT)
       // -----------------------------------------------------------------------
+      // -----------------------------------------------------------------------
+      // 🎤 보이스 포커스 파이프라인
+      //   마이크 → HPF 85Hz → LPF 3.8kHz → Peak 1.8kHz(+4dB) → 압축기 → 음성 게이트
+      //   → MediaStreamAudioDestinationNode → MediaRecorder
+      //   게이트는 AnalyserNode의 사람 목소리 대역 에너지로 비음성 구간 게인을 부드럽게 낮춘다.
+      // -----------------------------------------------------------------------
+      const teardownAudioPipeline = useCallback(() => {
+        if (monitorTimerRef.current) {
+          clearInterval(monitorTimerRef.current);
+          monitorTimerRef.current = null;
+        }
+        if (audioCtxRef.current) {
+          try {
+            audioCtxRef.current.close();
+          } catch (_) {}
+        }
+        audioCtxRef.current = null;
+        gateGainRef.current = null;
+        analyserNodeRef.current = null;
+        destStreamRef.current = null;
+        acousticFramesRef.current = [];
+        setVoiceLevel(0);
+        setGateActive(false);
+      }, []);
+
+      const startAudioPipeline = useCallback((rawStream, mode) => {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (!Ctx || mode === NOISE_MODE_OFF) return rawStream;
+        try {
+          const ctx = new Ctx();
+          audioCtxRef.current = ctx;
+          if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+          const source = ctx.createMediaStreamSource(rawStream);
+
+          const highpass = ctx.createBiquadFilter();
+          highpass.type = 'highpass';
+          highpass.frequency.value = 85; // 에어컨·바람·차량 진동 같은 저주파 웅웅거림 차단
+          highpass.Q.value = 0.7;
+
+          const lowpass = ctx.createBiquadFilter();
+          lowpass.type = 'lowpass';
+          lowpass.frequency.value = 3800; // 고주파 히스·키보드·펜 소리 차단
+          lowpass.Q.value = 0.7;
+
+          const presence = ctx.createBiquadFilter();
+          presence.type = 'peaking';
+          presence.frequency.value = 1800; // 사람 목소리 명료도 대역 부스트
+          presence.Q.value = 1.0;
+          presence.gain.value = 4;
+
+          const compressor = ctx.createDynamicsCompressor();
+          compressor.threshold.value = -32;
+          compressor.knee.value = 24;
+          compressor.ratio.value = 3.4;
+          compressor.attack.value = 0.004;
+          compressor.release.value = 0.22;
+
+          const gate = ctx.createGain();
+          gate.gain.value = 1;
+
+          const analyser = ctx.createAnalyser();
+          analyser.fftSize = 2048;
+          analyser.smoothingTimeConstant = 0.55;
+
+          source.connect(highpass);
+          highpass.connect(lowpass);
+          lowpass.connect(presence);
+          presence.connect(compressor);
+          compressor.connect(gate);
+          gate.connect(analyser);
+
+          let outStream = rawStream;
+          if (mode === NOISE_MODE_FOCUS) {
+            const dest = ctx.createMediaStreamDestination();
+            gate.connect(dest);
+            destStreamRef.current = dest.stream;
+            outStream = dest.stream;
+          } else {
+            // 표준 모드: 정제 스트림 대신 원본을 녹음하고, 레벨·톤 분석만 붙인다
+            const silentSink = ctx.createGain();
+            silentSink.gain.value = 0;
+            gate.connect(silentSink);
+            silentSink.connect(ctx.destination);
+          }
+          analyserNodeRef.current = analyser;
+          gateGainRef.current = gate;
+
+          const timeBuf = new Float32Array(analyser.fftSize);
+          const freqBuf = new Uint8Array(analyser.frequencyBinCount);
+          const binHz = ctx.sampleRate / analyser.fftSize;
+          let noiseFloor = 0.006;
+          let lastUi = 0;
+          acousticFramesRef.current = [];
+
+          monitorTimerRef.current = setInterval(() => {
+            if (!audioCtxRef.current) return;
+            analyser.getFloatTimeDomainData(timeBuf);
+            analyser.getByteFrequencyData(freqBuf);
+
+            let sum = 0;
+            for (let i = 0; i < timeBuf.length; i++) sum += timeBuf[i] * timeBuf[i];
+            const rms = Math.sqrt(sum / timeBuf.length);
+
+            // 사람 목소리 대역(120~3600Hz) 에너지 비중
+            let bandSum = 0;
+            let totalSum = 0;
+            for (let i = 1; i < freqBuf.length; i++) {
+              const p = freqBuf[i] / 255;
+              totalSum += p;
+              const hz = i * binHz;
+              if (hz >= 120 && hz <= 3600) bandSum += p;
+            }
+            const bandRatio = totalSum > 0.08 ? bandSum / totalSum : 0;
+            const voiceEnergy = rms * (0.35 + 0.65 * bandRatio);
+
+            if (voiceEnergy < noiseFloor * 2.2) noiseFloor = noiseFloor * 0.95 + voiceEnergy * 0.05;
+            noiseFloor = Math.min(Math.max(noiseFloor, 0.0012), 0.04);
+            const threshold = Math.max(noiseFloor * 2.4, 0.007);
+            const speaking = voiceEnergy > threshold;
+            if (mode === NOISE_MODE_FOCUS) {
+              gate.gain.setTargetAtTime(speaking ? 1 : 0.06, ctx.currentTime, speaking ? 0.02 : 0.14);
+            }
+
+            const level = Math.min(1, Math.pow(rms * 8.5, 0.68));
+            const pitch = speaking ? estimatePitchHz(timeBuf, ctx.sampleRate) : 0;
+            const centroid = speaking ? spectralCentroid(freqBuf, ctx.sampleRate, analyser.fftSize) : 0;
+            const frames = acousticFramesRef.current;
+            frames.push({ pitch, centroid, level, rms, speaking });
+            while (frames.length > 30) frames.shift();
+
+            const now = performance.now();
+            if (now - lastUi > 90) {
+              lastUi = now;
+              setVoiceLevel(level);
+              if (mode === NOISE_MODE_FOCUS) setGateActive(!speaking && rms > 0.004);
+            }
+          }, 100);
+
+          return outStream;
+        } catch (err) {
+          console.warn('보이스 포커스 파이프라인 구성 실패 → 원본 스트림 사용:', err);
+          return rawStream;
+        }
+      }, []);
+
+      // -----------------------------------------------------------------------
+      // 👥 화자 판정 — 톤(피치) 차이 · 휴지기 · 말투 패턴으로 화자 전환
+      // -----------------------------------------------------------------------
+      const assignSpeaker = useCallback((text, timeSec, explicit = null) => {
+        const style = detectSpeakingStyle(text);
+        const frames = (acousticFramesRef.current || [])
+          .filter((f) => f.speaking && f.pitch > 0)
+          .slice(-22);
+        const measured = frames.length
+          ? Math.round(frames.reduce((s, f) => s + f.pitch, 0) / frames.length)
+          : 0;
+        const list = speakersRef.current;
+        const dur = estimateUtteranceSeconds(text);
+        const last = lastTurnRef.current;
+        const gapSec = last ? Math.max(0, timeSec - (last.timeSec + last.dur)) : 0;
+
+        const sync = () => setSpeakers(list.map((sp) => ({ ...sp })));
+
+        const touch = (sp, pitch) => {
+          sp.turns = (sp.turns || 0) + 1;
+          sp.styles = { ...(sp.styles || {}) };
+          sp.styles[style] = (sp.styles[style] || 0) + 1;
+          if (pitch) sp.pitchHz = sp.pitchHz ? Math.round(sp.pitchHz * 0.6 + pitch * 0.4) : pitch;
+          lastTurnRef.current = { id: sp.id, timeSec, dur, style };
+          sync();
+          return { id: sp.id, label: sp.label, pitchHz: pitch || sp.pitchHz || 0, style, gapSec };
+        };
+
+        const create = (label, pitch, forcedId) => {
+          let seq = list.length + 1;
+          while (list.some((s) => s.id === `spk_${seq}`)) seq += 1;
+          const sp = {
+            id: forcedId || `spk_${seq}`,
+            label: label || `화자 ${seq}`,
+            color: SPEAKER_COLORS[list.length % SPEAKER_COLORS.length],
+            pitchHz: pitch || 0,
+            turns: 0,
+            styles: {},
+            firstTimeSec: timeSec || 0,
+          };
+          list.push(sp);
+          return sp;
+        };
+
+        if (explicit) {
+          let sp = list.find((s) => s.id === explicit.id);
+          if (!sp) sp = create(explicit.label, explicit.pitchHz, explicit.id);
+          return touch(sp, explicit.pitchHz || sp.pitchHz);
+        }
+
+        if (list.length === 0) {
+          return touch(create('화자 1', measured || 130), measured || 130);
+        }
+        if (!last) {
+          const sp = list.find((s) => s.id === 'spk_1') || list[0];
+          return touch(sp, measured || sp.pitchHz);
+        }
+
+        let best = null;
+        list.forEach((sp) => {
+          const ref = sp.pitchHz || measured || 150;
+          const rel = measured ? Math.abs(ref - measured) / Math.max(ref, 1) : 0.5;
+          if (!best || rel < best.rel) best = { sp, rel };
+        });
+        const styleSwitch = last.id === best.sp.id && last.style !== style;
+        const wantNew =
+          list.length < MAX_SPEAKERS &&
+          ((measured > 0 && best.rel > 0.2) ||
+            (measured > 0 && best.rel > 0.1 && gapSec > 2.4) ||
+            (styleSwitch && style === '질문형' && gapSec > 1.1));
+        if (wantNew) return touch(create(null, measured || 0), measured || 0);
+        return touch(best.sp, measured || 0);
+      }, []);
+
+      const resetSpeakers = useCallback(() => {
+        speakersRef.current = [];
+        lastTurnRef.current = null;
+        setSpeakers([]);
+        setEditingSpeakerId(null);
+        setSpeakerDraft('');
+      }, []);
+
+      const renameSpeaker = useCallback((spkId, newLabel) => {
+        const label = (newLabel || '').trim();
+        if (!label) {
+          setEditingSpeakerId(null);
+          return;
+        }
+        speakersRef.current = speakersRef.current.map((sp) => (sp.id === spkId ? { ...sp, label } : sp));
+        setSpeakers(speakersRef.current.map((sp) => ({ ...sp })));
+        setTranscript((prev) =>
+          prev.map((it) => (it.speakerId === spkId ? { ...it, speakerLabel: label } : it))
+        );
+        setEditingSpeakerId(null);
+        setSpeakerDraft('');
+      }, []);
+
+      // 화면을 떠나거나 새로고침할 때 오디오 파이프라인 정리
+      useEffect(() => () => teardownAudioPipeline(), [teardownAudioPipeline]);
+
       const startSpeechRecognition = useCallback(() => {
         const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
         if (!SpeechRecognition) return;
@@ -1889,6 +2447,7 @@ ${tagSummary || '(태그 없음)'}`;
               const text = result[0].transcript.trim();
               if (result.isFinal && text) {
                 const nowSec = elapsedRef.current;
+                const who = assignSpeaker(text, nowSec);
                 setTranscript((prev) => [
                   ...prev,
                   {
@@ -1896,6 +2455,12 @@ ${tagSummary || '(태그 없음)'}`;
                     timeSec: nowSec,
                     text,
                     page: modeRef.current === 'pdf' ? currentPageRef.current : null,
+                    speakerId: who.id,
+                    speakerLabel: who.label,
+                    toneLabel: toneLabelFromPitch(who.pitchHz),
+                    pitchHz: who.pitchHz || 0,
+                    speechStyle: who.style,
+                    gapSec: Math.round((who.gapSec || 0) * 10) / 10,
                   },
                 ]);
                 // 새 발화가 들어오면 실시간 요약이 반영되도록 기존 AI 캐시 리셋
@@ -1918,7 +2483,7 @@ ${tagSummary || '(태그 없음)'}`;
         } catch (err) {
           console.warn('STT 시작 불가:', err);
         }
-      }, [sttLang]);
+      }, [sttLang, assignSpeaker]);
 
       const stopSpeechRecognition = () => {
         if (recognitionRef.current) {
@@ -1950,6 +2515,7 @@ ${tagSummary || '(태그 없음)'}`;
             aiAnalysis: overrides.aiAnalysis !== undefined ? overrides.aiAnalysis : aiAnalysis,
             checkedTasks: overrides.checkedTasks ?? checkedTasks,
             customTodos: overrides.customTodos ?? customTodos,
+            speakers: overrides.speakers ?? speakers,
             createdAt: overrides.createdAt || createdAt || new Date().toISOString(),
           };
           await dbSaveRecording(record);
@@ -1960,7 +2526,7 @@ ${tagSummary || '(태그 없음)'}`;
         [
           activeRecordId, title, isTitleManual, mode, pdfFileName, duration, isVirtualMode,
           audioBlob, transcript, tags, pageTimestamps, aiAnalysis, checkedTasks, customTodos,
-          createdAt, refreshRecordings,
+          speakers, createdAt, refreshRecordings,
         ]
       );
 
@@ -1969,6 +2535,7 @@ ${tagSummary || '(태그 없음)'}`;
         (isAutoLimit = false) => {
           clearInterval(timerRef.current);
           stopSpeechRecognition();
+          teardownAudioPipeline();
           const finalSec = Math.max(1, elapsedRef.current);
           setDuration(finalSec);
           setRecStatus('stopped');
@@ -2014,7 +2581,7 @@ ${tagSummary || '(태그 없음)'}`;
             });
           }
         },
-        [isVirtualMode, pageTimestamps, persistCurrentSession, showToast]
+        [isVirtualMode, pageTimestamps, persistCurrentSession, showToast, teardownAudioPipeline]
       );
 
       const startTimer = useCallback(() => {
@@ -2035,6 +2602,7 @@ ${tagSummary || '(태그 없음)'}`;
         }
         stopTts();
         if (audioUrl) URL.revokeObjectURL(audioUrl);
+        teardownAudioPipeline();
         setActiveRecordId(null);
         setTitle(DEFAULT_TITLE);
         setIsTitleManual(false);
@@ -2056,6 +2624,7 @@ ${tagSummary || '(태그 없음)'}`;
         setAudioUrl(null);
         setTranscript([]);
         setTags([]);
+        setSpeakers([]);
         setAiAnalysis(null);
         setCheckedTasks({});
         setCustomTodos([]);
@@ -2081,6 +2650,7 @@ ${tagSummary || '(태그 없음)'}`;
         setElapsedSec(0);
         setTranscript([]);
         setTags([]);
+        setSpeakers([]);
         setAiAnalysis(null);
         setCheckedTasks({});
         setCustomTodos([]);
@@ -2095,8 +2665,15 @@ ${tagSummary || '(태그 없음)'}`;
 
         if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
           try {
-            const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+            // 표준/보이스 포커스 모드에서는 브라우저 기본 억제 기능을 함께 켠다
+            const audioConstraints =
+              noiseMode === NOISE_MODE_OFF
+                ? true
+                : { echoCancellation: true, noiseSuppression: true, autoGainControl: true };
+            const stream = await navigator.mediaDevices.getUserMedia({ audio: audioConstraints });
             streamRef.current = stream;
+            // 🎤 보이스 포커스 파이프라인 → 정제된 스트림을 녹음기에 넘긴다
+            const recordStream = startAudioPipeline(stream, noiseMode);
             const mimeOptions = [
               { mimeType: 'audio/webm;codecs=opus', audioBitsPerSecond: 24000 },
               { mimeType: 'audio/webm', audioBitsPerSecond: 32000 },
@@ -2105,7 +2682,7 @@ ${tagSummary || '(태그 없음)'}`;
             let recorder = null;
             for (const opt of mimeOptions) {
               if (!opt.mimeType || MediaRecorder.isTypeSupported(opt.mimeType)) {
-                recorder = new MediaRecorder(stream, opt);
+                recorder = new MediaRecorder(recordStream, opt);
                 break;
               }
             }
@@ -2120,7 +2697,12 @@ ${tagSummary || '(태그 없음)'}`;
             setRecStatus('recording');
             startTimer();
             startSpeechRecognition();
-            showToast('녹음 시작 — 말하는 즉시 제목과 노션 요약이 정리됩니다.', 'success');
+            showToast(
+              noiseMode === NOISE_MODE_FOCUS
+                ? '녹음 시작 — 보이스 포커스로 잡음을 걸러내며 목소리와 요약을 정리합니다.'
+                : '녹음 시작 — 말하는 즉시 제목과 노션 요약이 정리됩니다.',
+              'success'
+            );
             return;
           } catch (err) {
             console.warn('마이크 미지원/거부 -> 가상 모드 전환:', err);
@@ -2151,21 +2733,32 @@ ${tagSummary || '(태그 없음)'}`;
         }
       };
 
-      // 샘플 발화 추가 (실시간 제목/서머리 자동 정리 체험)
+      // 샘플 발화 추가 (여러 화자가 섞인 강의 시나리오 — 화자 분리/분리 요약 체험)
       const addSampleUtterance = () => {
-        const text = SAMPLE_UTTERANCES[sampleIdx % SAMPLE_UTTERANCES.length];
+        const entry = SAMPLE_DIALOGUE[sampleIdx % SAMPLE_DIALOGUE.length];
         setSampleIdx((prev) => prev + 1);
         const nowSec =
           recStatus === 'recording' || recStatus === 'paused'
             ? elapsedRef.current
-            : transcript.length * 14;
+            : transcript.length * 9 + 2;
+        const who = assignSpeaker(entry.text, nowSec, {
+          id: `spk_${entry.speaker}`,
+          label: `화자 ${entry.speaker}`,
+          pitchHz: entry.pitchHz,
+        });
         setTranscript((prev) => [
           ...prev,
           {
             id: `tr_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
             timeSec: nowSec,
-            text,
+            text: entry.text,
             page: mode === 'pdf' ? currentPage : null,
+            speakerId: who.id,
+            speakerLabel: who.label,
+            toneLabel: toneLabelFromPitch(entry.pitchHz),
+            pitchHz: entry.pitchHz,
+            speechStyle: entry.style || who.style,
+            gapSec: Math.round((who.gapSec || 0) * 10) / 10,
           },
         ]);
         setAiAnalysis(null);
@@ -2180,6 +2773,7 @@ ${tagSummary || '(태그 없음)'}`;
           recStatus === 'recording' || recStatus === 'paused'
             ? elapsedRef.current
             : Math.floor(playTime) || transcript.length * 10;
+        const who = assignSpeaker(trimmed, nowSec);
         setTranscript((prev) => [
           ...prev,
           {
@@ -2187,6 +2781,12 @@ ${tagSummary || '(태그 없음)'}`;
             timeSec: nowSec,
             text: trimmed,
             page: mode === 'pdf' ? currentPage : null,
+            speakerId: who.id,
+            speakerLabel: who.label,
+            toneLabel: toneLabelFromPitch(who.pitchHz),
+            pitchHz: who.pitchHz || 0,
+            speechStyle: who.style,
+            gapSec: Math.round((who.gapSec || 0) * 10) / 10,
           },
         ]);
         setAiAnalysis(null);
@@ -2230,7 +2830,21 @@ ${tagSummary || '(태그 없음)'}`;
         setIsAnalyzing(true);
         setActiveTab('notion');
         try {
-          const result = await analyzeWithGemini(title, transcript, tags, geminiApiKey);
+          // 녹음 원본이 있으면(제한 크기 이내 · 4MB) Gemini 멀티모달 inlineData로도 함께 전달
+          let audioInput = null;
+          if (audioBlob && audioBlob.size > 0 && audioBlob.size <= 4 * 1024 * 1024) {
+            try {
+              const dataUrl = await new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = () => resolve(String(reader.result || ''));
+                reader.onerror = () => reject(reader.error);
+                reader.readAsDataURL(audioBlob);
+              });
+              const base64 = dataUrl.split(',')[1] || '';
+              if (base64) audioInput = { mimeType: audioBlob.type || 'audio/webm', data: base64 };
+            } catch (_) {}
+          }
+          const result = await analyzeWithGemini(title, transcript, tags, geminiApiKey, audioInput);
           setAiAnalysis(result);
           if (!isTitleManual && result.suggestedTitle) {
             setTitle(result.suggestedTitle);
@@ -2279,6 +2893,9 @@ ${tagSummary || '(태그 없음)'}`;
         setIsVirtualMode(!!rec.isVirtualMode || !rec.audioBlob);
         setTranscript(rec.transcript || []);
         setTags(rec.tags || []);
+        speakersRef.current = (rec.speakers || []).map((sp) => ({ ...sp }));
+        setSpeakers(speakersRef.current.map((sp) => ({ ...sp })));
+        lastTurnRef.current = null;
         setAiAnalysis(rec.aiAnalysis || null);
         setCheckedTasks(rec.checkedTasks || {});
         setCustomTodos(rec.customTodos || []);
@@ -2503,6 +3120,11 @@ ${tagSummary || '(태그 없음)'}`;
       }, [recordings, searchQuery]);
 
       const progressPct = Math.min(100, (elapsedSec / MAX_RECORD_SEC) * 100);
+      // 화자 색상 조회 (배지·레전드)
+      const speakerColor = (spkId) => {
+        const found = speakers.find((sp) => sp.id === spkId);
+        return (found && found.color) || SPEAKER_COLORS[0];
+      };
       const currentTtsSegment = ttsActiveSeg || ttsSegments[ttsIndex] || null;
       const showSuggestedTitleChip =
         isTitleManual &&
@@ -2555,6 +3177,60 @@ ${tagSummary || '(태그 없음)'}`;
                     className="px-3 py-1.5 rounded-md text-xs font-medium text-white bg-[#E03E3E] hover:bg-rose-700 transition cursor-pointer"
                   >
                     삭제
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* 👥 화자 이름 바꾸기 모달 */}
+          {editingSpeakerId && (
+            <div
+              className="fixed inset-0 z-50 bg-black/30 flex items-center justify-center p-4"
+              onClick={() => {
+                setEditingSpeakerId(null);
+                setSpeakerDraft('');
+              }}
+            >
+              <div
+                className="bg-white rounded-xl shadow-xl border border-[#E9E9E7] w-full max-w-sm p-4 space-y-3"
+                onClick={(e) => e.stopPropagation()}
+              >
+                <div>
+                  <h3 className="text-sm font-semibold text-[#37352F]">화자 이름 바꾸기</h3>
+                  <p className="text-[11px] text-[#9B9A97] mt-0.5">
+                    예: 교수님, 진행자, 질문자 — 스크립트와 화자별 분리 요약에 함께 반영됩니다.
+                  </p>
+                </div>
+                <input
+                  autoFocus
+                  value={speakerDraft}
+                  onChange={(e) => setSpeakerDraft(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') renameSpeaker(editingSpeakerId, speakerDraft);
+                    if (e.key === 'Escape') {
+                      setEditingSpeakerId(null);
+                      setSpeakerDraft('');
+                    }
+                  }}
+                  placeholder="화자 이름"
+                  className="w-full px-3 py-2 text-xs border border-[#E9E9E7] rounded-lg focus:outline-none focus:border-[#37352F]"
+                />
+                <div className="flex items-center justify-end gap-2">
+                  <button
+                    onClick={() => {
+                      setEditingSpeakerId(null);
+                      setSpeakerDraft('');
+                    }}
+                    className="px-3 py-1.5 rounded-md border border-[#E9E9E7] text-xs font-medium text-[#787774] hover:bg-[#EFEFED] cursor-pointer"
+                  >
+                    취소
+                  </button>
+                  <button
+                    onClick={() => renameSpeaker(editingSpeakerId, speakerDraft)}
+                    className="px-3.5 py-1.5 rounded-md bg-[#37352F] hover:bg-black text-white text-xs font-medium cursor-pointer"
+                  >
+                    저장
                   </button>
                 </div>
               </div>
@@ -2943,7 +3619,47 @@ ${tagSummary || '(태그 없음)'}`;
                   {/* ───────────────── 녹음 · 화면 환경 ───────────────── */}
                   {settingsTab === 'env' && (
                     <div className="space-y-5">
+                      {/* 🎤 잡음 제거 강도 (보이스 포커스) */}
                       <div className="space-y-2">
+                        <div className="flex items-center justify-between">
+                          <span className="text-[11px] font-semibold text-[#787774] uppercase tracking-wide">
+                            잡음 제거 강도
+                          </span>
+                          <span className="text-[10px] text-[#9B9A97]">마이크 입력 정제</span>
+                        </div>
+                        <div className="grid grid-cols-1 gap-1.5">
+                          {NOISE_MODES.map((nm) => {
+                            const active = noiseMode === nm.id;
+                            return (
+                              <button
+                                key={nm.id}
+                                onClick={() => setNoiseMode(nm.id)}
+                                aria-pressed={active}
+                                className={`text-left px-3 py-2.5 rounded-lg border transition cursor-pointer ${
+                                  active
+                                    ? 'bg-[#EBF4FC] border-[#2383E2]'
+                                    : 'bg-[#FBFBFA] border-[#E9E9E7] hover:bg-[#F1F1EF]'
+                                }`}
+                              >
+                                <div className="flex items-center justify-between gap-1">
+                                  <span className="text-xs font-semibold text-[#37352F]">
+                                    {nm.id === NOISE_MODE_FOCUS ? '🎤 ' : ''}
+                                    {nm.label}
+                                  </span>
+                                  {active && <Icon.Check className="w-3.5 h-3.5 text-[#2383E2] shrink-0" />}
+                                </div>
+                                <p className="text-[10px] text-[#787774] mt-1 leading-relaxed">{nm.desc}</p>
+                              </button>
+                            );
+                          })}
+                        </div>
+                        <p className="text-[10px] text-[#9B9A97] leading-relaxed">
+                          보이스 포커스는 85Hz 고역통과 · 3.8kHz 저역통과 · 1.8kHz 대역 부스트 · 압축기 ·
+                          실시간 음성 게이트를 함께 씁니다. 바꾸면 다음 녹음부터 적용됩니다.
+                        </p>
+                      </div>
+
+                      <div className="space-y-2 pt-4 border-t border-[#E9E9E7]">
                         <span className="text-[11px] font-semibold text-[#787774] uppercase tracking-wide">
                           음성인식 언어
                         </span>
@@ -3431,6 +4147,29 @@ ${tagSummary || '(태그 없음)'}`;
                       + 샘플 발화
                     </button>
 
+                    {/* 🎤 보이스 포커스 배지 · 토글 */}
+                    <button
+                      onClick={() =>
+                        setNoiseMode(noiseMode === NOISE_MODE_FOCUS ? NOISE_MODE_STANDARD : NOISE_MODE_FOCUS)
+                      }
+                      aria-pressed={noiseMode === NOISE_MODE_FOCUS}
+                      className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-xs font-medium transition cursor-pointer ${
+                        noiseMode === NOISE_MODE_FOCUS
+                          ? 'bg-[#EBF4FC] border-[#2383E2] text-[#1B6EC2]'
+                          : 'bg-white border-[#E9E9E7] text-[#787774] hover:bg-[#EFEFED]'
+                      }`}
+                      title="보이스 포커스 — 잡음 제거·음성 게이트 (누르면 켜기/끄기, 세부 설정은 ⚙️ 녹음·화면)"
+                    >
+                      <span aria-hidden="true">🎤</span>
+                      <span>
+                        {noiseMode === NOISE_MODE_FOCUS
+                          ? '보이스 포커스 ON'
+                          : noiseMode === NOISE_MODE_OFF
+                            ? '잡음 제거 OFF'
+                            : '보이스 포커스 OFF'}
+                      </span>
+                    </button>
+
                     <button
                       onClick={() => setShowTagBar((v) => !v)}
                       className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border text-xs font-medium transition cursor-pointer ${
@@ -3465,6 +4204,52 @@ ${tagSummary || '(태그 없음)'}`;
                     />
                   </div>
                 )}
+
+                {/* 🎤 실시간 음성 입력 레벨 · 음성 게이트 작동 표시기 */}
+                <div className="flex flex-wrap items-center gap-2 pt-1" data-testid="voice-focus-meter">
+                  <span className="text-[10px] text-[#9B9A97] shrink-0">음성 입력</span>
+                  <div className="flex items-end gap-[3px] h-3.5 shrink-0" role="meter" aria-label="음성 입력 레벨" aria-valuenow={Math.round(voiceLevel * 100)} aria-valuemin="0" aria-valuemax="100">
+                    {Array.from({ length: 18 }).map((_, i) => {
+                      const on = voiceLevel * 18 > i;
+                      return (
+                        <span
+                          key={i}
+                          className="w-1 rounded-sm transition-all duration-100"
+                          style={{
+                            height: `${32 + i * 3.8}%`,
+                            backgroundColor: on ? (i > 13 ? '#E03E3E' : '#2383E2') : '#E9E9E7',
+                          }}
+                        />
+                      );
+                    })}
+                  </div>
+                  <span className="text-[10px] font-mono text-[#9B9A97] w-8 shrink-0">
+                    {Math.round(voiceLevel * 100)}%
+                  </span>
+                  <span
+                    className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-medium shrink-0 ${
+                      gateActive ? 'bg-[#FBF3DB] text-[#8A6116]' : 'bg-[#F7F7F5] text-[#9B9A97]'
+                    }`}
+                  >
+                    <span
+                      className={`w-1.5 h-1.5 rounded-full ${
+                        gateActive ? 'bg-[#D9730D] animate-pulse' : 'bg-[#C7C7C4]'
+                      }`}
+                    />
+                    {gateActive
+                      ? '게이트 작동 — 잡음 억제 중'
+                      : noiseMode === NOISE_MODE_FOCUS
+                        ? '게이트 대기'
+                        : '게이트 꺼짐'}
+                  </span>
+                  <span className="text-[10px] text-[#9B9A97] truncate">
+                    {noiseMode === NOISE_MODE_FOCUS
+                      ? '비음성 구간은 자동으로 줄입니다'
+                      : noiseMode === NOISE_MODE_STANDARD
+                        ? '브라우저 기본 억제만 사용'
+                        : '원음 그대로 녹음'}
+                  </span>
+                </div>
 
                 {/* 선택적 빠른 태깅 바 */}
                 {showTagBar && (
@@ -3875,6 +4660,94 @@ ${tagSummary || '(태그 없음)'}`;
                           </div>
                         )}
 
+                        {/* ②-2 👥 화자별 분리 요약 (톤·말투 기반) */}
+                        {activeNotionData.speakerSummaries?.length > 0 && (
+                          <div className="space-y-2.5" data-testid="speaker-summary">
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                              <h2 className="text-sm font-semibold text-[#37352F] flex items-center gap-1.5">
+                                👥 화자별 분리 요약
+                                <span className="text-[10px] px-1.5 py-0.5 rounded bg-[#F1F1EF] text-[#787774] font-normal">
+                                  화자 {activeNotionData.speakerSummaries.length}명
+                                </span>
+                                {activeNotionData.speakerSummaries.some((sp) => sp.aiEnhanced) && (
+                                  <span className="text-[10px] px-1.5 py-0.5 rounded bg-white text-[#2383E2] font-medium">
+                                    Gemini 정리
+                                  </span>
+                                )}
+                              </h2>
+                              <button
+                                onClick={() =>
+                                  speakSingleText(
+                                    activeNotionData.speakerSummaries
+                                      .map((sp) => `${sp.label}. ${(sp.keyPoints || []).join('. ')}`)
+                                      .join('. '),
+                                    '화자별 요약'
+                                  )
+                                }
+                                className="text-[11px] text-[#9B9A97] hover:text-[#37352F] inline-flex items-center gap-1 cursor-pointer"
+                              >
+                                <Icon.Volume className="w-3 h-3" />
+                                <span>듣기</span>
+                              </button>
+                            </div>
+                            <div className="grid grid-cols-1 gap-2">
+                              {activeNotionData.speakerSummaries.map((sp, spIdx) => {
+                                const color = sp.color || SPEAKER_COLORS[spIdx % SPEAKER_COLORS.length];
+                                return (
+                                  <div
+                                    key={sp.id || spIdx}
+                                    className="rounded-lg border border-[#E9E9E7] bg-white p-3 space-y-2"
+                                    style={{ borderLeft: `3px solid ${color}` }}
+                                  >
+                                    <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                                      <span
+                                        className="px-2 py-0.5 rounded-full text-[11px] font-semibold"
+                                        style={{ color, backgroundColor: `${color}1A` }}
+                                      >
+                                        {sp.label}
+                                      </span>
+                                      {(sp.traits || []).map((tr, trIdx) => (
+                                        <span
+                                          key={trIdx}
+                                          className="text-[10px] text-[#9B9A97] flex items-center gap-1"
+                                        >
+                                          {trIdx > 0 && <span className="text-[#D3D3D0]">·</span>}
+                                          {tr}
+                                        </span>
+                                      ))}
+                                    </div>
+                                    <ul className="space-y-1 pl-0.5">
+                                      {(sp.keyPoints || []).map((kp, kpIdx) => (
+                                        <li
+                                          key={kpIdx}
+                                          className="flex items-start gap-2 text-xs sm:text-sm text-[#37352F] leading-relaxed"
+                                        >
+                                          <span
+                                            className="w-1.5 h-1.5 rounded-full mt-1.5 shrink-0"
+                                            style={{ backgroundColor: color }}
+                                          />
+                                          <span className="flex-1">
+                                            {renderHighlightedText(kp, keywordHighlight)}
+                                          </span>
+                                        </li>
+                                      ))}
+                                    </ul>
+                                    {sp.conclusion && (
+                                      <p className="text-[11px] text-[#787774] leading-relaxed bg-[#F7F7F5] rounded-md px-2.5 py-1.5">
+                                        <strong className="text-[#37352F]">주요 요지</strong> — {sp.conclusion}
+                                      </p>
+                                    )}
+                                  </div>
+                                );
+                              })}
+                            </div>
+                            <p className="text-[10px] text-[#9B9A97]">
+                              목소리 톤(피치·스펙트럼)과 말투(존댓말·질문형·설명형)로 화자를 구분해 정리했습니다.
+                              스크립트의 화자 배지를 눌러 이름을 바꿀 수 있습니다(예: 교수님, 질문자).
+                            </p>
+                          </div>
+                        )}
+
                         {/* ③ 노션 토글 섹션 (주제별 정리) */}
                         {activeNotionData.sections?.length > 0 && (
                           <div className="space-y-2.5">
@@ -4033,6 +4906,27 @@ ${tagSummary || '(태그 없음)'}`;
                    ========================================================= */}
                 {activeTab === 'script' && (
                   <div className="space-y-3">
+                    {/* 👥 화자 레전드 — 색상 배지, 누르면 이름 변경 */}
+                    {speakers.length > 0 && (
+                      <div className="flex flex-wrap items-center gap-1.5 px-3 py-2 rounded-lg bg-[#F7F7F5] border border-[#E9E9E7]">
+                        <span className="text-[10px] font-semibold text-[#787774] uppercase tracking-wide mr-1">
+                          화자 {speakers.length}명
+                        </span>
+                        {speakers.map((sp) => (
+                          <span
+                            key={sp.id}
+                            className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium"
+                            style={{ color: sp.color, backgroundColor: `${sp.color}1A` }}
+                            title={`${sp.label} · ${toneLabelFromPitch(sp.pitchHz)}${sp.pitchHz ? ` ${sp.pitchHz}Hz` : ''} · 발화 ${sp.turns || 0}회`}
+                          >
+                            <span className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: sp.color }} />
+                            {sp.label}
+                            <span className="opacity-70 font-normal"> · 발화 {sp.turns || 0}회</span>
+                          </span>
+                        ))}
+                      </div>
+                    )}
+
                     {interimText && (
                       <div className="px-3.5 py-2.5 rounded-lg bg-[#F7F7F5] text-xs text-[#787774] italic">
                         인식 중: {interimText}...
@@ -4060,6 +4954,30 @@ ${tagSummary || '(태그 없음)'}`;
                                 {formatMS(item.timeSec)}
                               </span>
                               <div className="flex-1 min-w-0">
+                                {item.speakerId && (
+                                  <button
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      setSpeakerDraft(item.speakerLabel || '');
+                                      setEditingSpeakerId(item.speakerId);
+                                    }}
+                                    className="mb-1 inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[10px] font-semibold transition hover:brightness-95 cursor-pointer"
+                                    style={{
+                                      color: speakerColor(item.speakerId),
+                                      backgroundColor: `${speakerColor(item.speakerId)}1A`,
+                                    }}
+                                    title="눌러서 화자 이름 바꾸기 (예: 교수님, 질문자)"
+                                  >
+                                    <span
+                                      className="w-1.5 h-1.5 rounded-full"
+                                      style={{ backgroundColor: speakerColor(item.speakerId) }}
+                                    />
+                                    {item.speakerLabel || '화자'}
+                                    {item.toneLabel && (
+                                      <span className="font-normal opacity-70">· {item.toneLabel}</span>
+                                    )}
+                                  </button>
+                                )}
                                 {editingId === item.id ? (
                                   <input
                                     type="text"
@@ -4083,11 +5001,26 @@ ${tagSummary || '(태그 없음)'}`;
                                     {renderHighlightedText(item.text, keywordHighlight)}
                                   </p>
                                 )}
-                                {(item.page || kws.length > 0) && (
+                                {(item.page || kws.length > 0 || item.pitchHz || item.speechStyle) && (
                                   <div className="mt-1 flex flex-wrap gap-1.5">
                                     {item.page && (
                                       <span className="text-[10px] px-1.5 py-0.5 rounded bg-[#EFEFED] text-[#787774]">
                                         PDF p.{item.page}
+                                      </span>
+                                    )}
+                                    {item.pitchHz > 0 && (
+                                      <span className="text-[10px] px-1.5 py-0.5 rounded bg-[#F7F7F5] text-[#787774]">
+                                        {item.pitchHz}Hz · {item.toneLabel}
+                                      </span>
+                                    )}
+                                    {item.speechStyle && (
+                                      <span className="text-[10px] px-1.5 py-0.5 rounded bg-[#F7F7F5] text-[#787774]">
+                                        {item.speechStyle}
+                                      </span>
+                                    )}
+                                    {item.gapSec > 2.4 && (
+                                      <span className="text-[10px] px-1.5 py-0.5 rounded bg-[#FBF3DB] text-[#8A6116]">
+                                        휴지 {item.gapSec}초
                                       </span>
                                     )}
                                     {kws.map((kw) => (
