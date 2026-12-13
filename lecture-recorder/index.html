@@ -956,6 +956,277 @@
     }
 
     // =========================================================================
+    // 4-B. 🏛️ 경매 스터디 회의록 — 사건번호·주제·화자별 의견 3단 양식 엔진
+    //      (Gemini 키가 없어도 로컬 규칙으로 사건/주제 블록·쟁점·화자 의견·할 일을 채운다)
+    // =========================================================================
+    const AUCTION_CASE_RE = /((?:19|20)\d{2})\s*타경\s*(\d{3,6})/;
+    const AUCTION_TOPIC_GROUPS = [
+      {
+        id: 'rights',
+        label: '권리분석',
+        kws: ['권리분석', '말소기준', '대항력', '전입', '근저당', '가압류', '가처분', '유치권', '배당', '인수', '소멸', '등기부', '최선순위'],
+      },
+      {
+        id: 'visit',
+        label: '임장·현장',
+        kws: ['임장', '현장', '답사', '점유', '점유자', '세입자', '동호수', '사진', '탐방', '위치'],
+      },
+      {
+        id: 'loan',
+        label: '대출·자금',
+        kws: ['대출', '금리', '한도', '자금', '브릿지', '잔금', '보증금', '담보', '신용'],
+      },
+      {
+        id: 'tax',
+        label: '세금·비용',
+        kws: ['세금', '취득세', '양도세', '종부세', '재산세', '비용', '수수료', '등기비', '법무사'],
+      },
+      {
+        id: 'evict',
+        label: '명도',
+        kws: ['명도', '이사', '퇴거', '협의', '점유이전', '인도', '이전비'],
+      },
+      {
+        id: 'price',
+        label: '입찰가·낙찰',
+        kws: ['입찰가', '낙찰', '최저가', '감정가', '예정가', '응찰', '투찰', '경쟁률', '가격', '시세'],
+      },
+    ];
+    const AUCTION_EXTRA_KWS = ['경매', '법원', '물건', '사건', '매각', '기일', '공매', '스터디', '은성'];
+
+    function normalizeAuctionCase(raw) {
+      const m = String(raw || '').match(AUCTION_CASE_RE);
+      return m ? `${m[1]}타경${m[2]}` : '';
+    }
+
+    function detectAuctionTopic(text) {
+      if (!text) return null;
+      let best = null;
+      AUCTION_TOPIC_GROUPS.forEach((group) => {
+        let hits = 0;
+        group.kws.forEach((kw) => {
+          if (text.includes(kw)) hits += 1;
+        });
+        if (hits > 0 && (!best || hits > best.hits)) best = { id: group.id, label: group.label, hits };
+      });
+      return best;
+    }
+
+    function scoreAuctionLine(text) {
+      let score = 0;
+      AUCTION_TOPIC_GROUPS.forEach((group) => {
+        group.kws.forEach((kw) => {
+          if (text.includes(kw)) score += 2;
+        });
+      });
+      AUCTION_EXTRA_KWS.forEach((kw) => {
+        if (text.includes(kw)) score += 1.2;
+      });
+      if (/(결론|정리하면|그래서|따라서|결정|확정|하기로|좋겠|판단|예정|계획|주의|필요)/.test(text)) score += 2;
+      if (/(\?|까요|나요|인가요)/.test(text)) score += 0.5;
+      score += Math.min(text.replace(/\s+/g, '').length, 120) / 60;
+      return score;
+    }
+
+    function clipText(text, max) {
+      const t = String(text || '').trim();
+      return t.length > max ? `${t.slice(0, max).trim()}…` : t;
+    }
+
+    function buildAuctionStudySummary(transcriptList, tagsList, currentTitle, createdAtIso) {
+      const lines = [];
+      const speakerOrder = [];
+      (Array.isArray(transcriptList) ? transcriptList : []).forEach((item) => {
+        if (!item) return;
+        const text = cleanSpokenText(item.text || '');
+        if (!text) return;
+        let speaker = item.speakerLabel || '';
+        if (!speaker) {
+          const num = String(item.speakerId || '').replace(/\D+/g, '');
+          speaker = num ? `화자 ${num}` : '화자 1';
+        }
+        if (!speakerOrder.includes(speaker)) speakerOrder.push(speaker);
+        lines.push({
+          text,
+          timeSec: item.timeSec || 0,
+          speaker,
+          caseKey: normalizeAuctionCase(text),
+          topic: detectAuctionTopic(text),
+          score: scoreAuctionLine(text),
+        });
+      });
+
+      // 1) 사건번호·주제 전환, 긴 침묵, 새 발언 라운드를 기준으로 토의 블록 분리
+      const blocks = [];
+      let current = null;
+      const startBlock = (seed, inheritedCase) => {
+        current = {
+          id: `ab_${blocks.length + 1}`,
+          caseKey: seed.caseKey || inheritedCase || '',
+          topicLabel: seed.topic ? seed.topic.label : '',
+          lines: [],
+        };
+        blocks.push(current);
+      };
+      lines.forEach((line) => {
+        if (!current) {
+          startBlock(line, '');
+        } else {
+          const last = current.lines[current.lines.length - 1];
+          const caseChanged = Boolean(line.caseKey && current.caseKey && line.caseKey !== current.caseKey);
+          const topicChanged = Boolean(
+            line.topic && current.topicLabel && line.topic.label !== current.topicLabel && current.lines.length >= 2
+          );
+          const longGap = Boolean(last && line.timeSec - last.timeSec > 120);
+          const newRound = Boolean(current.lines.length >= 5 && current.lines[0] && line.speaker === current.lines[0].speaker);
+          if (caseChanged) {
+            startBlock(line, '');
+          } else if (topicChanged || longGap || newRound) {
+            startBlock(line, current.caseKey);
+          }
+        }
+        current.lines.push(line);
+        if (!current.caseKey && line.caseKey) current.caseKey = line.caseKey;
+        if (!current.topicLabel && line.topic) current.topicLabel = line.topic.label;
+      });
+
+      // 2) 블록별 핵심 쟁점 · 화자별 의견 · 결론
+      const reportBlocks = blocks.map((block, idx) => {
+        const ordered = [...block.lines].sort((a, b) => b.score - a.score);
+        const issueLine = ordered[0] || block.lines[0];
+        const topicSet = [];
+        block.lines.forEach((ln) => {
+          if (ln.topic && !topicSet.includes(ln.topic.label)) topicSet.push(ln.topic.label);
+        });
+        const topicLabel = topicSet.join(' · ') || block.topicLabel || '일반 논의';
+        const bySpeaker = new Map();
+        block.lines.forEach((ln) => {
+          if (!bySpeaker.has(ln.speaker)) bySpeaker.set(ln.speaker, []);
+          bySpeaker.get(ln.speaker).push(ln);
+        });
+        const opinions = [];
+        bySpeaker.forEach((list, speaker) => {
+          const top = [...list].sort((a, b) => b.score - a.score).slice(0, 2);
+          opinions.push({ speaker, lines: top.map((ln) => clipText(ln.text, 110)) });
+        });
+        const conclusionLine = block.lines
+          .filter((ln) => /(결론|정리하면|그래서|따라서|결정|확정|하기로|좋겠|판단|예정|계획|주의|필요)/.test(ln.text))
+          .sort((a, b) => b.score - a.score)[0];
+        return {
+          id: block.id,
+          index: idx + 1,
+          caseKey: block.caseKey,
+          topicLabel,
+          title: [block.caseKey, topicLabel].filter(Boolean).join(' · '),
+          issue: issueLine ? clipText(issueLine.text, 120) : '쟁점이 아직 정리되지 않았습니다.',
+          opinions,
+          conclusion:
+            conclusionLine && conclusionLine !== issueLine
+              ? clipText(conclusionLine.text, 130)
+              : '결론은 아직 확정되지 않았습니다. 다음 스터디에서 정리해 보세요.',
+          keywords: topicSet,
+          lineCount: block.lines.length,
+        };
+      });
+
+      // 3) 다음 주 할 일 (Action Item) 추출
+      const actionItems = [];
+      const seenAction = new Set();
+      const addAction = (task, owner, due) => {
+        const key = String(task || '').replace(/\s+/g, ' ').trim().slice(0, 40);
+        if (!key || seenAction.has(key)) return;
+        seenAction.add(key);
+        actionItems.push({ task: clipText(task, 72), owner: owner || '미정', due: due || '다음 스터디까지' });
+      };
+      (Array.isArray(tagsList) ? tagsList : []).forEach((tg) => {
+        if (!tg) return;
+        const type = String(tg.type || '');
+        if (type.includes('할 일') || type.includes('질문')) {
+          addAction(tg.memo, '본인', `${formatMS(tg.timeSec)} 태그`);
+        }
+      });
+      const dueRe = /(다음\s*주[^,.\n]{0,14}|이번\s*주[^,.\n]{0,14}|\d{1,2}\s*월\s*\d{1,2}\s*일(?:까지)?|오늘|내일|모레|\d{1,2}일까지)/;
+      lines.forEach((ln) => {
+        if (!/(까지|알아보|확인해|확인하고|공유하|정리해|준비하|제출|연락|문의|체크|다녀오)/.test(ln.text)) return;
+        const dueMatch = ln.text.match(dueRe);
+        addAction(ln.text, ln.speaker, dueMatch ? dueMatch[1] : '다음 스터디까지');
+      });
+
+      // 4) 모임 헤더 (날짜 · 참석 화자 · 한 줄 총평)
+      const caseKeys = [];
+      reportBlocks.forEach((b) => {
+        if (b.caseKey && !caseKeys.includes(b.caseKey)) caseKeys.push(b.caseKey);
+      });
+      const reviewParts = [];
+      if (caseKeys.length) reviewParts.push(`사건 ${caseKeys.length}건(${caseKeys.slice(0, 3).join(', ')})`);
+      reviewParts.push(`토의 ${reportBlocks.length}개`);
+      if (actionItems.length) reviewParts.push(`할 일 ${actionItems.length}건`);
+      const oneLineReview = reportBlocks.length
+        ? `${reviewParts.join(' · ')} — ${clipText(reportBlocks[0].issue, 70)}`
+        : '경매 관련 토의가 아직 없습니다. 스터디 대화를 녹음하거나 샘플을 넣어 보세요.';
+
+      const result = {
+        headline:
+          currentTitle && currentTitle !== DEFAULT_TITLE
+            ? currentTitle
+            : caseKeys[0]
+              ? `경매 스터디 — ${caseKeys[0]}`
+              : '경매 스터디 회의록',
+        dateLabel: formatDateFull(createdAtIso || new Date().toISOString()),
+        attendees: speakerOrder.length ? speakerOrder : ['화자 1'],
+        oneLineReview,
+        blocks: reportBlocks,
+        actionItems,
+        caseKeys,
+        isEmpty: lines.length === 0,
+        source: 'local',
+        generatedAt: new Date().toISOString(),
+      };
+      result.markdown = buildAuctionStudyMarkdown(result);
+      return result;
+    }
+
+    function buildAuctionStudyMarkdown(result) {
+      const md = [];
+      md.push('# 🏛️ 경매 스터디 회의록');
+      md.push('');
+      md.push(`- **날짜**: ${result.dateLabel}`);
+      md.push(`- **참석**: ${(result.attendees || []).join(', ')}`);
+      md.push(`- **한 줄 총평**: ${result.oneLineReview}`);
+      md.push('');
+      if (!result.blocks || result.blocks.length === 0) {
+        md.push('## 1. 주제별 토의');
+        md.push('- **사건번호/주제**: (경매 관련 토의가 아직 없습니다)');
+        md.push('- **핵심 쟁점**: 사건번호나 경매 키워드가 나오면 자동으로 정리됩니다.');
+        md.push('- **화자별 의견**:');
+        md.push('  - (기록 없음)');
+        md.push('- **결론**: 다음 스터디에서 안건을 정해 보세요.');
+        md.push('');
+      }
+      (result.blocks || []).forEach((block, idx) => {
+        md.push(`## ${idx + 1}. ${block.title}`);
+        md.push(`- **사건번호/주제**: ${block.title}`);
+        md.push(`- **핵심 쟁점**: ${block.issue}`);
+        md.push('- **화자별 의견**:');
+        if (block.opinions && block.opinions.length) {
+          block.opinions.forEach((op) => md.push(`  - **${op.speaker}**: ${(op.lines || []).join(' / ')}`));
+        } else {
+          md.push('  - (화자 구분 없이 기록됨)');
+        }
+        md.push(`- **결론**: ${block.conclusion}`);
+        md.push('');
+      });
+      md.push('## ✅ 다음 주 할 일');
+      if (result.actionItems && result.actionItems.length) {
+        result.actionItems.forEach((a) => md.push(`- [ ] ${a.task} — 담당: ${a.owner} / 기한: ${a.due}`));
+      } else {
+        md.push('- [ ] (아직 추출된 할 일이 없습니다 — 다음 주 확인 사항을 직접 적어 주세요.)');
+      }
+      md.push('');
+      return md.join('\n');
+    }
+
+    // =========================================================================
     // 5. IndexedDB 영구 저장소 래퍼 (기존 DB 호환 유지)
     // =========================================================================
     const DB_NAME = 'SmartVoiceNoteDB_v1';
@@ -1174,6 +1445,148 @@ ${tagSummary || '(태그 없음)'}`;
     }
 
     // =========================================================================
+    // 6-A. 🏛️ 경매 스터디 회의록 — Gemini 분기 (키가 있을 때만, 실패하면 null → 로컬 회의록 유지)
+    // =========================================================================
+    async function analyzeAuctionStudyWithGemini(title, transcriptList, tagsList, userApiKey, createdAtIso) {
+      const apiKey = (userApiKey || '').trim();
+      if (!apiKey) return null;
+
+      const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
+      const fullScript = (transcriptList || [])
+        .map((t) => {
+          const who = t.speakerLabel ? `(${t.speakerLabel}${t.speechStyle ? ` · ${t.speechStyle}` : ''}) ` : '';
+          return `[${formatMS(t.timeSec)}] ${who}${t.text}`;
+        })
+        .join('\n');
+      const tagSummary = (tagsList || []).map((tg) => `[${formatMS(tg.timeSec)}][${tg.type}] ${tg.memo}`).join('\n');
+
+      const prompt = `다음은 "${title || '경매 스터디'}" 모임의 실시간 녹음 스크립트와 스마트 태그입니다.
+은성경매 스터디 게시판에 바로 붙여넣을 수 있는 경매 스터디 회의록을 한국어 JSON으로 만들어 주세요.
+1) date: 모임 날짜 (스크립트에 없으면 "${formatDateFull(createdAtIso || new Date().toISOString())}")
+2) attendees: 참석 화자 목록 (스크립트의 화자 표기 그대로, 예: "화자 1", "화자 2")
+3) oneLineReview: 모임 전체를 한 문장으로 정리한 총평
+4) blocks: 사건번호(20XX타경XXXXX)나 경매 주제(권리분석·임장·대출·세금·명도·입찰가) 기준으로 토의를 2개 이상 블록으로 나누고, 하나의 블록에 모두 몰아넣지 마세요.
+   각 블록: caseNo(사건번호, 없으면 ""), topic(주제어), issue(핵심 쟁점 1~2문장), opinions(화자별 의견 배열: speaker·opinion), conclusion(블록 결론 1문장)
+5) actionItems: 다음 주까지 할 일·확인 사항 (task·owner·due). 없으면 빈 배열
+
+[스크립트]
+${fullScript || '(텍스트 없음)'}
+
+[사용자 스마트 태그]
+${tagSummary || '(태그 없음)'}`;
+
+      const payload = {
+        contents: [{ parts: [{ text: prompt }] }],
+        generationConfig: {
+          responseMimeType: 'application/json',
+          responseSchema: {
+            type: 'OBJECT',
+            properties: {
+              date: { type: 'STRING' },
+              attendees: { type: 'ARRAY', items: { type: 'STRING' } },
+              oneLineReview: { type: 'STRING' },
+              blocks: {
+                type: 'ARRAY',
+                items: {
+                  type: 'OBJECT',
+                  properties: {
+                    caseNo: { type: 'STRING' },
+                    topic: { type: 'STRING' },
+                    issue: { type: 'STRING' },
+                    opinions: {
+                      type: 'ARRAY',
+                      items: {
+                        type: 'OBJECT',
+                        properties: {
+                          speaker: { type: 'STRING' },
+                          opinion: { type: 'STRING' },
+                        },
+                        required: ['speaker', 'opinion'],
+                      },
+                    },
+                    conclusion: { type: 'STRING' },
+                  },
+                  required: ['caseNo', 'topic', 'issue', 'opinions', 'conclusion'],
+                },
+              },
+              actionItems: {
+                type: 'ARRAY',
+                items: {
+                  type: 'OBJECT',
+                  properties: {
+                    task: { type: 'STRING' },
+                    owner: { type: 'STRING' },
+                    due: { type: 'STRING' },
+                  },
+                  required: ['task', 'owner', 'due'],
+                },
+              },
+            },
+            required: ['date', 'attendees', 'oneLineReview', 'blocks', 'actionItems'],
+          },
+        },
+      };
+
+      try {
+        const res = await fetch(apiUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+        if (!rawText) throw new Error('Empty Gemini response');
+        const parsed = JSON.parse(rawText);
+
+        const blocks = (parsed.blocks || []).map((block, idx) => {
+          const caseKey = normalizeAuctionCase(block.caseNo) || String(block.caseNo || '').trim();
+          const topicLabel = String(block.topic || '').trim() || '일반 논의';
+          const opinions = (block.opinions || []).map((op) => ({
+            speaker: String(op.speaker || `화자 ${idx + 1}`).trim(),
+            lines: [clipText(op.opinion || '', 140)].filter(Boolean),
+          }));
+          return {
+            id: `ai_ab_${idx + 1}`,
+            index: idx + 1,
+            caseKey,
+            topicLabel,
+            title: [caseKey, topicLabel].filter(Boolean).join(' · '),
+            issue: clipText(block.issue || '', 160) || '쟁점이 아직 정리되지 않았습니다.',
+            opinions,
+            conclusion: clipText(block.conclusion || '', 180) || '결론은 아직 확정되지 않았습니다.',
+            keywords: [],
+            lineCount: 0,
+          };
+        });
+        const caseKeys = [];
+        blocks.forEach((b) => {
+          if (b.caseKey && !caseKeys.includes(b.caseKey)) caseKeys.push(b.caseKey);
+        });
+        const result = {
+          headline: caseKeys[0] ? `경매 스터디 — ${caseKeys[0]}` : '경매 스터디 회의록',
+          dateLabel: String(parsed.date || '').trim() || formatDateFull(createdAtIso || new Date().toISOString()),
+          attendees: (parsed.attendees || []).length ? parsed.attendees : ['화자 1'],
+          oneLineReview: String(parsed.oneLineReview || '').trim() || '경매 스터디 토의를 정리했습니다.',
+          blocks,
+          actionItems: (parsed.actionItems || []).map((a) => ({
+            task: clipText(a.task || '', 80),
+            owner: String(a.owner || '미정').trim(),
+            due: String(a.due || '다음 스터디까지').trim(),
+          })),
+          caseKeys,
+          isEmpty: blocks.length === 0,
+          source: 'gemini',
+          generatedAt: new Date().toISOString(),
+        };
+        result.markdown = buildAuctionStudyMarkdown(result);
+        return result;
+      } catch (_) {
+        return null;
+      }
+    }
+
+    // =========================================================================
     // 6-B. 웹앱 내장 음성 엔진 (브라우저 음성 · Gemini AI 음성)
     //      외부 서버/MCP 없이 이 웹앱 안에서 100% 동작합니다.
     // =========================================================================
@@ -1371,6 +1784,11 @@ ${tagSummary || '(태그 없음)'}`;
       const [showSettingsModal, setShowSettingsModal] = useState(false);
       const [showTagBar, setShowTagBar] = useState(false);
       const [copiedNotion, setCopiedNotion] = useState(false);
+      // 🏛️ 경매 스터디 회의록 — 요약 버튼 표시 여부(기본 켜짐)·결과·복사 상태
+      const [showStudyBtn, setShowStudyBtn] = useState(() => localStorage.getItem('svn_study_btn') !== 'off');
+      const [studyResult, setStudyResult] = useState(null);
+      const [isStudyLoading, setIsStudyLoading] = useState(false);
+      const [copiedStudy, setCopiedStudy] = useState(false);
 
       // ⚙️ 설정 — 음성 엔진 · AI 키 · 녹음/화면 환경 (localStorage 저장)
       const [geminiApiKey, setGeminiApiKey] = useState(() => localStorage.getItem('svn_gemini_key') || '');
@@ -1535,6 +1953,7 @@ ${tagSummary || '(태그 없음)'}`;
       useEffect(() => { localStorage.setItem('svn_font_size', fontSize); }, [fontSize]);
       useEffect(() => { localStorage.setItem('svn_keyword_highlight', keywordHighlight ? 'on' : 'off'); }, [keywordHighlight]);
       useEffect(() => { localStorage.setItem('svn_noise_mode', noiseMode); }, [noiseMode]);
+      useEffect(() => { localStorage.setItem('svn_study_btn', showStudyBtn ? 'on' : 'off'); }, [showStudyBtn]);
 
       const showToast = useCallback((message, type = 'info') => {
         setToast({ message, type, id: Date.now() });
@@ -3034,6 +3453,43 @@ ${tagSummary || '(태그 없음)'}`;
         }
       };
 
+      // 🏛️ 경매 스터디 회의록 요약 — 3단 양식(헤더·토의 블록·다음 주 할 일)
+      const runAuctionStudySummary = async () => {
+        if (transcript.length === 0 && tags.length === 0) {
+          showToast('정리할 경매 스터디 내용이 없습니다. 녹음하거나 [샘플 발화]를 먼저 넣어 주세요.', 'warning');
+          return;
+        }
+        setActiveTab('notion');
+        const localResult = buildAuctionStudySummary(transcript, tags, title, createdAt);
+        setStudyResult(localResult);
+        showToast('경매 스터디 회의록을 정리했습니다. 은성 게시판에 붙여넣어 보세요.', 'success');
+        if (!geminiApiKey) return;
+        setIsStudyLoading(true);
+        try {
+          const aiResult = await analyzeAuctionStudyWithGemini(title, transcript, tags, geminiApiKey, createdAt);
+          if (aiResult) {
+            setStudyResult(aiResult);
+            showToast('Gemini가 경매 스터디 회의록을 더 정교하게 정리했습니다.', 'success');
+          } else {
+            showToast('Gemini 호출에 실패해 로컬 회의록으로 정리했습니다.', 'warning');
+          }
+        } finally {
+          setIsStudyLoading(false);
+        }
+      };
+
+      const copyStudyMarkdown = async () => {
+        if (!studyResult) return;
+        try {
+          await navigator.clipboard.writeText(studyResult.markdown);
+          setCopiedStudy(true);
+          setTimeout(() => setCopiedStudy(false), 2000);
+          showToast('회의록을 복사했습니다. 은성 게시판에 붙여넣으세요!', 'success');
+        } catch {
+          showToast('클립보드 복사에 실패했습니다. 회의록 영역을 직접 선택해 복사해 주세요.', 'error');
+        }
+      };
+
       // 파일 다운로드 (.MD / .TXT / .WEBM)
       const downloadTextFile = (ext) => {
         const content = buildNotionMarkdown(
@@ -3736,6 +4192,33 @@ ${tagSummary || '(태그 없음)'}`;
                           </button>
                         </div>
                       </div>
+
+                      <div className="pt-4 border-t border-[#E9E9E7]">
+                        <div className="flex items-center justify-between gap-3">
+                          <div className="min-w-0">
+                            <p className="text-xs font-medium text-[#37352F]">🏛️ 경매 스터디 회의록 요약 버튼 표시</p>
+                            <p className="text-[10px] text-[#9B9A97] mt-0.5">
+                              켜면 녹음 바에 「경매 스터디 요약」 버튼이 보입니다. 끄면 메인 화면에서 바로 숨겨집니다.
+                            </p>
+                          </div>
+                          <button
+                            onClick={() => setShowStudyBtn((v) => !v)}
+                            className={`relative w-10 h-5 rounded-full transition shrink-0 cursor-pointer ${
+                              showStudyBtn ? 'bg-[#8A6116]' : 'bg-[#D3D3D0]'
+                            }`}
+                            role="switch"
+                            aria-checked={showStudyBtn}
+                            aria-label="경매 스터디 회의록 요약 버튼 표시"
+                            data-testid="study-summary-toggle"
+                          >
+                            <span
+                              className={`absolute top-0.5 w-4 h-4 rounded-full bg-white shadow transition-all ${
+                                showStudyBtn ? 'left-[22px]' : 'left-0.5'
+                              }`}
+                            />
+                          </button>
+                        </div>
+                      </div>
                     </div>
                   )}
                 </div>
@@ -4183,14 +4666,28 @@ ${tagSummary || '(태그 없음)'}`;
                     </button>
                   </div>
 
-                  <button
-                    onClick={runAiSummary}
-                    disabled={isAnalyzing}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white border border-[#E9E9E7] hover:border-[#37352F] text-[#37352F] disabled:opacity-50 text-xs font-medium transition cursor-pointer"
-                  >
-                    <Icon.Sparkles className="w-3.5 h-3.5 text-[#2383E2]" />
-                    <span>{isAnalyzing ? '정리 중...' : 'AI 심화 정리'}</span>
-                  </button>
+                  <div className="flex flex-wrap items-center gap-2">
+                    {showStudyBtn && (
+                      <button
+                        onClick={runAuctionStudySummary}
+                        disabled={isStudyLoading}
+                        data-testid="study-summary-btn"
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#FBF3DB] border border-[#E7D9A8] hover:bg-[#F7ECC8] hover:border-[#D9C68A] text-[#8A6116] disabled:opacity-50 text-xs font-semibold transition cursor-pointer"
+                        title="경매 스터디 회의록 — 사건번호·주제별 토의·화자별 의견·다음 주 할 일 3단 요약"
+                      >
+                        <span aria-hidden="true">🏛️</span>
+                        <span>{isStudyLoading ? '회의록 정리 중...' : '경매 스터디 요약'}</span>
+                      </button>
+                    )}
+                    <button
+                      onClick={runAiSummary}
+                      disabled={isAnalyzing}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white border border-[#E9E9E7] hover:border-[#37352F] text-[#37352F] disabled:opacity-50 text-xs font-medium transition cursor-pointer"
+                    >
+                      <Icon.Sparkles className="w-3.5 h-3.5 text-[#2383E2]" />
+                      <span>{isAnalyzing ? '정리 중...' : 'AI 심화 정리'}</span>
+                    </button>
+                  </div>
                 </div>
 
                 {/* 녹음 진행률 선 */}
@@ -4580,6 +5077,134 @@ ${tagSummary || '(태그 없음)'}`;
                       <div className="px-3.5 py-2.5 rounded-lg bg-[#F7F7F5] border border-[#E9E9E7] text-xs text-[#787774] flex items-center gap-2">
                         <span className="w-1.5 h-1.5 rounded-full bg-[#E03E3E] animate-pulse shrink-0" />
                         <span className="truncate">변환 중: {interimText}</span>
+                      </div>
+                    )}
+
+                    {/* 🏛️ 경매 스터디 회의록 — 3단 양식 결과 */}
+                    {studyResult && (
+                      <div
+                        className="rounded-xl border border-[#E7D9A8] bg-white overflow-hidden"
+                        data-testid="study-summary"
+                      >
+                        <div className="px-4 py-3 bg-[#FBF3DB] border-b border-[#E7D9A8] flex flex-wrap items-start justify-between gap-2">
+                          <div className="min-w-0">
+                            <p className="text-sm font-semibold text-[#37352F] flex flex-wrap items-center gap-1.5">
+                              🏛️ 경매 스터디 회의록
+                              <span className="text-[10px] px-1.5 py-0.5 rounded bg-white/80 text-[#8A6116] font-medium">
+                                {studyResult.source === 'gemini' ? 'Gemini 정리' : '로컬 규칙 정리'}
+                              </span>
+                            </p>
+                            <p className="text-[11px] text-[#787774] mt-0.5 break-words">
+                              날짜 {studyResult.dateLabel} · 참석 {(studyResult.attendees || []).join(', ')}
+                            </p>
+                          </div>
+                          <div className="flex items-center gap-1.5 shrink-0">
+                            <button
+                              onClick={copyStudyMarkdown}
+                              data-testid="study-summary-copy"
+                              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md bg-white border border-[#E7D9A8] hover:border-[#8A6116] text-[11px] font-semibold text-[#8A6116] transition cursor-pointer"
+                              title="회의록 전체를 마크다운으로 복사 (은성 게시판에 붙여넣기)"
+                            >
+                              {copiedStudy ? (
+                                <Icon.Check className="w-3.5 h-3.5 text-emerald-600" />
+                              ) : (
+                                <Icon.Copy className="w-3.5 h-3.5" />
+                              )}
+                              <span>{copiedStudy ? '복사됨' : '회의록 복사'}</span>
+                            </button>
+                            <button
+                              onClick={() => setStudyResult(null)}
+                              className="p-1.5 rounded-md hover:bg-white/70 text-[#8A6116] transition cursor-pointer"
+                              aria-label="경매 스터디 회의록 닫기"
+                              title="회의록 닫기"
+                            >
+                              <svg viewBox="0 0 24 24" className="w-3.5 h-3.5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+                                <path d="M6 6l12 12M18 6L6 18" />
+                              </svg>
+                            </button>
+                          </div>
+                        </div>
+
+                        <div className="px-4 py-3.5 space-y-4">
+                          <p className="text-xs text-[#37352F] bg-[#F7F7F5] rounded-lg px-3 py-2 leading-relaxed break-words">
+                            <strong className="text-[#787774]">한 줄 총평</strong> — {studyResult.oneLineReview}
+                          </p>
+
+                          <div className="space-y-3">
+                            {(studyResult.blocks || []).map((block) => (
+                              <div
+                                key={block.id}
+                                className="rounded-lg border border-[#E9E9E7] p-3 space-y-2"
+                                data-testid="study-summary-block"
+                              >
+                                <div className="flex items-start gap-1.5">
+                                  <span className="text-[10px] font-semibold text-[#8A6116] bg-[#FBF3DB] px-1.5 py-0.5 rounded shrink-0 mt-0.5">
+                                    {block.index}
+                                  </span>
+                                  <h3 className="text-xs sm:text-sm font-semibold text-[#37352F] break-words">
+                                    {block.title}
+                                  </h3>
+                                </div>
+                                <p className="text-[11px] sm:text-xs text-[#37352F] leading-relaxed break-words">
+                                  <span className="block text-[10px] font-semibold text-[#787774] uppercase tracking-wide mb-0.5">
+                                    핵심 쟁점
+                                  </span>
+                                  {block.issue}
+                                </p>
+                                <div className="space-y-1">
+                                  <span className="block text-[10px] font-semibold text-[#787774] uppercase tracking-wide">
+                                    화자별 의견
+                                  </span>
+                                  {(block.opinions || []).map((op) => (
+                                    <p
+                                      key={op.speaker}
+                                      className="text-[11px] sm:text-xs text-[#37352F] leading-relaxed break-words"
+                                    >
+                                      <strong className="text-[#2383E2]">{op.speaker}</strong>
+                                      <span className="text-[#9B9A97]"> · </span>
+                                      {(op.lines || []).join(' / ')}
+                                    </p>
+                                  ))}
+                                  {(block.opinions || []).length === 0 && (
+                                    <p className="text-[11px] text-[#9B9A97]">화자 구분 없이 기록되었습니다.</p>
+                                  )}
+                                </div>
+                                <p className="text-[11px] text-[#787774] bg-[#F7F7F5] rounded-md px-2.5 py-1.5 leading-relaxed break-words">
+                                  <strong className="text-[#37352F]">결론</strong> — {block.conclusion}
+                                </p>
+                              </div>
+                            ))}
+                          </div>
+
+                          <div className="space-y-1.5">
+                            <h3 className="text-xs sm:text-sm font-semibold text-[#37352F]">✅ 다음 주 할 일</h3>
+                            {(studyResult.actionItems || []).length > 0 ? (
+                              <ul className="space-y-1">
+                                {studyResult.actionItems.map((a, i) => (
+                                  <li
+                                    key={`${a.task}_${i}`}
+                                    className="flex items-start gap-2 text-[11px] sm:text-xs text-[#37352F] leading-relaxed break-words"
+                                  >
+                                    <span className="w-3.5 h-3.5 mt-0.5 rounded border border-[#D3D3D0] shrink-0" />
+                                    <span>
+                                      {a.task}
+                                      <span className="text-[#9B9A97]"> — 담당 {a.owner} · 기한 {a.due}</span>
+                                    </span>
+                                  </li>
+                                ))}
+                              </ul>
+                            ) : (
+                              <p className="text-[11px] text-[#9B9A97] leading-relaxed">
+                                아직 추출된 할 일이 없습니다. 다음 주 확인 사항을 스크립트에 말하거나 회의록에 직접 적어 주세요.
+                              </p>
+                            )}
+                          </div>
+
+                          <p className="text-[10px] text-[#9B9A97] leading-relaxed break-words">
+                            은성 게시판에 붙여넣기 좋은 마크다운으로 정리합니다. 사건번호(20XX타경XXXXX)와 경매
+                            키워드(권리분석·임장·대출·세금·명도·입찰가) 전환을 기준으로 토의 블록을 나뉩니다.
+                          </p>
+                        </div>
                       </div>
                     )}
 
