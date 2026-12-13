@@ -428,4 +428,14 @@ python3 -m http.server 8765
   비서실 아카이브 목록과 아카이브 카드 상세 모달(`#app-modal-open`) 양쪽에 나오고, **「드라이브 폴더」만 예전처럼 잠금 뒤**에 있습니다.
   홈페이지 오리진이 아닌 곳(드라이브 배포본)에서 열면 깃허브 페이지 주소로 엽니다.
 - **드라이브**: `웹앱 아카이브` 폴더의 `index.html`(`16kDhIWqvR_RqIkbWqh4edEXlC1zd0UTN`)을 이 공개본으로 교체했습니다.
-- **검증(실서비스)**: `dues.html`·`lecture-recorder/` 모두 잠금 화면 없이 즉시 열림, 콘솔·페이지 오류 0, 390px 가로 넘침 0.
+- **검증(실서비스, 2026-12-13 18:5x)**: `qa/test_public_apps.py` — 38항목 통과, 문제 0건.
+  `lecture-recorder/` 잠금 화면 없이 즉시 보이스 노트 메인, `+ 샘플 발화`로 스크립트가 쌓이는 체험까지 동작, 콘솔·페이지 오류 0(사이트 루트 `favicon.ico` 404만 제외), 1280px·390px 가로 넘침 0.
+  `dues.html` 잠금 없이 즉시 회비 장부, 오류 0. 아카이브 카드 상세의 「앱 열기」가 새 창에서 두 앱을 잠금 없이 열고, 다른 앱(판별기)에는 그 버튼이 없음.
+  은성 스터디(`eunseong/`)의 `회비 정산기↗`·`강의 녹음기↗` 링크도 잠금 없이 열림. 비서실 잠금을 푼 뒤에는 두 앱 행에 「앱 열기」와 「드라이브 폴더」가 함께 붙음(로그인 기록 요청은 막고 확인).
+  스크린샷: `downloads/lecture_open_desktop.png`·`lecture_open_mobile.png`·`dues_open_desktop.png`·`archive_lecture_card_open.png`·`archive_dues_card_open.png`.
+  ```bash
+  LD_LIBRARY_PATH=/workspace/work_tmp/chromedeps/usr/lib/x86_64-linux-gnu \
+  PLAYWRIGHT_CHROME=/workspace/.cache/ms-playwright/chromium-1255/chrome-linux64/chrome \
+  python3 personal-homepage/qa/test_public_apps.py
+  ```
+  (이 작업 환경의 chromium-headless-shell 은 `libnspr4` 등이 없어 실행되지 않아, 필요한 `.so` 를 `work_tmp/chromedeps` 에 풀어 두고 위처럼 실행합니다.)
