@@ -6,8 +6,8 @@
   <title>RideOn Korea PRO — 5대 API 통합 자전거 라이딩 웹앱</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230B0F17'/%3E%3Ccircle cx='18' cy='42' r='11' fill='none' stroke='%2322D3EE' stroke-width='4'/%3E%3Ccircle cx='46' cy='42' r='11' fill='none' stroke='%2322D3EE' stroke-width='4'/%3E%3Cpath d='M18 42 L30 24 L40 24 L46 42 M30 24 L34 42' fill='none' stroke='%2310B981' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
 
-  <!-- Pretendard Font -->
-  <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
+  <!-- Pretendard Font (unicode-range 동적 서브셋: 굵기 9종 중 실제 쓰는 글자만 내려받음) -->
+  <link rel="stylesheet" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard-dynamic-subset.min.css" />
 
   <!-- Tailwind CSS CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
@@ -51,13 +51,13 @@
     /* 3-Screen Horizontal Swipe Track for Riding Cockpit */
     #riding-track {
       display: flex;
-      width: 300%;
+      width: 200%;
       height: 100%;
       transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
       will-change: transform;
     }
     .riding-pane {
-      width: 33.333333%;
+      width: 50%;
       height: 100%;
       overflow-y: auto;
       overflow-x: hidden;
@@ -81,6 +81,21 @@
     }
     .leaflet-control-attribution a { color: #94A3B8 !important; }
 
+    /* 토스트가 상단 턴바이턴 배너·하단 지도 HUD를 가리지 않도록 도크 위 여백에 표시 */
+    #toast-box { top: auto; bottom: 172px; }
+
+    /* 가로모드(844×390 등): 지도 가시영역을 넓히고 우측 플로팅 도구가 잘리지 않게 한다 */
+    @media (orientation: landscape) and (max-height: 520px) {
+      header { padding-top: 3px !important; padding-bottom: 3px !important; }
+      #app-shell > footer { padding-top: 3px !important; padding-bottom: 3px !important; }
+      #riding-dock button { padding-top: 7px !important; padding-bottom: 7px !important; }
+      nav .nav-btn { padding-top: 2px !important; padding-bottom: 2px !important; }
+      #poi-chips { display: none; }
+      #map-tools { top: 112px !important; left: 8px; right: auto; bottom: auto; flex-direction: row; }
+      #map-tools button { width: 32px; height: 32px; font-size: 11px; }
+      #toast-box { bottom: 124px; }
+    }
+
     @keyframes radarPing {
       0% { transform: scale(0.8); opacity: 0.75; }
       100% { transform: scale(1.7); opacity: 0; }
@@ -95,7 +110,7 @@
   <div id="app-shell" class="w-full max-w-md h-[100dvh] bg-oled flex flex-col relative overflow-hidden sm:border-x sm:border-slate-800 sm:shadow-[0_0_70px_rgba(6,182,212,0.14)]">
 
     <!-- Toast Notification Stack -->
-    <div id="toast-box" class="pointer-events-none fixed top-16 left-1/2 -translate-x-1/2 z-[1200] w-[90%] max-w-sm flex flex-col items-center gap-2"></div>
+    <div id="toast-box" class="pointer-events-none fixed left-1/2 -translate-x-1/2 z-[1200] w-[90%] max-w-sm flex flex-col items-center gap-2"></div>
 
     <!-- =================================================================== -->
     <!-- 1. TOP PERSISTENT STATUS BAR — REAL-TIME GPS & 5-API STATUS HUD -->
@@ -110,12 +125,12 @@
           <div class="min-w-0">
             <div class="flex items-center gap-1.5">
               <span class="text-xs font-black tracking-tight text-white truncate">RideOn Korea</span>
-              <span id="hud-source-pill" class="px-1.5 py-0.5 rounded-md bg-cyan-500/20 text-cyan-300 border border-cyan-500/40 text-[9px] font-extrabold shrink-0">
-                시뮬레이터
+              <span id="hud-source-pill" class="px-1.5 py-0.5 rounded-md bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 text-[9px] font-extrabold shrink-0">
+                실제 GPS
               </span>
             </div>
             <div class="flex items-center gap-1.5 text-[10px] text-slate-400 tabular">
-              <span id="hud-relay-badge" class="text-emerald-400 font-bold">● 5-API 준비</span>
+              <span id="hud-relay-badge" class="text-emerald-400 font-bold">● API 확인 중</span>
               <span>·</span>
               <span id="hud-latency">24ms</span>
             </div>
@@ -132,8 +147,8 @@
             <span class="gps-bar w-[3px] h-[16px] rounded-full bg-emerald-400"></span>
           </div>
           <div class="text-left leading-tight">
-            <div id="hud-gps-acc" class="text-[11px] font-black tabular text-emerald-400">GPS ±4m</div>
-            <div id="hud-gps-grade" class="text-[9px] font-bold text-slate-300">최상 · 진단</div>
+            <div id="hud-gps-acc" class="text-[11px] font-black tabular text-amber-300">위치 확인 중</div>
+            <div id="hud-gps-grade" class="text-[9px] font-bold text-slate-300">수신 대기 · 진단</div>
           </div>
         </button>
       </div>
@@ -146,7 +161,7 @@
 
       <!-- RIDING 3-SCREEN SWIPEABLE VIEW (TABS 0, 1, 2) -->
       <div id="view-riding" class="w-full h-full relative overflow-hidden">
-        <div id="riding-track" style="transform: translateX(-33.333333%);">
+        <div id="riding-track" style="transform: translateX(-50%);">
 
           <!-- ============================================================= -->
           <!-- TAB 0 (LEFT): ⚡ 속도·센서 (OLED SPEEDOMETER & WEATHER) -->
@@ -250,40 +265,6 @@
               </div>
             </div>
 
-            <!-- BLE Sensors Panel -->
-            <div class="bg-surface border border-slate-800 rounded-3xl p-4 space-y-3">
-              <div class="flex items-center justify-between">
-                <div class="flex items-center gap-1.5">
-                  <span class="text-xs font-extrabold text-white">BLE 센서</span>
-                  <span id="ble-dot" class="w-2 h-2 rounded-full bg-slate-600"></span>
-                </div>
-                <div class="flex items-center gap-1.5">
-                  <button id="btn-ble-sim" type="button" class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-[10px] font-bold active:scale-95">
-                    가상 센서
-                  </button>
-                  <button id="btn-ble-connect" type="button" class="px-2.5 py-1.5 rounded-xl bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-300 border border-cyan-500/40 text-[10px] font-bold active:scale-95">
-                    📡 BLE 연결
-                  </button>
-                </div>
-              </div>
-              <div class="grid grid-cols-3 gap-2 tabular">
-                <div class="bg-oled rounded-2xl p-2.5 border border-slate-800 text-center">
-                  <div class="text-[10px] font-bold text-rose-400">❤️ 심박수</div>
-                  <div id="ble-hr" class="text-2xl font-black text-white mt-0.5">--</div>
-                  <div class="text-[9px] text-slate-500">BPM</div>
-                </div>
-                <div class="bg-oled rounded-2xl p-2.5 border border-slate-800 text-center">
-                  <div class="text-[10px] font-bold text-cyan-400">⚙️ 케이던스</div>
-                  <div id="ble-cad" class="text-2xl font-black text-white mt-0.5">--</div>
-                  <div class="text-[9px] text-slate-500">RPM</div>
-                </div>
-                <div class="bg-oled rounded-2xl p-2.5 border border-slate-800 text-center">
-                  <div class="text-[10px] font-bold text-amber-400">⚡ 파워</div>
-                  <div id="ble-pwr" class="text-2xl font-black text-white mt-0.5">--</div>
-                  <div class="text-[9px] text-slate-500">W</div>
-                </div>
-              </div>
-            </div>
           </section>
 
           <!-- ============================================================= -->
@@ -292,33 +273,37 @@
           <section class="riding-pane bg-surface relative overflow-hidden">
             <div id="map-container" class="w-full h-full z-0"></div>
 
-            <!-- Turn-by-Turn Guidance Banner -->
-            <div class="absolute top-2.5 left-2.5 right-2.5 z-[400] space-y-1.5 pointer-events-none">
-              <div class="bg-oled/90 backdrop-blur-md border border-cyan-500/40 rounded-2xl p-2.5 shadow-xl flex items-center gap-2.5 pointer-events-auto">
+            <!-- Turn-by-Turn Guidance Banner (코스를 고른 경우에만 표시) -->
+            <div id="nav-banner" class="absolute top-2.5 left-2.5 right-2.5 z-[400] space-y-1.5 pointer-events-none">
+              <div id="nav-turn-card" class="bg-oled/90 backdrop-blur-md border border-cyan-500/40 rounded-2xl p-2.5 shadow-xl flex items-center gap-2.5 pointer-events-auto">
                 <div id="nav-turn-icon" class="w-10 h-10 rounded-xl bg-cyan-500/20 text-cyan-400 border border-cyan-500/30 flex items-center justify-center text-xl font-black shrink-0">
                   ⬆️
                 </div>
                 <div class="flex-1 min-w-0">
                   <div class="flex items-center justify-between gap-1.5">
                     <span id="nav-turn-dist" class="text-sm font-black text-white truncate">280m 후 직진</span>
-                    <select id="course-select" class="bg-slate-900 border border-slate-700 text-emerald-400 text-[10px] font-bold rounded-lg px-1.5 py-1 focus:outline-none max-w-[130px]">
-                      <option value="0">영일대 해안길</option>
-                      <option value="1">형산강 자전거길</option>
-                      <option value="2">동해안 종주(칠포)</option>
-                      <option value="3">낙동강 종주(달성보)</option>
-                      <option value="4">한강 종주(여의도)</option>
-                      <option value="5">자유 주행</option>
-                    </select>
                   </div>
                   <div class="flex items-center justify-between gap-1 mt-0.5">
                     <span id="nav-road-name" class="text-[11px] text-slate-300 truncate">영일대해수욕장 자전거 전용도로</span>
-                    <span id="map-engine-pill" class="px-1.5 py-0.2 rounded bg-slate-800 text-cyan-300 text-[9px] font-bold shrink-0">Leaflet</span>
                   </div>
                 </div>
               </div>
 
+              <!-- 코스 선택은 자유주행에서도 숨기지 않는다 -->
+              <div class="flex items-center gap-1.5 pointer-events-auto">
+                <select id="course-select" class="flex-1 min-w-0 bg-slate-900/95 backdrop-blur border border-slate-700 text-emerald-400 text-[11px] font-bold rounded-xl px-2 py-1.5 shadow-lg focus:outline-none">
+                  <option value="0">영일대 해안길</option>
+                  <option value="1">형산강 자전거길</option>
+                  <option value="2">동해안 종주(칠포)</option>
+                  <option value="3">낙동강 종주(달성보)</option>
+                  <option value="4">한강 종주(여의도)</option>
+                  <option value="5">자유 주행</option>
+                </select>
+                <span id="map-engine-pill" class="px-1.5 py-0.5 rounded-lg bg-oled/90 border border-slate-700 text-cyan-300 text-[9px] font-bold shrink-0">Leaflet</span>
+              </div>
+
               <!-- Rider POI Filter Chips (Public Data + National Stamp + Kakao Places) -->
-              <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1 pointer-events-auto">
+              <div id="poi-chips" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1 pointer-events-auto">
                 <button data-poi="stamp" class="poi-chip active shrink-0 px-2.5 py-1 rounded-full text-[11px] font-bold bg-oled/90 text-rose-300 border border-rose-500/60 shadow">🏅 인증센터(32)</button>
                 <button data-poi="pump" class="poi-chip active shrink-0 px-2.5 py-1 rounded-full text-[11px] font-bold bg-oled/90 text-amber-300 border border-amber-500/60 shadow">💨 공기주입·보관</button>
                 <button data-poi="store" class="poi-chip active shrink-0 px-2.5 py-1 rounded-full text-[11px] font-bold bg-oled/90 text-cyan-300 border border-cyan-500/60 shadow">🏪 편의점</button>
@@ -328,9 +313,10 @@
             </div>
 
             <!-- Right Floating Map Tools -->
-            <div class="absolute right-2.5 top-32 z-[400] flex flex-col gap-2">
+            <div id="map-tools" class="absolute right-2.5 top-32 z-[400] flex flex-col gap-2">
+              <button id="btn-sos-map" type="button" title="긴급 SOS — 현재 위치 공유" class="w-9 h-9 rounded-xl bg-rose-600/30 border border-rose-500/70 text-rose-200 text-sm shadow-lg flex items-center justify-center active:scale-95">🚨</button>
               <button id="btn-sync-area" type="button" title="현 위치 공공인프라·생활POI·기상 조회" class="w-9 h-9 rounded-xl bg-oled/90 border border-emerald-500/60 text-emerald-300 text-sm shadow-lg flex items-center justify-center active:scale-95">🔄</button>
-              <button id="btn-map-theme" type="button" title="다크/라이트/브이월드 지도 전환" class="w-9 h-9 rounded-xl bg-oled/90 border border-slate-700 text-white text-sm shadow-lg flex items-center justify-center active:scale-95">🌗</button>
+              <button id="btn-map-theme" type="button" title="지도 종류 전환" class="w-9 h-9 rounded-xl bg-oled/90 border border-slate-700 text-white text-sm shadow-lg flex items-center justify-center active:scale-95">🌗</button>
               <button id="btn-import-gpx" type="button" title="GPX 코스 불러오기" class="w-9 h-9 rounded-xl bg-oled/90 border border-cyan-500/50 text-cyan-300 text-[10px] font-black shadow-lg flex items-center justify-center active:scale-95">GPX</button>
               <input id="gpx-input" type="file" accept=".gpx,application/gpx+xml,text/xml" class="hidden" />
               <button id="btn-recenter" type="button" title="내 위치로 이동" class="w-9 h-9 rounded-xl bg-oled/90 border border-slate-700 text-white text-sm shadow-lg flex items-center justify-center active:scale-95">🎯</button>
@@ -355,10 +341,20 @@
             </div>
           </section>
 
-          <!-- ============================================================= -->
-          <!-- TAB 2 (RIGHT): 📡 그룹·SOS (GROUP RADAR & SAFETY) -->
-          <!-- ============================================================= -->
-          <section class="riding-pane no-scrollbar bg-oled p-3.5 space-y-3 pb-6">
+        </div>
+      </div>
+
+      <!-- ================================================================= -->
+      <!-- 그룹 라이딩(데모) — 서버 동기화 없는 화면 확인용. 개발자 옵션에서만 연다 -->
+      <!-- ================================================================= -->
+      <section id="view-group" class="hidden w-full h-full overflow-y-auto no-scrollbar bg-oled p-3.5 space-y-3 pb-8">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <h2 class="text-sm font-black text-white">📡 그룹 라이딩 (데모)</h2>
+            <p class="text-[10px] text-amber-300/90">서버 동기화 없음 · 화면 확인용 고정 데모입니다</p>
+          </div>
+          <button id="btn-close-group" type="button" class="px-2.5 py-1.5 rounded-xl bg-slate-800 text-xs font-bold text-slate-200 shrink-0">닫기</button>
+        </div>
             <!-- Group Room Header -->
             <div class="bg-surface border border-slate-800 rounded-3xl p-3.5 flex items-center justify-between gap-2">
               <div class="min-w-0">
@@ -420,10 +416,7 @@
                 <div class="p-2 rounded-xl bg-oled border border-slate-800 text-slate-400">[시스템] EUNSEONG-2026 방에 연결되었습니다.</div>
               </div>
             </div>
-          </section>
-
-        </div>
-      </div>
+      </section>
 
       <!-- ================================================================= -->
       <!-- TAB 3: 📊 기록함 (RIDE HISTORY & CERTIFICATION STAMPS) -->
@@ -478,23 +471,55 @@
           <div id="api-status-list" class="space-y-1.5 text-[11px]"></div>
         </div>
 
-        <!-- Core Riding & API Keys Form -->
+        <!-- Riding Preferences -->
         <div class="bg-surface border border-slate-800 rounded-3xl p-4 space-y-3">
-          <h3 class="text-sm font-black text-white">⚙️ 주행 및 외부 API 키 설정</h3>
+          <h3 class="text-sm font-black text-white">⚙️ 주행 설정</h3>
 
-          <div class="space-y-2.5">
-            <div class="grid grid-cols-2 gap-2">
-              <div>
-                <label class="block text-[11px] font-bold text-slate-400 mb-1">GPS 수신 모드</label>
-                <select id="set-gps-mode" class="w-full px-3 py-2.5 rounded-xl bg-oled border border-slate-700 text-xs font-bold text-white focus:outline-none focus:border-cyan-500">
-                  <option value="sim">가상 시뮬레이터</option>
-                  <option value="real">실제 스마트폰 GPS</option>
-                </select>
-              </div>
-              <div>
-                <label class="block text-[11px] font-bold text-slate-400 mb-1">인프라 조회 시·군·구</label>
-                <input id="set-region-name" type="text" placeholder="자동감지 (예: 포항시)" class="w-full px-3 py-2.5 rounded-xl bg-oled border border-slate-700 text-xs font-bold text-white focus:outline-none focus:border-cyan-500" />
-              </div>
+          <label class="flex items-center justify-between gap-2 bg-oled border border-slate-700 rounded-xl px-3 py-2.5 cursor-pointer">
+            <span class="text-[11px] font-bold text-slate-200">자동정지 (기준 속도 미만 3초 지속 시 일시정지 · 이동하면 자동 재개)</span>
+            <input id="toggle-autopause-setting" type="checkbox" checked class="accent-cyan-500 w-4 h-4 shrink-0" />
+          </label>
+
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block text-[11px] font-bold text-slate-400 mb-1">자동정지 기준 (km/h)</label>
+              <input id="set-autopause-kmh" type="number" step="0.5" min="0" max="10" value="2.0" class="w-full px-3 py-2 rounded-xl bg-oled border border-slate-700 text-xs font-bold text-white tabular focus:outline-none focus:border-cyan-500" />
+            </div>
+            <div class="flex flex-col justify-end">
+              <button id="btn-wakelock-toggle" type="button" class="w-full py-2 px-3 rounded-xl bg-slate-800 border border-slate-700 text-xs font-bold text-slate-200 active:scale-95">
+                🔆 화면 꺼짐 방지: OFF
+              </button>
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-[11px] font-bold text-slate-400 mb-1">인프라 조회 시·군·구</label>
+            <input id="set-region-name" type="text" placeholder="자동감지 (예: 포항시)" class="w-full px-3 py-2.5 rounded-xl bg-oled border border-slate-700 text-xs font-bold text-white focus:outline-none focus:border-cyan-500" />
+          </div>
+
+          <button id="btn-save-settings" type="button" class="w-full py-2.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-black text-xs font-black active:scale-95 transition">
+            💾 설정 저장 및 API 즉시 연결
+          </button>
+        </div>
+
+        <!-- Developer / Advanced Options (folded) -->
+        <details class="bg-surface border border-slate-800 rounded-3xl p-4 group">
+          <summary class="flex items-center justify-between cursor-pointer list-none">
+            <div>
+              <h3 class="text-xs font-extrabold text-white">🛠️ 개발자·고급 옵션</h3>
+              <p class="text-[10px] text-slate-400 mt-0.5">GPS 모드 · API 키 · BLE 센서 · 그룹 데모</p>
+            </div>
+            <span class="text-xs font-bold text-cyan-400 group-open:rotate-180 transition-transform">▼</span>
+          </summary>
+
+          <div class="mt-3 space-y-3">
+            <div>
+              <label class="block text-[11px] font-bold text-slate-400 mb-1">GPS 수신 모드</label>
+              <select id="set-gps-mode" class="w-full px-3 py-2.5 rounded-xl bg-oled border border-slate-700 text-xs font-bold text-white focus:outline-none focus:border-cyan-500">
+                <option value="real">실제 스마트폰 GPS (기본)</option>
+                <option value="sim">데모 시뮬레이터 (가상 주행)</option>
+              </select>
+              <p class="text-[10px] text-amber-300/90 mt-1">데모 모드는 실제 이동 없이 가상 속도·좌표를 만듭니다. 데모 주행은 기록함에 ‘데모’로 표시됩니다.</p>
             </div>
 
             <div>
@@ -512,23 +537,43 @@
               <input id="set-vworld-key" type="text" placeholder="선택 항목 · 미입력 시 Open-Meteo DEM + Esri/OSM 사용" class="w-full px-3 py-2.5 rounded-xl bg-oled border border-slate-700 text-xs text-white font-mono focus:outline-none focus:border-cyan-500" />
             </div>
 
-            <div class="grid grid-cols-2 gap-2">
-              <div>
-                <label class="block text-[11px] font-bold text-slate-400 mb-1">자동정지 기준 (km/h)</label>
-                <input id="set-autopause-kmh" type="number" step="0.5" min="0" max="10" value="2.0" class="w-full px-3 py-2 rounded-xl bg-oled border border-slate-700 text-xs font-bold text-white tabular focus:outline-none focus:border-cyan-500" />
-              </div>
-              <div class="flex flex-col justify-end">
-                <button id="btn-wakelock-toggle" type="button" class="w-full py-2 px-3 rounded-xl bg-slate-800 border border-slate-700 text-xs font-bold text-slate-200 active:scale-95">
-                  🔆 화면 꺼짐 방지: OFF
+            <button id="btn-open-group-demo" type="button" class="w-full py-2.5 rounded-xl bg-slate-800 border border-slate-700 text-xs font-bold text-slate-200 active:scale-95">
+              📡 그룹 라이딩 데모 열기 (서버 없음)
+            </button>
+
+            <!-- BLE Sensors (real Web Bluetooth only) -->
+            <div class="bg-oled border border-slate-800 rounded-2xl p-3 space-y-2.5">
+              <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-1.5 min-w-0">
+                  <span class="text-xs font-extrabold text-white shrink-0">BLE 센서</span>
+                  <span id="ble-dot" class="w-2 h-2 rounded-full bg-slate-600 shrink-0"></span>
+                  <span id="ble-state-text" class="text-[10px] text-slate-400 truncate">연결 안 됨</span>
+                </div>
+                <button id="btn-ble-connect" type="button" class="px-2.5 py-1.5 rounded-xl bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-300 border border-cyan-500/40 text-[10px] font-bold active:scale-95 shrink-0">
+                  📡 센서 연결
                 </button>
               </div>
+              <div class="grid grid-cols-3 gap-2 tabular">
+                <div class="bg-surface rounded-2xl p-2.5 border border-slate-800 text-center">
+                  <div class="text-[10px] font-bold text-rose-400">❤️ 심박수</div>
+                  <div id="ble-hr" class="text-2xl font-black text-white mt-0.5">--</div>
+                  <div class="text-[9px] text-slate-500">BPM</div>
+                </div>
+                <div class="bg-surface rounded-2xl p-2.5 border border-slate-800 text-center">
+                  <div class="text-[10px] font-bold text-cyan-400">⚙️ 케이던스</div>
+                  <div id="ble-cad" class="text-2xl font-black text-white mt-0.5">--</div>
+                  <div class="text-[9px] text-slate-500">RPM</div>
+                </div>
+                <div class="bg-surface rounded-2xl p-2.5 border border-slate-800 text-center">
+                  <div class="text-[10px] font-bold text-amber-400">⚡ 파워</div>
+                  <div id="ble-pwr" class="text-2xl font-black text-white mt-0.5">--</div>
+                  <div class="text-[9px] text-slate-500">W</div>
+                </div>
+              </div>
+              <p id="ble-note" class="text-[10px] text-slate-500 leading-relaxed">심박·케이던스·파워는 실제 BLE 센서를 연결했을 때만 표시됩니다. 값이 없으면 ‘--’입니다.</p>
             </div>
           </div>
-
-          <button id="btn-save-settings" type="button" class="w-full py-2.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-black text-xs font-black active:scale-95 transition">
-            💾 설정 저장 및 5대 API 즉시 연결
-          </button>
-        </div>
+        </details>
 
         <!-- Real-time KMA Grid Converter -->
         <div class="bg-surface border border-slate-800 rounded-3xl p-4 space-y-2">
@@ -581,8 +626,8 @@
         </div>
       </div>
 
-      <!-- 5-Tab Bottom Navigation -->
-      <nav class="grid grid-cols-5 gap-1 bg-surface p-1 rounded-2xl border border-slate-800">
+      <!-- 4-Tab Bottom Navigation (속도 / 지도 / 기록함 / API·설정) -->
+      <nav class="grid grid-cols-4 gap-1 bg-surface p-1 rounded-2xl border border-slate-800">
         <button data-nav="0" class="nav-btn py-1.5 rounded-xl flex flex-col items-center gap-0.5 text-[10px] font-bold text-slate-400 transition">
           <span class="text-sm">⚡</span><span>속도</span>
         </button>
@@ -590,12 +635,9 @@
           <span class="text-sm">🗺️</span><span>지도</span>
         </button>
         <button data-nav="2" class="nav-btn py-1.5 rounded-xl flex flex-col items-center gap-0.5 text-[10px] font-bold text-slate-400 transition">
-          <span class="text-sm">📡</span><span>그룹</span>
-        </button>
-        <button data-nav="3" class="nav-btn py-1.5 rounded-xl flex flex-col items-center gap-0.5 text-[10px] font-bold text-slate-400 transition">
           <span class="text-sm">📊</span><span>기록함</span>
         </button>
-        <button data-nav="4" class="nav-btn py-1.5 rounded-xl flex flex-col items-center gap-0.5 text-[10px] font-bold text-slate-400 transition">
+        <button data-nav="3" class="nav-btn py-1.5 rounded-xl flex flex-col items-center gap-0.5 text-[10px] font-bold text-slate-400 transition">
           <span class="text-sm">⚙️</span><span>API·설정</span>
         </button>
       </nav>
@@ -677,6 +719,33 @@
       </div>
     </div>
 
+    <!-- 4. Confirm Modal (기록 삭제·코스 변경 등 확인) -->
+    <div id="modal-confirm" class="hidden fixed inset-0 z-[1150] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+      <div class="w-full max-w-xs bg-surface border border-slate-700 rounded-3xl p-5 space-y-3.5 shadow-2xl">
+        <h3 id="confirm-title" class="text-sm font-black text-white">확인</h3>
+        <p id="confirm-msg" class="text-[11px] text-slate-300 leading-relaxed"></p>
+        <div class="grid grid-cols-2 gap-2">
+          <button id="btn-confirm-cancel" type="button" class="py-2.5 rounded-xl bg-slate-800 text-slate-200 text-xs font-bold">취소</button>
+          <button id="btn-confirm-ok" type="button" class="py-2.5 rounded-xl bg-cyan-500 text-black text-xs font-black">확인</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 5. Unfinished ride recovery -->
+    <div id="modal-recover" class="hidden fixed inset-0 z-[1150] bg-black/85 backdrop-blur-sm flex items-center justify-center p-4">
+      <div class="w-full max-w-xs bg-surface border border-amber-500/50 rounded-3xl p-5 space-y-3.5 shadow-2xl">
+        <div>
+          <span class="px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 text-[10px] font-bold">미완료 주행</span>
+          <h3 class="text-sm font-black text-white mt-1.5">저장되지 않은 주행이 있습니다</h3>
+          <p id="recover-info" class="text-[11px] text-slate-300 mt-1 leading-relaxed"></p>
+        </div>
+        <div class="space-y-2">
+          <button id="btn-restore-ride" type="button" class="w-full py-3 rounded-2xl bg-emerald-500 text-black font-black text-sm active:scale-[0.98]">▶ 이어서 기록하기</button>
+          <button id="btn-discard-draft" type="button" class="w-full py-2.5 rounded-2xl bg-slate-800 text-rose-300 font-bold text-xs active:scale-[0.98]">폐기하기</button>
+        </div>
+      </div>
+    </div>
+
   </div>
 
   <!-- ===================================================================== -->
@@ -686,7 +755,8 @@
     (function () {
       'use strict';
 
-      const SETTINGS_KEY = 'rideon_pro_settings_v2';
+      const SETTINGS_KEY = 'rideon_pro_settings_v3';
+      const LEGACY_SETTINGS_KEY = 'rideon_pro_settings_v2';
       const HISTORY_KEY = 'rideon_pro_history_v2';
       const STAMPS_KEY = 'rideon_pro_stamps_v2';
 
@@ -1052,10 +1122,11 @@ export default {
       const $ = (id) => document.getElementById(id);
 
       const state = {
-        navIndex: 1, // 0:Speed, 1:Map, 2:Group, 3:History, 4:Settings
+        navIndex: 1, // 0:Speed, 1:Map, 2:History, 3:Settings (그룹 데모는 4)
         settings: {
-          gpsMode: 'sim', // 'sim' | 'real'
+          gpsMode: 'real', // 'real' | 'sim' — 기본은 실제 GPS, 데모는 개발자 옵션에서만
           regionName: '',
+          autoPauseEnabled: true,
           autoPauseKmh: 2.0,
           kakaoKey: '721cbb75b99a20d87bb1fd0894cead06',
           workerUrl: 'https://rideon-api.goodmondaysljh.workers.dev',
@@ -1063,7 +1134,7 @@ export default {
         },
         apiStatus: {
           bicycle: { live: false, detail: '기본 데이터 5건 (Worker URL 미입력)' },
-          stamps: { live: true, detail: '전국 국토종주 32개 인증센터 내장' },
+          stamps: { live: false, builtin: true, detail: '전국 국토종주 32개 인증센터 내장 데이터' },
           dem: { live: true, detail: 'Open-Meteo 실시간 DEM 연결됨' },
           kma: { live: false, detail: '기본 시뮬레이션 (Worker URL 미입력)' },
           kakao: { live: false, detail: 'Leaflet 다크 지도 (Kakao 키 미입력)' }
@@ -1083,7 +1154,6 @@ export default {
         accuracyM: 4,
         simAccuracyTarget: 4,
         latencyMs: 24,
-        lastFixStr: '--:--:--',
         speed: 0,
         avgSpeed: 0,
         maxSpeed: 0,
@@ -1100,12 +1170,23 @@ export default {
         tempC: 14.2,
         ptyCode: 0,
         lastKmaGrid: '',
-        bleActive: false,
-        hr: 0,
-        cadence: 0,
-        power: 0,
+        bleConnected: false,
+        hr: null,
+        cadence: null,
+        power: null,
         trackLog: [],
         accSamples: [],
+
+        // 실제 GPS 속도 계산·정지 판정·자동정지·복구용 상태
+        gpsPending: true,
+        gpsError: '',
+        lastFix: null,
+        lowSpeedSince: 0,
+        autoPaused: false,
+        lastFixStr: '--:--:--',
+        startedAt: 0,
+        isDemo: false,
+        draft: null,
 
         // Dynamic POIs
         dynamicInfraPois: DEFAULT_BICYCLE_INFRA.slice(),
@@ -1199,10 +1280,16 @@ export default {
         };
       }
 
+      function statusBadge(st) {
+        if (st.live) return '<span class="px-2 py-0.5 rounded-lg text-[10px] font-black shrink-0 bg-emerald-500/20 text-emerald-400 border border-emerald-500/40">실측 연결됨</span>';
+        if (st.builtin) return '<span class="px-2 py-0.5 rounded-lg text-[10px] font-black shrink-0 bg-sky-500/20 text-sky-300 border border-sky-500/40">내장 데이터</span>';
+        return '<span class="px-2 py-0.5 rounded-lg text-[10px] font-black shrink-0 bg-amber-500/20 text-amber-300 border border-amber-500/40">폴백 활성</span>';
+      }
+
       function renderApiStatusList() {
         const rows = [
           { label: '① 자전거 인프라 (공공데이터포털)', st: state.apiStatus.bicycle },
-          { label: '② 국토종주 인증센터 (자전거 행복나눔)', st: state.apiStatus.stamps },
+          { label: '② 국토종주 인증센터 (내장 DB·공공 API 아님)', st: state.apiStatus.stamps },
           { label: '③ 지형·고도 DEM (Open-Meteo / V-World)', st: state.apiStatus.dem },
           { label: '④ 기상·맞바람 (기상청 초단기실황)', st: state.apiStatus.kma },
           { label: '⑤ 지도·생활POI (Kakao Map / Leaflet)', st: state.apiStatus.kakao }
@@ -1213,9 +1300,7 @@ export default {
               <div class="font-bold text-slate-200 truncate">${r.label}</div>
               <div class="text-[10px] text-slate-400 truncate">${r.st.detail}</div>
             </div>
-            <span class="px-2 py-0.5 rounded-lg text-[10px] font-black shrink-0 ${r.st.live ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/40' : 'bg-amber-500/20 text-amber-300 border border-amber-500/40'}">
-              ${r.st.live ? '실측 연결됨' : '폴백 활성'}
-            </span>
+            ${statusBadge(r.st)}
           </div>
         `).join('');
 
@@ -1566,7 +1651,7 @@ export default {
         });
       }
 
-      function drawActiveCourse() {
+      function drawActiveCourse(fit = true) {
         const pts = state.activeRoute;
         if (!pts.length) return;
 
@@ -1584,11 +1669,11 @@ export default {
           });
           kakaoRouteLine.setMap(kakaoMap);
 
-          if (path.length > 1) {
+          if (path.length > 1 && fit) {
             const bounds = new kakao.maps.LatLngBounds();
             path.forEach((ll) => bounds.extend(ll));
             kakaoMap.setBounds(bounds);
-          } else {
+          } else if (path.length === 1) {
             kakaoMap.setCenter(path[0]);
           }
 
@@ -1607,7 +1692,7 @@ export default {
         const latlngs = pts.map((p) => [p.lat, p.lon]);
         if (latlngs.length > 1) {
           leafletRouteLine = L.polyline(latlngs, { color: '#06B6D4', weight: 5, opacity: 0.85 }).addTo(leafletMap);
-          leafletMap.fitBounds(leafletRouteLine.getBounds(), { padding: [45, 95] });
+          if (fit) leafletMap.fitBounds(leafletRouteLine.getBounds(), { padding: [45, 95] });
         } else {
           leafletMap.setView(latlngs[0], 15);
         }
@@ -1700,39 +1785,52 @@ export default {
       // GPS SIGNAL & RELAY STRENGTH HUD
       // ===================================================================
       function updateGpsHud() {
-        const acc = Math.round(state.accuracyM);
-        let bars = 5, label = '최상', colorClass = 'text-emerald-400', barColor = 'bg-emerald-400';
+        const barEls = document.querySelectorAll('#gps-bars .gps-bar');
+        const pending = state.gpsPending && !state.gpsError && state.settings.gpsMode !== 'sim';
 
-        if (acc <= 8) {
-          bars = 5; label = '최상'; colorClass = 'text-emerald-400'; barColor = 'bg-emerald-400';
-        } else if (acc <= 15) {
-          bars = 4; label = '양호'; colorClass = 'text-lime-400'; barColor = 'bg-lime-400';
-        } else if (acc <= 30) {
-          bars = 3; label = '보통'; colorClass = 'text-amber-400'; barColor = 'bg-amber-400';
-        } else if (acc <= 55) {
-          bars = 2; label = '약함'; colorClass = 'text-orange-400'; barColor = 'bg-orange-400';
+        if (pending) {
+          barEls.forEach((b) => { b.className = 'gps-bar w-[3px] rounded-full bg-slate-700'; });
+          $('hud-gps-acc').textContent = '위치 확인 중';
+          $('hud-gps-acc').className = 'text-[11px] font-black tabular text-amber-300';
+          $('hud-gps-grade').textContent = '수신 대기 · 진단';
         } else {
-          bars = 1; label = '터널/미약'; colorClass = 'text-rose-400'; barColor = 'bg-rose-500';
+          const acc = Math.round(state.accuracyM);
+          let bars = 5, label = '최상', colorClass = 'text-emerald-400', barColor = 'bg-emerald-400';
+          if (state.gpsError) {
+            bars = 1; label = '꺼짐'; colorClass = 'text-rose-400'; barColor = 'bg-rose-500';
+          } else if (acc <= 8) {
+            bars = 5; label = '최상'; colorClass = 'text-emerald-400'; barColor = 'bg-emerald-400';
+          } else if (acc <= 15) {
+            bars = 4; label = '양호'; colorClass = 'text-lime-400'; barColor = 'bg-lime-400';
+          } else if (acc <= 30) {
+            bars = 3; label = '보통'; colorClass = 'text-amber-400'; barColor = 'bg-amber-400';
+          } else if (acc <= 55) {
+            bars = 2; label = '약함'; colorClass = 'text-orange-400'; barColor = 'bg-orange-400';
+          } else {
+            bars = 1; label = '터널/미약'; colorClass = 'text-rose-400'; barColor = 'bg-rose-500';
+          }
+          barEls.forEach((b, idx) => {
+            b.className = `gps-bar w-[3px] rounded-full ${idx < bars ? barColor : 'bg-slate-700'}`;
+            b.style.height = `${5 + idx * 2.7}px`;
+          });
+          $('hud-gps-acc').textContent = state.gpsError ? 'GPS 꺼짐' : `GPS ±${acc}m`;
+          $('hud-gps-acc').className = `text-[11px] font-black tabular ${colorClass}`;
+          $('hud-gps-grade').textContent = `${label} · 진단`;
+          $('diag-acc').textContent = state.gpsError ? '수신 없음' : `±${acc}m (${label})`;
+          $('diag-acc').className = colorClass;
         }
 
-        const barEls = document.querySelectorAll('#gps-bars .gps-bar');
-        barEls.forEach((b, idx) => {
-          b.className = `gps-bar w-[3px] rounded-full ${idx < bars ? barColor : 'bg-slate-700'}`;
-          b.style.height = `${5 + idx * 2.7}px`;
-        });
-
-        $('hud-gps-acc').textContent = `GPS ±${acc}m`;
-        $('hud-gps-acc').className = `text-[11px] font-black tabular ${colorClass}`;
-        $('hud-gps-grade').textContent = `${label} · 진단`;
-
-        $('hud-source-pill').textContent = state.settings.gpsMode === 'sim' ? '시뮬레이터' : '실제 GPS';
+        const isDemo = state.settings.gpsMode === 'sim';
+        $('hud-source-pill').textContent = isDemo ? '데모 시뮬레이터' : '실제 GPS';
+        $('hud-source-pill').className = isDemo
+          ? 'px-1.5 py-0.5 rounded-md bg-amber-500/20 text-amber-300 border border-amber-500/40 text-[9px] font-extrabold shrink-0'
+          : 'px-1.5 py-0.5 rounded-md bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 text-[9px] font-extrabold shrink-0';
         $('hud-latency').textContent = `${state.latencyMs}ms`;
 
         $('diag-latlng').textContent = `${state.lat.toFixed(4)}, ${state.lng.toFixed(4)}`;
-        $('diag-acc').textContent = `±${acc}m (${label})`;
-        $('diag-acc').className = colorClass;
         $('diag-alt').textContent = `${Math.round(state.elevNow)}m / ${Math.round(state.elevDem)}m`;
         $('diag-wakelock').textContent = state.wakeLock ? '활성 (켜짐 유지)' : '비활성';
+        $('diag-region').textContent = state.detectedRegion;
 
         const grid = dfs_xy_conv(state.lat, state.lng);
         $('set-kma-grid').textContent = `nx=${grid.nx}, ny=${grid.ny}`;
@@ -1740,20 +1838,137 @@ export default {
       }
 
       // ===================================================================
-      // NAVIGATION & SWIPE
+      // RIDE STORE — IndexedDB (localStorage 5MB 한도·조용한 실패 해결)
       // ===================================================================
+      const RideStore = (function () {
+        const DB_NAME = 'rideon_pro_db';
+        const DB_VER = 1;
+        const RIDES = 'rides';
+        const KV = 'kv';
+        let dbPromise = null;
+        let broken = false;
+
+        function openDb() {
+          if (broken || !('indexedDB' in window)) return Promise.reject(new Error('IndexedDB 미지원'));
+          if (dbPromise) return dbPromise;
+          dbPromise = new Promise((resolve, reject) => {
+            let req = null;
+            try { req = indexedDB.open(DB_NAME, DB_VER); } catch (e) { broken = true; reject(e); return; }
+            req.onupgradeneeded = () => {
+              const db = req.result;
+              if (!db.objectStoreNames.contains(RIDES)) db.createObjectStore(RIDES, { keyPath: 'id' });
+              if (!db.objectStoreNames.contains(KV)) db.createObjectStore(KV);
+            };
+            req.onsuccess = () => resolve(req.result);
+            req.onerror = () => { broken = true; reject(req.error || new Error('IndexedDB 열기 실패')); };
+          });
+          return dbPromise;
+        }
+
+        function run(storeName, mode, exec) {
+          return openDb().then((db) => new Promise((resolve, reject) => {
+            let tx;
+            try { tx = db.transaction(storeName, mode); } catch (e) { reject(e); return; }
+            let req = null;
+            try { req = exec(tx.objectStore(storeName)); } catch (e) { reject(e); return; }
+            tx.oncomplete = () => resolve(req ? req.result : undefined);
+            tx.onerror = () => reject(tx.error || new Error('저장 실패'));
+            tx.onabort = () => reject(tx.error || new Error('저장 중단'));
+          }));
+        }
+
+        function lsHistory() {
+          try {
+            const raw = localStorage.getItem(HISTORY_KEY);
+            const arr = raw ? JSON.parse(raw) : [];
+            return Array.isArray(arr) ? arr : [];
+          } catch (_) { return []; }
+        }
+
+        return {
+          async loadHistory() {
+            try {
+              const rows = await run(RIDES, 'readonly', (s) => s.getAll());
+              return (rows || []).slice().sort((a, b) => (b.ts || 0) - (a.ts || 0));
+            } catch (_) {
+              return lsHistory();
+            }
+          },
+          async saveRide(ride) {
+            try {
+              await run(RIDES, 'readwrite', (s) => s.put(ride));
+              return 'idb';
+            } catch (_) {
+              const list = lsHistory().filter((x) => x.id !== ride.id);
+              list.unshift(ride);
+              localStorage.setItem(HISTORY_KEY, JSON.stringify(list)); // 실패하면 QuotaExceededError가 그대로 던져진다
+              return 'localStorage';
+            }
+          },
+          async deleteRide(id) {
+            try { await run(RIDES, 'readwrite', (s) => s.delete(id)); } catch (_) {}
+            try {
+              const list = lsHistory().filter((x) => x.id !== id);
+              localStorage.setItem(HISTORY_KEY, JSON.stringify(list));
+            } catch (_) {}
+          },
+          async saveDraft(draft) {
+            try { await run(KV, 'readwrite', (s) => s.put(draft, 'draft')); } catch (_) {}
+          },
+          async loadDraft() {
+            try { return (await run(KV, 'readonly', (s) => s.get('draft'))) || null; } catch (_) { return null; }
+          },
+          async clearDraft() {
+            try { await run(KV, 'readwrite', (s) => s.delete('draft')); } catch (_) {}
+          }
+        };
+      })();
+
+      async function migrateLocalHistory() {
+        let raw = null;
+        try { raw = localStorage.getItem(HISTORY_KEY); } catch (_) { return; }
+        if (!raw) return;
+        let arr = null;
+        try { arr = JSON.parse(raw); } catch (_) { arr = null; }
+        if (!Array.isArray(arr) || !arr.length) {
+          try { localStorage.removeItem(HISTORY_KEY); } catch (_) {}
+          return;
+        }
+        try {
+          const existing = await RideStore.loadHistory();
+          const ids = new Set(existing.map((r) => r && r.id));
+          let moved = 0;
+          for (const r of arr) {
+            if (!r || !r.id || ids.has(r.id)) continue;
+            const ride = Object.assign({}, r, { ts: r.ts || Date.parse(r.date) || Date.now() });
+            await RideStore.saveRide(ride);
+            moved += 1;
+          }
+          try { localStorage.removeItem(HISTORY_KEY); } catch (_) {}
+          if (moved > 0) showToast(`기존 주행 기록 ${moved}건을 IndexedDB로 이전했습니다.`, 'success');
+        } catch (err) {
+          showToast(`기존 기록 이전 실패 (${err.message || '저장 공간'})`, 'warning');
+        }
+      }
+
+      // ===================================================================
+      // NAVIGATION & SWIPE (4탭: 속도·지도·기록함·설정, 그룹 데모는 별도)
+      // ===================================================================
+      const VIEW = { SPEED: 0, MAP: 1, HISTORY: 2, SETTINGS: 3, GROUP: 4 };
+
       function switchNav(idx) {
         state.navIndex = idx;
-        const isRidingTab = idx <= 2;
+        const isRidingTab = idx === VIEW.SPEED || idx === VIEW.MAP;
 
         $('view-riding').classList.toggle('hidden', !isRidingTab);
         $('riding-dock').classList.toggle('hidden', !isRidingTab);
-        $('view-history').classList.toggle('hidden', idx !== 3);
-        $('view-settings').classList.toggle('hidden', idx !== 4);
+        $('view-history').classList.toggle('hidden', idx !== VIEW.HISTORY);
+        $('view-settings').classList.toggle('hidden', idx !== VIEW.SETTINGS);
+        $('view-group').classList.toggle('hidden', idx !== VIEW.GROUP);
 
         if (isRidingTab) {
-          $('riding-track').style.transform = `translateX(-${idx * 33.333333}%)`;
-          if (idx === 1) {
+          $('riding-track').style.transform = `translateX(-${idx * 50}%)`;
+          if (idx === VIEW.MAP) {
             setTimeout(() => {
               if (state.mapEngine === 'leaflet' && leafletMap) leafletMap.invalidateSize();
               if (state.mapEngine === 'kakao' && kakaoMap) kakaoMap.relayout();
@@ -1762,8 +1977,8 @@ export default {
         }
 
         document.querySelectorAll('.nav-btn').forEach((btn) => {
-          const bIdx = Number(btn.dataset.nav);
-          btn.className = bIdx === idx
+          const active = Number(btn.dataset.nav) === idx;
+          btn.className = active
             ? 'nav-btn py-1.5 rounded-xl flex flex-col items-center gap-0.5 text-[10px] font-extrabold bg-slate-800 text-cyan-400 shadow transition'
             : 'nav-btn py-1.5 rounded-xl flex flex-col items-center gap-0.5 text-[10px] font-bold text-slate-400 transition';
         });
@@ -1777,122 +1992,345 @@ export default {
         sy = e.touches[0].clientY;
       }, { passive: true });
       $('view-riding').addEventListener('touchend', (e) => {
-        if (ignoreSwipe || state.navIndex > 2) return;
+        if (ignoreSwipe || state.navIndex > VIEW.MAP) return;
         const dx = e.changedTouches[0].clientX - sx;
         const dy = e.changedTouches[0].clientY - sy;
         if (Math.abs(dx) > 55 && Math.abs(dx) > Math.abs(dy) * 1.2) {
-          const next = dx < 0 ? Math.min(2, state.navIndex + 1) : Math.max(0, state.navIndex - 1);
+          const next = dx < 0 ? Math.min(VIEW.MAP, state.navIndex + 1) : Math.max(VIEW.SPEED, state.navIndex - 1);
           switchNav(next);
         }
       }, { passive: true });
 
       // ===================================================================
-      // RIDING ENGINE (SIMULATOR & REAL GPS)
+      // WAKE LOCK (주행 시작 시 자동 요청·종료 시 해제)
+      // ===================================================================
+      function updateWakeButton() {
+        const b = $('btn-wakelock-toggle');
+        if (b) b.textContent = state.wakeLock ? '🔆 화면 꺼짐 방지: ON' : '🔆 화면 꺼짐 방지: OFF';
+        const d = $('diag-wakelock');
+        if (d) d.textContent = state.wakeLock ? '활성 (켜짐 유지)' : '비활성';
+      }
+
+      async function requestWakeLock(silent) {
+        if (!('wakeLock' in navigator)) {
+          if (!silent) showToast('이 브라우저는 화면 꺼짐 방지(Wake Lock)를 지원하지 않습니다.', 'warning');
+          return false;
+        }
+        if (state.wakeLock) return true;
+        try {
+          const lock = await Promise.race([
+            navigator.wakeLock.request('screen'),
+            new Promise((resolve) => setTimeout(() => resolve(null), 3000))
+          ]);
+          if (!lock) {
+            if (!silent) showToast('화면 꺼짐 방지를 켜지 못했습니다 (브라우저가 요청을 처리하지 않음).', 'warning');
+            return false;
+          }
+          state.wakeLock = lock;
+          lock.addEventListener('release', () => { state.wakeLock = null; updateWakeButton(); });
+          updateWakeButton();
+          if (!silent) showToast('주행 중 화면 꺼짐 방지가 켜졌습니다.', 'success');
+          return true;
+        } catch (err) {
+          if (!silent) showToast('브라우저 정책으로 화면 꺼짐 방지를 켤 수 없습니다.', 'warning');
+          updateWakeButton();
+          return false;
+        }
+      }
+
+      async function releaseWakeLock() {
+        if (!state.wakeLock) { updateWakeButton(); return; }
+        try {
+          await Promise.race([
+            state.wakeLock.release(),
+            new Promise((resolve) => setTimeout(resolve, 2000))
+          ]);
+        } catch (_) {}
+        state.wakeLock = null;
+        updateWakeButton();
+      }
+
+      // ===================================================================
+      // RIDING ENGINE — 실제 GPS 속도 계산(거리÷시간) + 노이즈 필터 + 자동정지
       // ===================================================================
       let tickTimer = null;
       let gpsWatchId = null;
+      let draftTimer = null;
+      let lastDraftAt = 0;
+      let lastDemFetch = 0;
+
+      function speedThresholdKmh() {        const v = Number(state.settings.autoPauseKmh);
+        return Number.isFinite(v) && v >= 0 ? v : 2.0;
+      }
+
+      function noiseFloorM(acc) {
+        return Math.max(2.5, Math.min(25, (Number(acc) || 10) * 0.55));
+      }
+
+      function setDockUI() {
+        const riding = state.rideStatus === 'riding';
+        const paused = state.rideStatus === 'paused';
+        $('dock-idle').classList.toggle('hidden', riding || paused);
+        $('dock-active').classList.toggle('hidden', !(riding || paused));
+        $('btn-pause-ride').textContent = riding ? '⏸ 일시정지' : '▶ 주행 재개';
+
+        const badge = $('sp-status-badge');
+        if (riding) {
+          badge.textContent = state.gpsError === 'denied' ? 'GPS 권한 필요' : '주행 중';
+          badge.className = 'px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-400 text-[10px] font-bold';
+        } else if (paused) {
+          badge.textContent = state.autoPaused ? '자동 일시정지' : '일시정지';
+          badge.className = 'px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 text-[10px] font-bold';
+        } else {
+          badge.textContent = '대기 중';
+          badge.className = 'px-2 py-0.5 rounded-full bg-slate-800 text-slate-400 text-[10px] font-bold';
+        }
+      }
+
+      function updateNavVisibility() {
+        const hide = state.courseIdx === 5 || state.activeRoute.length < 2;
+        $('nav-turn-card').classList.toggle('hidden', hide);
+        if (hide) $('nav-road-name').textContent = '자유 주행 — 경로 안내 없음';
+      }
 
       function updateRiderPositionOnMap(lat, lng) {
         if (state.mapEngine === 'kakao' && kakaoMap) {
           const pos = new kakao.maps.LatLng(lat, lng);
           if (kakaoRiderOverlay) kakaoRiderOverlay.setPosition(pos);
-          if (state.navIndex === 1) kakaoMap.panTo(pos);
+          if (state.navIndex === VIEW.MAP && state.rideStatus !== 'idle') kakaoMap.panTo(pos);
           return;
         }
         if (leafletRiderMarker && leafletMap) {
           leafletRiderMarker.setLatLng([lat, lng]);
-          if (leafletLiveLine) leafletLiveLine.addLatLng([lat, lng]);
-          if (state.navIndex === 1) leafletMap.panTo([lat, lng], { animate: true, duration: 0.4 });
+          if (leafletLiveLine && state.rideStatus !== 'idle') leafletLiveLine.addLatLng([lat, lng]);
+          if (state.navIndex === VIEW.MAP && state.rideStatus !== 'idle') leafletMap.panTo([lat, lng], { animate: true, duration: 0.4 });
         }
       }
 
-      function startRide() {
+      async function startRide() {
+        if (state.rideStatus !== 'idle') return;
         state.rideStatus = 'riding';
+        state.autoPaused = false;
+        state.lowSpeedSince = 0;
         state.elapsedSec = 0;
         state.distanceKm = 0;
         state.maxSpeed = 0;
         state.avgSpeed = 0;
         state.elevGain = 0;
+        state.speed = 0;
         state.routePos = 0;
         state.trackLog = [];
         state.accSamples = [];
-        state.elevHistory = [state.activeRoute[0].ele || 6];
+        state.lastFix = null;
+        state.startedAt = Date.now();
+        state.isDemo = state.settings.gpsMode === 'sim';
+        state.elevHistory = [state.activeRoute[0] ? (state.activeRoute[0].ele || 6) : 6];
         if (leafletLiveLine) leafletLiveLine.setLatLngs([]);
 
-        $('dock-idle').classList.add('hidden');
-        $('dock-active').classList.remove('hidden');
-        $('btn-pause-ride').textContent = '⏸ 일시정지';
-        $('sp-status-badge').textContent = '주행 중';
-        $('sp-status-badge').className = 'px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-400 text-[10px] font-bold';
-
-        checkCertificationStamps(state.lat, state.lng);
+        setDockUI();
+        updateCockpitUI();
+        updateGpsHud();
+        requestWakeLock(true);
 
         if (state.settings.gpsMode === 'sim') {
-          showToast('시뮬레이터 주행을 시작합니다!', 'success');
+          showToast('데모(시뮬레이터) 주행 시작 — 실제 기록이 아닙니다.', 'warning');
+          clearInterval(tickTimer);
           tickTimer = setInterval(tickSimulator, 1000);
         } else {
           startRealGps();
         }
+        startDraftTimer();
+        saveDraft();
       }
 
       function startRealGps() {
         if (!navigator.geolocation) {
-          showToast('GPS 미지원 환경 → 시뮬레이터로 전환합니다.', 'warning');
-          state.settings.gpsMode = 'sim';
-          tickTimer = setInterval(tickSimulator, 1000);
+          state.gpsPending = false;
+          state.gpsError = 'unsupported';
+          updateGpsHud();
+          showToast('이 브라우저는 위치(GPS) 기능이 없어 실제 주행을 기록할 수 없습니다.', 'error');
           return;
         }
-        showToast('실제 스마트폰 GPS 수신을 시작합니다.', 'info');
+        clearInterval(tickTimer);
         tickTimer = setInterval(() => {
-          if (state.rideStatus === 'riding') {
-            state.elapsedSec += 1;
-            updateCockpitUI();
-          }
+          if (state.rideStatus === 'riding') { state.elapsedSec += 1; updateCockpitUI(); }
+          if (Date.now() - lastDraftAt > 8000) saveDraft();
         }, 1000);
 
-        gpsWatchId = navigator.geolocation.watchPosition(
-          (pos) => {
-            if (state.rideStatus !== 'riding') return;
-            const { latitude, longitude, accuracy, speed, altitude, heading } = pos.coords;
-            state.lat = latitude;
-            state.lng = longitude;
-            state.accuracyM = accuracy || 10;
-            state.accSamples.push(state.accuracyM);
-            state.lastFixStr = new Date().toTimeString().slice(0, 8);
-            if (heading !== null && !isNaN(heading)) state.heading = heading;
+        if (gpsWatchId === null) {
+          gpsWatchId = navigator.geolocation.watchPosition(onGpsFix, onGpsError, {
+            enableHighAccuracy: true,
+            maximumAge: 0,
+            timeout: 30000
+          });
+        }
+        if (!state.gpsError) showToast('실제 GPS 수신을 시작했습니다. 첫 위치를 기다리는 중...', 'info');
+      }
 
-            const kmh = speed ? speed * 3.6 : 0;
-            state.speed = kmh;
-            if (kmh > state.maxSpeed) state.maxSpeed = kmh;
+      function onGpsFix(pos) {
+        if (!pos || !pos.coords) return;
+        const now = Date.now();
+        const c = pos.coords;
+        const lat = c.latitude, lng = c.longitude;
+        if (typeof lat !== 'number' || typeof lng !== 'number' || isNaN(lat) || isNaN(lng)) return;
 
-            if (state.trackLog.length > 0) {
-              const prev = state.trackLog[state.trackLog.length - 1];
-              state.distanceKm += haversineKm(prev.lat, prev.lon, latitude, longitude);
+        state.gpsPending = false;
+        state.gpsError = '';
+        state.lat = lat;
+        state.lng = lng;
+
+        const acc = Number(c.accuracy) || 30;
+        state.accuracyM = acc;
+        state.accSamples.push(acc);
+        if (state.accSamples.length > 800) state.accSamples.shift();
+        state.lastFixStr = new Date(now).toTimeString().slice(0, 8);
+        if (c.heading !== null && c.heading !== undefined && !isNaN(c.heading)) state.heading = c.heading;
+
+        const prev = state.lastFix;
+        const floorM = noiseFloorM(acc);
+        let kmh = 0;
+        let movedM = 0;
+
+        if (prev) {
+          const dt = (now - prev.t) / 1000;
+          const dM = haversineKm(prev.lat, prev.lon, lat, lng) * 1000;
+          movedM = dM;
+          if (dt > 0.5) {
+            // 162km/h를 넘는 이동은 GPS 순간이동(터널·기지국 전환)으로 보고 거리·속도에서 제외
+            const maxReasonableM = Math.max(120, dt * 45);
+            if (dM > maxReasonableM) {
+              kmh = prev.kmh || 0;
+              movedM = 0;
+            } else if (dM < floorM) {
+              kmh = 0; // 정지 상태의 좌표 흔들림은 이동으로 보지 않는다
+            } else {
+              const calc = (dM / dt) * 3.6;
+              let raw = calc;
+              const devSpeed = (c.speed !== null && c.speed !== undefined && !isNaN(c.speed)) ? c.speed * 3.6 : null;
+              if (devSpeed !== null && devSpeed > 0.5) raw = Math.max(devSpeed, calc);
+              if (raw > 120) raw = 120;
+              kmh = prev.kmh > 0.5 ? prev.kmh * 0.45 + raw * 0.55 : raw;
             }
-            state.avgSpeed = state.elapsedSec > 0 ? (state.distanceKm / (state.elapsedSec / 3600)) : 0;
+          } else {
+            kmh = prev.kmh || 0;
+          }
+        }
 
-            if (altitude !== null && !isNaN(altitude)) {
-              if (altitude > state.elevNow) state.elevGain += (altitude - state.elevNow);
-              state.elevNow = altitude;
-            } else if (state.elapsedSec % 15 === 0) {
-              fetchDemElevation(latitude, longitude, true);
+        state.lastFix = { lat: lat, lon: lng, t: now, kmh: kmh };
+
+        if (state.rideStatus === 'riding') {
+          if (prev && movedM >= floorM) state.distanceKm += movedM / 1000;
+          state.speed = kmh;
+          if (kmh > state.maxSpeed) state.maxSpeed = kmh;
+          state.avgSpeed = state.elapsedSec > 0 ? state.distanceKm / (state.elapsedSec / 3600) : 0;
+
+          if (c.altitude !== null && c.altitude !== undefined && !isNaN(c.altitude)) {
+            if (c.altitude > state.elevNow) state.elevGain += (c.altitude - state.elevNow);
+            state.elevNow = c.altitude;
+          }
+          if (now - lastDemFetch > 20000 && prev && movedM >= floorM) {
+            lastDemFetch = now;
+            fetchDemElevation(lat, lng, true);
+          }
+
+          checkCertificationStamps(lat, lng);
+          fetchKmaWeather(lat, lng, false);
+
+          state.trackLog.push({ lat: lat, lon: lng, ele: Math.round(state.elevNow), time: new Date(now).toISOString() });
+          if (state.trackLog.length > 20000) state.trackLog.shift();
+          updateNavForPosition(lat, lng);
+        } else {
+          state.speed = 0;
+        }
+
+        handleAutoPause(kmh);
+        updateRiderPositionOnMap(lat, lng);
+        updateGpsHud();
+        updateCockpitUI();
+      }
+
+      function onGpsError(err) {
+        const code = err && err.code;
+        state.gpsPending = false;
+        state.gpsError = code === 1 ? 'denied' : 'unavailable';
+        state.accuracyM = 999;
+        updateGpsHud();
+        setDockUI();
+        if (code === 1) {
+          showToast('위치 권한이 거부되었습니다. 주소창 자물쇠 → 위치 → 허용 후 새로고침하세요.', 'error');
+        } else {
+          showToast('GPS 신호를 받지 못했습니다. 하늘이 보이는 곳에서 다시 시도하세요.', 'warning');
+        }
+      }
+
+      function handleAutoPause(kmh) {
+        if (state.settings.gpsMode !== 'real') return;
+        if (state.settings.autoPauseEnabled === false) return;
+        const th = speedThresholdKmh();
+        const now = Date.now();
+
+        if (state.rideStatus === 'riding') {
+          if (kmh < th) {
+            if (!state.lowSpeedSince) state.lowSpeedSince = now;
+            else if (now - state.lowSpeedSince >= 3000) {
+              state.rideStatus = 'paused';
+              state.autoPaused = true;
+              state.speed = 0;
+              state.lowSpeedSince = 0;
+              setDockUI();
+              updateCockpitUI();
+              showToast(`자동 일시정지 (${th}km/h 미만 3초) — 이동하면 자동 재개됩니다.`, 'info');
+              saveDraft();
             }
-
-            checkCertificationStamps(latitude, longitude);
-            fetchKmaWeather(latitude, longitude, false);
-
-            state.trackLog.push({ lat: latitude, lon: longitude, ele: Math.round(state.elevNow), time: new Date().toISOString() });
-            updateRiderPositionOnMap(latitude, longitude);
-            updateGpsHud();
+          } else {
+            state.lowSpeedSince = 0;
+          }
+        } else if (state.rideStatus === 'paused' && state.autoPaused) {
+          if (kmh > Math.max(th * 2, 3)) {
+            state.rideStatus = 'riding';
+            state.autoPaused = false;
+            state.lowSpeedSince = 0;
+            setDockUI();
             updateCockpitUI();
-          },
-          () => {
-            state.accuracyM = 65;
-            updateGpsHud();
-            showToast('GPS 신호가 약합니다.', 'warning');
-          },
-          { enableHighAccuracy: true }
-        );
+            showToast('이동이 감지되어 자동 재개합니다.', 'success');
+          }
+        }
+      }
+
+      function resumeRide() {
+        if (state.rideStatus !== 'paused') return;
+        state.rideStatus = 'riding';
+        state.autoPaused = false;
+        state.lowSpeedSince = 0;
+        state.lastFix = null;
+        setDockUI();
+        updateCockpitUI();
+        saveDraft();
+        requestWakeLock(true);
+        if (state.settings.gpsMode === 'sim') {
+          clearInterval(tickTimer);
+          tickTimer = setInterval(tickSimulator, 1000);
+        } else {
+          startRealGps();
+        }
+        startDraftTimer();
+      }
+
+      function updateNavForPosition(lat, lng) {
+        if (state.courseIdx === 5 || state.activeRoute.length < 2) return;
+        let best = 0, bestD = Infinity;
+        for (let i = 0; i < state.activeRoute.length; i++) {
+          const p = state.activeRoute[i];
+          const d = haversineKm(lat, lng, p.lat, p.lon) * 1000;
+          if (d < bestD) { bestD = d; best = i; }
+        }
+        const nextIdx = Math.min(best + 1, state.activeRoute.length - 1);
+        const np = state.activeRoute[nextIdx];
+        const dNext = haversineKm(lat, lng, np.lat, np.lon) * 1000;
+        const turnIcons = { '직진': '⬆️', '우회전': '↗️', '좌회전': '↖️', '도착': '🏁' };
+        $('nav-turn-icon').textContent = turnIcons[np.turn] || '⬆️';
+        $('nav-turn-dist').textContent = `${Math.round(dNext)}m 후 ${np.turn}`;
+        $('nav-road-name').textContent = np.road || state.activeCourseName;
       }
 
       function tickSimulator() {
@@ -1908,6 +2346,7 @@ export default {
 
         state.accuracyM = Math.max(2, state.simAccuracyTarget + Math.round((Math.random() - 0.5) * 3));
         state.accSamples.push(state.accuracyM);
+        if (state.accSamples.length > 800) state.accSamples.shift();
         state.latencyMs = 18 + Math.floor(Math.random() * 25);
         state.lastFixStr = new Date().toTimeString().slice(0, 8);
 
@@ -1942,13 +2381,8 @@ export default {
         if (state.elevHistory.length > 35) state.elevHistory.shift();
 
         state.trackLog.push({ lat: state.lat, lon: state.lng, ele: Math.round(state.elevNow), time: new Date().toISOString() });
+        if (state.trackLog.length > 20000) state.trackLog.shift();
         updateRiderPositionOnMap(state.lat, state.lng);
-
-        if (state.bleActive) {
-          state.hr = Math.round(134 + state.speed * 1.1 + Math.max(0, state.grade) * 3.5);
-          state.cadence = Math.round(80 + (state.speed - 22) * 1.4);
-          state.power = Math.round(150 + state.speed * 2.8 + Math.max(0, state.grade) * 16);
-        }
 
         state.riders.forEach((r) => {
           r.gapM = Math.round(r.gapM + (Math.random() - 0.48) * 16);
@@ -1960,20 +2394,60 @@ export default {
         renderGroup();
       }
 
-      function finishRide() {
-        clearInterval(tickTimer);
-        if (gpsWatchId !== null) { navigator.geolocation.clearWatch(gpsWatchId); gpsWatchId = null; }
-        state.rideStatus = 'idle';
-        $('dock-active').classList.add('hidden');
-        $('dock-idle').classList.remove('hidden');
-        $('sp-status-badge').textContent = '대기 중';
-        $('sp-status-badge').className = 'px-2 py-0.5 rounded-full bg-slate-800 text-slate-400 text-[10px] font-bold';
+      function startDraftTimer() {
+        stopDraftTimer();
+        draftTimer = setInterval(() => saveDraft(), 8000);
+      }
+      function stopDraftTimer() {
+        if (draftTimer) { clearInterval(draftTimer); draftTimer = null; }
+      }
 
-        const avgAcc = state.accSamples.length ? state.accSamples.reduce((a, b) => a + b, 0) / state.accSamples.length : state.accuracyM;
-        const gpsScore = Math.max(50, Math.min(100, Math.round(104 - avgAcc * 1.1)));
+      function saveDraft() {
+        if (state.rideStatus === 'idle') return;
+        lastDraftAt = Date.now();
+        const draft = {
+          savedAt: lastDraftAt,
+          courseIdx: state.courseIdx,
+          courseName: state.activeCourseName,
+          gpsMode: state.settings.gpsMode,
+          elapsedSec: state.elapsedSec,
+          distanceKm: state.distanceKm,
+          maxSpeed: state.maxSpeed,
+          avgSpeed: state.avgSpeed,
+          elevGain: state.elevGain,
+          elevNow: state.elevNow,
+          accSamples: state.accSamples.slice(-200),
+          trackLog: state.trackLog.slice(-5000),
+          rideStatus: state.rideStatus,
+          demo: !!state.isDemo
+        };
+        RideStore.saveDraft(draft).catch(() => {});
+      }
+
+      async function finishRide() {
+        if (state.rideStatus === 'idle') return;
+        clearInterval(tickTimer);
+        tickTimer = null;
+        stopDraftTimer();
+        if (gpsWatchId !== null && navigator.geolocation) {
+          try { navigator.geolocation.clearWatch(gpsWatchId); } catch (_) {}
+          gpsWatchId = null;
+        }
+        state.rideStatus = 'idle';
+        state.autoPaused = false;
+        state.speed = 0;
+        await releaseWakeLock();
+        setDockUI();
+        updateCockpitUI();
+
+        const avgAcc = state.accSamples.length
+          ? state.accSamples.reduce((a, b) => a + b, 0) / state.accSamples.length
+          : (state.accuracyM || 30);
+        const gpsScore = Math.max(40, Math.min(100, Math.round(104 - Math.min(avgAcc, 120) * 1.1)));
 
         state.lastSummary = {
           id: 'ride_' + Date.now(),
+          ts: Date.now(),
           title: state.activeCourseName,
           date: new Date().toLocaleString('ko-KR'),
           distanceKm: Number(state.distanceKm.toFixed(2)),
@@ -1981,7 +2455,8 @@ export default {
           avgSpeed: Number(state.avgSpeed.toFixed(1)),
           maxSpeed: Number(state.maxSpeed.toFixed(1)),
           elevGain: Math.round(state.elevGain),
-          gpsScore,
+          gpsScore: gpsScore,
+          demo: !!state.isDemo,
           trackLog: state.trackLog.slice()
         };
 
@@ -1991,18 +2466,24 @@ export default {
         $('sum-speed').textContent = `${state.lastSummary.avgSpeed} / ${state.lastSummary.maxSpeed} km/h`;
         $('sum-elev-gps').textContent = `${state.lastSummary.elevGain}m · GPS ${gpsScore}점`;
         $('modal-summary').classList.remove('hidden');
+
+        await RideStore.clearDraft();
+        state.draft = null;
       }
 
       // ===================================================================
       // UI UPDATERS
       // ===================================================================
       function updateCockpitUI() {
-        $('sp-current').textContent = state.speed.toFixed(1);
+        const paused = state.rideStatus === 'paused';
+        const shownSpeed = paused ? 0 : state.speed;
+
+        $('sp-current').textContent = shownSpeed.toFixed(1);
         $('sp-avg').textContent = state.avgSpeed.toFixed(1);
         $('sp-max').textContent = state.maxSpeed.toFixed(1);
         $('sp-dist').textContent = state.distanceKm.toFixed(2);
         $('sp-time').textContent = formatTime(state.elapsedSec);
-        $('hud-speed').textContent = state.speed.toFixed(1);
+        $('hud-speed').textContent = shownSpeed.toFixed(1);
 
         const g = state.grade;
         const gText = `${g > 0 ? '+' : ''}${g.toFixed(1)}%`;
@@ -2058,14 +2539,16 @@ export default {
         $('wind-speed').textContent = state.windSpeed.toFixed(1);
         $('wind-meta').textContent = `기온 ${state.tempC}°C · ${ptyLabel} · 풍향 ${state.windDir}° (nx=${grid.nx}, ny=${grid.ny})`;
 
-        $('ble-hr').textContent = state.bleActive ? state.hr : '--';
-        $('ble-cad').textContent = state.bleActive ? state.cadence : '--';
-        $('ble-pwr').textContent = state.bleActive ? state.power : '--';
+        const hasBle = state.bleConnected;
+        $('ble-hr').textContent = hasBle && state.hr !== null && state.hr !== undefined ? state.hr : '--';
+        $('ble-cad').textContent = hasBle && state.cadence !== null && state.cadence !== undefined ? state.cadence : '--';
+        $('ble-pwr').textContent = hasBle && state.power !== null && state.power !== undefined ? state.power : '--';
       }
 
       function renderGroup() {
         const dots = $('radar-dots');
         const list = $('group-rider-list');
+        if (!dots || !list) return;
         dots.innerHTML = '';
         list.innerHTML = '';
         let lagged = null;
@@ -2090,22 +2573,32 @@ export default {
               <span class="w-2.5 h-2.5 rounded-full" style="background:${color}"></span>
               <div><div class="font-bold text-white">${r.name}</div><div class="text-[10px] text-slate-400 tabular">${r.speed} km/h</div></div>
             </div>
-            <span class="px-2 py-0.5 rounded-lg tabular font-bold text-[11px] ${r.gapM <= -500 ? 'bg-rose-500/20 text-rose-400' : 'bg-slate-800 text-cyan-300'}">${r.gapM >= 0 ? '선두 +' + r.gapM + 'm' : '후미 ' + r.gapM + 'm'}</span>
+            <span class="px-2 py-0.5 rounded-lg tabular font-bold text-[11px] ${r.gapM <= -500 ? 'bg-rose-500/20 text-rose-400' : 'bg-slate-800 text-cyan-300'}">${r.gapM >= 0 ? '선두 +' + r.gapM + 'm' : '후미 -' + Math.abs(r.gapM) + 'm'}</span>
           `;
           list.appendChild(row);
         });
 
         if (lagged) {
           $('lag-warning').classList.remove('hidden');
-          $('lag-warning-msg').textContent = `${lagged.name}님이 후미 ${lagged.gapM}m 떨어졌습니다.`;
+          $('lag-warning-msg').textContent = `${lagged.name}님이 후미 ${Math.abs(lagged.gapM)}m 떨어졌습니다. (데모 값)`;
         } else {
           $('lag-warning').classList.add('hidden');
         }
       }
 
+      function logGroupFeed(text, kind) {
+        const feed = $('group-feed');
+        if (!feed) return;
+        const item = document.createElement('div');
+        item.className = `p-2 rounded-xl border ${kind === 'sos' ? 'bg-rose-500/20 border-rose-500/60 text-rose-200 font-bold' : 'bg-oled border-slate-700 text-slate-200'}`;
+        item.textContent = `[${new Date().toTimeString().slice(0, 8)}] 나: ${text.split('\n')[0]}`;
+        feed.prepend(item);
+      }
+
       function exportGpx(ride) {
         const pts = (ride.trackLog && ride.trackLog.length) ? ride.trackLog : state.activeRoute;
-        const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="RideOn Korea PRO">\n  <trk><name>${ride.title}</name><trkseg>\n` +
+        const name = String(ride.title || 'RideOn').replace(/[<>&]/g, '');
+        const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="RideOn Korea PRO">\n  <trk><name>${name}</name><trkseg>\n` +
           pts.map((p) => `    <trkpt lat="${p.lat}" lon="${p.lon}"><ele>${p.ele || 10}</ele><time>${p.time || new Date().toISOString()}</time></trkpt>`).join('\n') +
           `\n  </trkseg></trk>\n</gpx>`;
         const blob = new Blob([xml], { type: 'application/gpx+xml' });
@@ -2115,7 +2608,7 @@ export default {
         a.download = `RideOnPRO_${ride.id}.gpx`;
         a.click();
         URL.revokeObjectURL(url);
-        showToast('GPX 파일이 다운로드되었습니다!', 'success');
+        showToast('GPX 파일이 다운로드되었습니다.', 'success');
       }
 
       function renderHistory() {
@@ -2133,7 +2626,7 @@ export default {
           <div class="bg-surface border border-slate-800 rounded-3xl p-3.5 space-y-2.5">
             <div class="flex items-start justify-between gap-2">
               <div>
-                <div class="text-sm font-extrabold text-white">${h.title}</div>
+                <div class="text-sm font-extrabold text-white">${h.title}${h.demo ? '<span class="ml-1.5 px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 text-[9px] font-bold align-middle">데모</span>' : ''}</div>
                 <div class="text-[10px] text-slate-400">${h.date} · GPS 품질 ${h.gpsScore || 95}점</div>
               </div>
               <button data-del="${h.id}" class="btn-del-hist px-2 py-1 rounded-lg bg-rose-500/15 text-rose-400 text-[10px] font-bold">삭제</button>
@@ -2151,10 +2644,20 @@ export default {
         `).join('');
 
         box.querySelectorAll('.btn-del-hist').forEach((b) => b.addEventListener('click', () => {
-          state.history = state.history.filter((x) => x.id !== b.dataset.del);
-          localStorage.setItem(HISTORY_KEY, JSON.stringify(state.history));
-          renderHistory();
-          showToast('기록이 삭제되었습니다.', 'info');
+          const id = b.dataset.del;
+          const item = state.history.find((x) => x.id === id);
+          askConfirm({
+            title: '기록 삭제',
+            msg: `"${item ? item.title : '이 기록'}" (${item ? item.distanceKm : 0}km)을 삭제할까요?\n삭제한 기록은 되돌릴 수 없습니다.`,
+            okText: '삭제',
+            danger: true,
+            onOk: async () => {
+              state.history = state.history.filter((x) => x.id !== id);
+              await RideStore.deleteRide(id);
+              renderHistory();
+              showToast('기록이 삭제되었습니다.', 'info');
+            }
+          });
         }));
         box.querySelectorAll('.btn-gpx-hist').forEach((b) => b.addEventListener('click', () => {
           const item = state.history.find((x) => x.id === b.dataset.gpx);
@@ -2163,18 +2666,340 @@ export default {
         box.querySelectorAll('.btn-share-hist').forEach((b) => b.addEventListener('click', () => {
           const h = state.history.find((x) => x.id === b.dataset.share);
           if (h && copyTextSafe(`🚴 [RideOn Korea PRO]\n코스: ${h.title}\n거리: ${h.distanceKm}km | 시간: ${formatTime(h.durationSec)}\n평균속도: ${h.avgSpeed}km/h | 획득고도: ${h.elevGain}m`)) {
-            showToast('라이딩 요약이 복사되었습니다!', 'success');
+            showToast('라이딩 요약이 복사되었습니다.', 'success');
           }
         }));
       }
 
-      async function syncAllApisForCurrentLocation(force = false) {
+      async function syncAllApisForCurrentLocation(force) {
         await Promise.all([
           fetchDemElevation(state.lat, state.lng, false),
-          fetchKmaWeather(state.lat, state.lng, force),
+          fetchKmaWeather(state.lat, state.lng, !!force),
           fetchBicycleInfrastructure(state.lat, state.lng),
           state.mapEngine === 'kakao' ? searchKakaoPlaces(state.lat, state.lng) : Promise.resolve()
         ]);
+      }
+
+      // ===================================================================
+      // CONFIRM MODAL
+      // ===================================================================
+      let confirmOnOk = null;
+      function askConfirm(opts) {
+        const o = opts || {};
+        $('confirm-title').textContent = o.title || '확인';
+        $('confirm-msg').textContent = o.msg || '';
+        $('confirm-msg').className = 'text-[11px] text-slate-300 leading-relaxed whitespace-pre-line';
+        const ok = $('btn-confirm-ok');
+        ok.textContent = o.okText || '확인';
+        ok.className = `py-2.5 rounded-xl text-xs font-black ${o.danger ? 'bg-rose-600 text-white' : 'bg-cyan-500 text-black'}`;
+        confirmOnOk = typeof o.onOk === 'function' ? o.onOk : null;
+        $('modal-confirm').classList.remove('hidden');
+      }
+      function closeConfirm() {
+        $('modal-confirm').classList.add('hidden');
+        confirmOnOk = null;
+      }
+
+      // ===================================================================
+      // BLE — 실제 Web Bluetooth(GATT) 연결 시에만 값 표시
+      // ===================================================================
+      let bleDevice = null;
+
+      function updateBleUI(text) {
+        const dot = $('ble-dot');
+        const st = $('ble-state-text');
+        const btn = $('btn-ble-connect');
+        if (st && text) st.textContent = text;
+        if (dot) dot.className = state.bleConnected ? 'w-2 h-2 rounded-full bg-emerald-400 animate-pulse shrink-0' : 'w-2 h-2 rounded-full bg-slate-600 shrink-0';
+        if (btn) btn.textContent = state.bleConnected ? '📡 연결 해제' : '📡 센서 연결';
+      }
+
+      function resetBleValues(msg) {
+        state.bleConnected = false;
+        state.hr = null;
+        state.cadence = null;
+        state.power = null;
+        updateBleUI(msg || '연결 안 됨');
+        updateCockpitUI();
+      }
+
+      async function connectBleSensor() {
+        if (!navigator.bluetooth) {
+          showToast('이 브라우저는 Web Bluetooth를 지원하지 않습니다 (Android Chrome 필요).', 'warning');
+          return;
+        }
+        if (state.bleConnected) {
+          try { if (bleDevice && bleDevice.gatt && bleDevice.gatt.connected) bleDevice.gatt.disconnect(); } catch (_) {}
+          bleDevice = null;
+          resetBleValues('연결 안 됨');
+          showToast('BLE 센서 연결을 해제했습니다.', 'info');
+          return;
+        }
+        try {
+          const device = await navigator.bluetooth.requestDevice({
+            filters: [
+              { services: ['heart_rate'] },
+              { services: ['cycling_power'] },
+              { services: ['cycling_speed_and_cadence'] }
+            ],
+            optionalServices: ['heart_rate', 'cycling_power', 'cycling_speed_and_cadence', 'battery_service']
+          });
+          const server = await device.gatt.connect();
+          bleDevice = device;
+          device.addEventListener('gattserverdisconnected', () => {
+            resetBleValues('연결 끊김');
+            showToast('BLE 센서 연결이 끊어졌습니다.', 'warning');
+          });
+
+          const got = [];
+
+          try {
+            const svc = await server.getPrimaryService('heart_rate');
+            const ch = await svc.getCharacteristic('heart_rate_measurement');
+            await ch.startNotifications();
+            ch.addEventListener('characteristicvaluechanged', (ev) => {
+              const dv = ev.target.value;
+              const flags = dv.getUint8(0);
+              state.hr = (flags & 0x1) ? dv.getUint16(1, true) : dv.getUint8(1);
+              updateBleUI((device.name || 'BLE') + ' · 심박');
+              updateCockpitUI();
+            });
+            got.push('심박');
+          } catch (_) {}
+
+          try {
+            const svc = await server.getPrimaryService('cycling_power');
+            const ch = await svc.getCharacteristic('cycling_power_measurement');
+            await ch.startNotifications();
+            ch.addEventListener('characteristicvaluechanged', (ev) => {
+              const dv = ev.target.value;
+              const flags = dv.getUint16(0, true);
+              const offset = (flags & 0x0001) ? 6 : 4;
+              if (dv.byteLength >= offset + 2) state.power = dv.getInt16(offset - 2, true);
+              updateBleUI((device.name || 'BLE'));
+              updateCockpitUI();
+            });
+            got.push('파워');
+          } catch (_) {}
+
+          try {
+            const svc = await server.getPrimaryService('cycling_speed_and_cadence');
+            const ch = await svc.getCharacteristic('csc_measurement');
+            await ch.startNotifications();
+            let lastRev = null, lastTime = null;
+            ch.addEventListener('characteristicvaluechanged', (ev) => {
+              const dv = ev.target.value;
+              const flags = dv.getUint8(0);
+              if (!(flags & 0x2)) return;
+              let off = 1;
+              if (flags & 0x1) off += 6; // 휠 데이터 있으면 건너뜀
+              if (dv.byteLength < off + 4) return;
+              const rev = dv.getUint16(off, true);
+              const t = dv.getUint16(off + 2, true);
+              if (lastRev !== null) {
+                const dRev = (rev - lastRev + 65536) % 65536;
+                const dT = ((t - lastTime + 65536) % 65536) / 1024;
+                if (dT > 0) state.cadence = Math.round((dRev / dT) * 60);
+              }
+              lastRev = rev; lastTime = t;
+              updateCockpitUI();
+            });
+            got.push('케이던스');
+          } catch (_) {}
+
+          if (!got.length) {
+            try { device.gatt.disconnect(); } catch (_) {}
+            resetBleValues('지원 서비스 없음');
+            showToast('연결은 되었지만 심박/파워/케이던스 서비스를 찾지 못했습니다.', 'warning');
+            return;
+          }
+
+          state.bleConnected = true;
+          updateBleUI(`${device.name || 'BLE'} · ${got.join('/')}`);
+          updateCockpitUI();
+          showToast(`${got.join('·')} 센서에 연결되었습니다.`, 'success');
+        } catch (err) {
+          const name = err && err.name;
+          if (name === 'NotFoundError') showToast('센서 선택이 취소되었습니다.', 'info');
+          else showToast(`BLE 연결 실패: ${(err && err.message) || name || '알 수 없는 오류'}`, 'error');
+        }
+      }
+
+      // ===================================================================
+      // SOS — 실제로 보낼 수 있는 동작(공유 시트)만, 문구도 사실대로
+      // ===================================================================
+      async function triggerSOS(kind) {
+        const labels = {
+          repair: '🔧 펑크/정비 지원 요청',
+          rest: '☕ 휴식 요청',
+          sos: '🚨 긴급 SOS — 구조 요청'
+        };
+        const label = labels[kind] || labels.sos;
+        const text = `${label}\n위치: ${state.lat.toFixed(5)}, ${state.lng.toFixed(5)}\n지도: https://map.kakao.com/link/map/${state.lat},${state.lng}`;
+        logGroupFeed(text, kind);
+
+        if (navigator.share) {
+          try {
+            await navigator.share({ title: 'RideOn Korea — ' + label, text: text });
+            showToast('공유 시트로 위치를 보냈습니다.', 'success');
+            return;
+          } catch (err) {
+            if (err && err.name === 'AbortError') { showToast('공유를 취소했습니다.', 'info'); return; }
+          }
+        }
+        if (copyTextSafe(text)) {
+          showToast('자동 전송은 지원되지 않습니다. 좌표가 복사되었으니 문자·카카오톡으로 보내세요.', 'warning');
+        } else {
+          showToast('좌표 복사에 실패했습니다. 지도에 표시된 현재 좌표를 직접 알려주세요.', 'error');
+        }
+      }
+
+      // ===================================================================
+      // MAP THEME (카카오: 일반/위성 · Leaflet: 다크/라이트/V-World)
+      // ===================================================================
+      let kakaoSatellite = false;
+
+      function refreshThemeButton() {
+        const btn = $('btn-map-theme');
+        if (!btn) return;
+        if (state.mapEngine === 'kakao') {
+          btn.title = kakaoSatellite ? '일반 지도로 전환' : '위성(스카이뷰) 지도로 전환';
+        } else if (state.mapStyleIdx === 2 && vworldTile) {
+          btn.title = '다크 지도로 전환';
+        } else if (state.mapStyleIdx === 1) {
+          btn.title = vworldTile ? '브이월드 지도로 전환' : '다크 지도로 전환';
+        } else {
+          btn.title = '라이트 지도로 전환';
+        }
+      }
+
+      function applyCourse(idx, duringRide) {
+        state.courseIdx = idx;
+        state.activeRoute = COURSES[idx].points.slice();
+        state.activeCourseName = COURSES[idx].name;
+        if (!duringRide) {
+          state.routePos = 0;
+          if (state.settings.gpsMode === 'sim') {
+            state.lat = state.activeRoute[0].lat;
+            state.lng = state.activeRoute[0].lon;
+            state.elevNow = state.activeRoute[0].ele || 10;
+          }
+        }
+        drawActiveCourse(!duringRide);
+        updateNavVisibility();
+        updateGpsHud();
+        updateCockpitUI();
+        showToast(duringRide ? `코스 변경: ${state.activeCourseName} (주행 기록은 계속 이어집니다)` : `코스 변경: ${state.activeCourseName}`, 'info');
+      }
+
+      function persistSettings() {
+        try {
+          localStorage.setItem(SETTINGS_KEY, JSON.stringify(state.settings));
+          return true;
+        } catch (err) {
+          showToast('설정 저장 실패 — 브라우저 저장 공간을 확인하세요.', 'error');
+          return false;
+        }
+      }
+
+      // ===================================================================
+      // BOOT / LOCATION
+      // ===================================================================
+      function locateMe(opts) {
+        const o = opts || {};
+        return new Promise((resolve) => {
+          if (!navigator.geolocation) {
+            state.gpsPending = false;
+            state.gpsError = 'unsupported';
+            updateGpsHud();
+            resolve(null);
+            return;
+          }
+          state.gpsPending = true;
+          updateGpsHud();
+          let settled = false;
+          const done = (val) => { if (!settled) { settled = true; resolve(val); } };
+          navigator.geolocation.getCurrentPosition(
+            (pos) => {
+              state.gpsPending = false;
+              state.gpsError = '';
+              onGpsFix(pos);
+              done(pos);
+            },
+            (err) => {
+              state.gpsPending = false;
+              state.gpsError = (err && err.code === 1) ? 'denied' : 'unavailable';
+              state.accuracyM = 999;
+              updateGpsHud();
+              if (err && err.code === 1) {
+                showToast('위치 권한이 거부되어 포항 영일대 기준으로 표시합니다. 주소창 자물쇠 → 위치 → 허용 후 새로고침하면 내 위치로 바뀝니다.', 'warning');
+              } else {
+                showToast('현재 위치를 확인하지 못해 포항 영일대 기준으로 표시합니다.', 'warning');
+              }
+              done(null);
+            },
+            { enableHighAccuracy: true, timeout: o.timeout || 9000, maximumAge: 30000 }
+          );
+        });
+      }
+
+      function recenterMapOnMe() {
+        if (state.mapEngine === 'kakao' && kakaoMap) {
+          kakaoMap.setCenter(new kakao.maps.LatLng(state.lat, state.lng));
+          kakaoMap.setLevel(4);
+        } else if (leafletMap) {
+          leafletMap.setView([state.lat, state.lng], 14);
+          if (leafletRiderMarker) leafletRiderMarker.setLatLng([state.lat, state.lng]);
+        }
+      }
+
+      async function checkDraftOnBoot() {
+        const d = await RideStore.loadDraft();
+        if (!d) return;
+        const hasData = Number(d.distanceKm) > 0 || (Array.isArray(d.trackLog) && d.trackLog.length > 1);
+        if (!hasData) { await RideStore.clearDraft(); return; }
+        state.draft = d;
+        const when = d.savedAt ? new Date(d.savedAt).toLocaleString('ko-KR') : '이전';
+        $('recover-info').textContent = `${when} 저장 · 거리 ${Number(d.distanceKm || 0).toFixed(2)}km · 시간 ${formatTime(d.elapsedSec || 0)}${d.demo ? ' · 데모 주행' : ''}`;
+        $('modal-recover').classList.remove('hidden');
+      }
+
+      function restoreDraft(d) {
+        const idx = Number.isInteger(d.courseIdx) && COURSES[d.courseIdx] ? d.courseIdx : 0;
+        state.courseIdx = idx;
+        state.activeCourseName = d.courseName || COURSES[idx].name;
+        state.activeRoute = COURSES[idx].points.slice();
+        state.elapsedSec = d.elapsedSec || 0;
+        state.distanceKm = d.distanceKm || 0;
+        state.maxSpeed = d.maxSpeed || 0;
+        state.avgSpeed = d.avgSpeed || 0;
+        state.elevGain = d.elevGain || 0;
+        state.elevNow = d.elevNow || 6;
+        state.accSamples = Array.isArray(d.accSamples) ? d.accSamples.slice() : [];
+        state.trackLog = Array.isArray(d.trackLog) ? d.trackLog.slice() : [];
+        state.isDemo = !!d.demo;
+
+        if (state.trackLog.length) {
+          const last = state.trackLog[state.trackLog.length - 1];
+          if (last && typeof last.lat === 'number') { state.lat = last.lat; state.lng = last.lon; }
+        }
+        state.rideStatus = 'paused';
+        state.autoPaused = false;
+        state.speed = 0;
+        state.lastFix = null;
+        state.gpsPending = false;
+
+        $('course-select').value = String(idx);
+        switchNav(VIEW.MAP);
+        if (leafletLiveLine && leafletMap) leafletLiveLine.setLatLngs(state.trackLog.map((p) => [p.lat, p.lon]));
+        drawActiveCourse(false);
+        updateNavVisibility();
+        updateRiderPositionOnMap(state.lat, state.lng);
+        setDockUI();
+        updateGpsHud();
+        updateCockpitUI();
+        startDraftTimer();
+        showToast('미완료 주행을 불러왔습니다. "주행 재개"를 누르면 이어서 기록합니다.', 'success');
       }
 
       // ===================================================================
@@ -2190,21 +3015,23 @@ export default {
         b.addEventListener('click', () => {
           state.simAccuracyTarget = Number(b.dataset.simAcc);
           state.accuracyM = state.simAccuracyTarget;
+          setDockUI();
           updateGpsHud();
-          showToast(`GPS 테스트 정확도: ±${state.accuracyM}m 적용됨`, state.accuracyM > 30 ? 'warning' : 'success');
+          showToast(`[데모] 정확도 표시를 ±${state.simAccuracyTarget}m로 바꿨습니다.`, 'info');
         });
       });
 
-      $('btn-start-ride').addEventListener('click', startRide);
+      $('btn-start-ride').addEventListener('click', () => { startRide(); });
       $('btn-pause-ride').addEventListener('click', () => {
         if (state.rideStatus === 'riding') {
           state.rideStatus = 'paused';
-          $('btn-pause-ride').textContent = '▶ 주행 재개';
-          $('sp-status-badge').textContent = '일시정지';
+          state.autoPaused = false;
+          state.speed = 0;
+          setDockUI();
+          updateCockpitUI();
+          saveDraft();
         } else if (state.rideStatus === 'paused') {
-          state.rideStatus = 'riding';
-          $('btn-pause-ride').textContent = '⏸ 일시정지';
-          $('sp-status-badge').textContent = '주행 중';
+          resumeRide();
         }
       });
 
@@ -2226,48 +3053,82 @@ export default {
       ['mouseup', 'mouseleave', 'touchend', 'touchcancel'].forEach((ev) => stopBtn.addEventListener(ev, cancelHold));
 
       $('btn-close-summary').addEventListener('click', () => $('modal-summary').classList.add('hidden'));
-      $('btn-save-ride').addEventListener('click', () => {
+      $('btn-save-ride').addEventListener('click', async () => {
         if (!state.lastSummary) return;
-        state.history.unshift(state.lastSummary);
-        localStorage.setItem(HISTORY_KEY, JSON.stringify(state.history));
-        renderHistory();
-        $('modal-summary').classList.add('hidden');
-        showToast('기록함에 저장되었습니다!', 'success');
+        const btn = $('btn-save-ride');
+        btn.disabled = true;
+        btn.textContent = '저장 중...';
+        try {
+          const where = await RideStore.saveRide(state.lastSummary);
+          state.history = await RideStore.loadHistory();
+          renderHistory();
+          $('modal-summary').classList.add('hidden');
+          showToast(where === 'localStorage'
+            ? '기록을 저장했습니다 (IndexedDB를 쓸 수 없어 브라우저 저장소 사용).'
+            : '기록함에 저장되었습니다.', 'success');
+        } catch (err) {
+          showToast('저장 실패 — 저장 공간이 부족합니다. GPX로 내려받아 보관하세요.', 'error');
+        } finally {
+          btn.disabled = false;
+          btn.textContent = '💾 기록함에 저장';
+        }
       });
       $('btn-dl-gpx').addEventListener('click', () => { if (state.lastSummary) exportGpx(state.lastSummary); });
 
-      $('course-select').addEventListener('change', async (e) => {
+      $('btn-confirm-cancel').addEventListener('click', closeConfirm);
+      $('btn-confirm-ok').addEventListener('click', async () => {
+        const fn = confirmOnOk;
+        closeConfirm();
+        if (fn) { try { await fn(); } catch (_) {} }
+      });
+
+      $('btn-restore-ride').addEventListener('click', () => {
+        const d = state.draft;
+        $('modal-recover').classList.add('hidden');
+        if (d) restoreDraft(d);
+      });
+      $('btn-discard-draft').addEventListener('click', async () => {
+        state.draft = null;
+        await RideStore.clearDraft();
+        $('modal-recover').classList.add('hidden');
+        showToast('미완료 주행을 폐기했습니다.', 'info');
+      });
+
+      $('course-select').addEventListener('change', (e) => {
         const idx = Number(e.target.value);
-        state.courseIdx = idx;
-        state.activeRoute = COURSES[idx].points.slice();
-        state.activeCourseName = COURSES[idx].name;
-        state.routePos = 0;
-        state.lat = state.activeRoute[0].lat;
-        state.lng = state.activeRoute[0].lon;
-        state.elevNow = state.activeRoute[0].ele || 10;
-        drawActiveCourse();
-        updateGpsHud();
-        updateCockpitUI();
-        showToast(`코스 변경: ${state.activeCourseName}`, 'info');
-        await syncAllApisForCurrentLocation(false);
+        const prev = state.courseIdx;
+        if (idx === prev) return;
+        if (state.rideStatus !== 'idle') {
+          e.target.value = String(prev);
+          askConfirm({
+            title: '주행 중 코스 변경',
+            msg: '지금 코스를 바꾸면 현재 주행 기록(거리·시간)은 그대로 이어지고 경로 안내만 새 코스로 바뀝니다.\n새 코스로 처음부터 기록하려면 주행을 종료한 뒤 시작하세요.',
+            okText: '코스 변경',
+            onOk: () => applyCourse(idx, true)
+          });
+          return;
+        }
+        applyCourse(idx, false);
+        syncAllApisForCurrentLocation(false);
       });
 
       $('btn-sync-area').addEventListener('click', async () => {
-        showToast('현 위치 기준 5대 API 데이터 갱신 중...', 'info');
+        showToast('현 위치 기준 API 데이터 갱신 중...', 'info');
         await syncAllApisForCurrentLocation(true);
       });
 
       $('btn-refresh-kma').addEventListener('click', () => fetchKmaWeather(state.lat, state.lng, true));
       $('btn-test-all-apis').addEventListener('click', async () => {
-        showToast('전체 5대 API 동기화를 실행합니다...', 'info');
+        showToast('전체 API 동기화를 실행합니다...', 'info');
         await syncAllApisForCurrentLocation(true);
       });
 
       $('btn-map-theme').addEventListener('click', () => {
         if (state.mapEngine === 'kakao' && kakaoMap) {
-          state.mapStyleIdx = (state.mapStyleIdx + 1) % 2;
-          kakaoMap.setMapTypeId(state.mapStyleIdx === 1 ? kakao.maps.MapTypeId.HYBRID : kakao.maps.MapTypeId.ROADMAP);
-          showToast(state.mapStyleIdx === 1 ? '카카오 스카이뷰(하이브리드) 전환' : '카카오 일반 지도 전환', 'info');
+          kakaoSatellite = !kakaoSatellite;
+          kakaoMap.setMapTypeId(kakaoSatellite ? kakao.maps.MapTypeId.HYBRID : kakao.maps.MapTypeId.ROADMAP);
+          showToast(kakaoSatellite ? '위성(스카이뷰) 지도로 전환' : '일반 지도로 전환', 'info');
+          refreshThemeButton();
           return;
         }
         if (!leafletMap) return;
@@ -2285,42 +3146,50 @@ export default {
         } else {
           darkTile.addTo(leafletMap);
           $('map-engine-pill').textContent = 'Leaflet Dark';
-          showToast('OLED 다크 지도로 전환', 'info');
+          showToast('다크 지도로 전환', 'info');
         }
+        refreshThemeButton();
       });
 
       $('btn-recenter').addEventListener('click', () => {
         if (state.mapEngine === 'kakao' && kakaoMap) {
           kakaoMap.setCenter(new kakao.maps.LatLng(state.lat, state.lng));
           kakaoMap.setLevel(4);
-        } else if (leafletRiderMarker && leafletMap) {
-          leafletMap.setView(leafletRiderMarker.getLatLng(), 15);
+        } else if (leafletMap) {
+          leafletMap.setView([state.lat, state.lng], 15);
+          if (leafletRiderMarker) leafletRiderMarker.setLatLng([state.lat, state.lng]);
         }
+        showToast('내 위치로 이동했습니다.', 'info');
       });
+
+      $('btn-sos-map').addEventListener('click', () => triggerSOS('sos'));
 
       $('btn-import-gpx').addEventListener('click', () => $('gpx-input').click());
       $('gpx-input').addEventListener('change', (e) => {
-        const f = e.target.files?.[0];
+        const f = e.target.files && e.target.files[0];
         if (!f) return;
         const r = new FileReader();
         r.onload = async (ev) => {
           const doc = new DOMParser().parseFromString(ev.target.result, 'text/xml');
           const rawNodes = Array.from(doc.getElementsByTagName('trkpt'));
+          const nameNode = doc.getElementsByTagName('name')[0];
           const pts = rawNodes.map((pt, i, arr) => ({
             lat: parseFloat(pt.getAttribute('lat')),
             lon: parseFloat(pt.getAttribute('lon')),
             ele: pt.getElementsByTagName('ele')[0] ? parseFloat(pt.getElementsByTagName('ele')[0].textContent) : null,
             road: f.name.replace(/\.gpx$/i, ''),
             turn: i === arr.length - 1 ? '도착' : '직진'
-          }));
+          })).filter((p) => !isNaN(p.lat) && !isNaN(p.lon));
           if (pts.length >= 2) {
             const needsEle = pts.every((p) => p.ele === null || p.ele === 0);
             const enriched = needsEle ? await enrichGpxElevations(pts) : pts;
             state.activeRoute = enriched;
-            state.activeCourseName = f.name.replace(/\.gpx$/i, '');
+            state.activeCourseName = (nameNode && nameNode.textContent.trim()) || f.name.replace(/\.gpx$/i, '');
+            state.courseIdx = -1;
             state.lat = enriched[0].lat;
             state.lng = enriched[0].lon;
-            drawActiveCourse();
+            drawActiveCourse(true);
+            updateNavVisibility();
             showToast(`GPX 코스(${enriched.length}포인트) 로드 완료!`, 'success');
             await syncAllApisForCurrentLocation(false);
           } else {
@@ -2340,23 +3209,7 @@ export default {
         });
       });
 
-      $('btn-ble-sim').addEventListener('click', () => {
-        state.bleActive = !state.bleActive;
-        $('ble-dot').className = state.bleActive ? 'w-2 h-2 rounded-full bg-emerald-400 animate-pulse' : 'w-2 h-2 rounded-full bg-slate-600';
-        if (state.bleActive) { state.hr = 136; state.cadence = 82; state.power = 180; }
-        updateCockpitUI();
-        showToast(state.bleActive ? '가상 BLE 센서 활성화' : 'BLE 센서 비활성화', 'info');
-      });
-      $('btn-ble-connect').addEventListener('click', async () => {
-        if (navigator.bluetooth) {
-          try { await navigator.bluetooth.requestDevice({ acceptAllDevices: true }); } catch (_) {}
-        }
-        state.bleActive = true;
-        state.hr = 138; state.cadence = 84; state.power = 190;
-        $('ble-dot').className = 'w-2 h-2 rounded-full bg-emerald-400 animate-pulse';
-        updateCockpitUI();
-        showToast('BLE 센서가 연결되었습니다!', 'success');
-      });
+      $('btn-ble-connect').addEventListener('click', connectBleSensor);
 
       $('btn-room-setup').addEventListener('click', () => { $('input-room-code').value = state.roomCode; $('modal-room').classList.remove('hidden'); });
       $('btn-close-room').addEventListener('click', () => $('modal-room').classList.add('hidden'));
@@ -2367,64 +3220,88 @@ export default {
         state.roomCode = v;
         $('room-code-text').textContent = v;
         $('modal-room').classList.add('hidden');
-        showToast(`${v} 그룹 방에 입장했습니다.`, 'success');
+        showToast(`${v} (데모) 방 코드로 표시했습니다.`, 'info');
       });
       $('btn-copy-room').addEventListener('click', () => {
-        if (copyTextSafe(`[RideOn Korea PRO] 그룹 라이딩 방 코드: ${state.roomCode}`)) showToast('초대 코드가 복사되었습니다!', 'success');
+        if (copyTextSafe(`[RideOn Korea PRO] 그룹 라이딩 방 코드: ${state.roomCode}`)) showToast('초대 코드가 복사되었습니다.', 'success');
       });
 
       document.querySelectorAll('.btn-sos').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          const labels = { repair: '🔧 펑크/정비 지원 요청', rest: '☕ 휴식 요청', sos: '🚨 긴급 SOS 구조 요청' };
-          const msg = `${labels[btn.dataset.sos]} (GPS: ${state.lat.toFixed(4)}, ${state.lng.toFixed(4)})`;
-          copyTextSafe(msg);
-          const item = document.createElement('div');
-          item.className = `p-2 rounded-xl border ${btn.dataset.sos === 'sos' ? 'bg-rose-500/20 border-rose-500/60 text-rose-200 font-bold' : 'bg-oled border-slate-700 text-slate-200'}`;
-          item.textContent = `[${new Date().toTimeString().slice(0, 8)}] 나: ${msg}`;
-          $('group-feed').prepend(item);
-          showToast(`${labels[btn.dataset.sos]} 전송 및 좌표 복사 완료!`, btn.dataset.sos === 'sos' ? 'error' : 'warning');
-        });
+        btn.addEventListener('click', () => triggerSOS(btn.dataset.sos));
       });
+
+      $('btn-open-group-demo').addEventListener('click', () => switchNav(VIEW.GROUP));
+      $('btn-close-group').addEventListener('click', () => switchNav(VIEW.SETTINGS));
 
       $('btn-wakelock-toggle').addEventListener('click', async () => {
         if (state.wakeLock) {
-          try { await state.wakeLock.release(); } catch (_) {}
-          state.wakeLock = null;
-          $('btn-wakelock-toggle').textContent = '🔆 화면 꺼짐 방지: OFF';
-        } else if ('wakeLock' in navigator) {
-          try {
-            state.wakeLock = await navigator.wakeLock.request('screen');
-            $('btn-wakelock-toggle').textContent = '🔆 화면 꺼짐 방지: ON';
-            showToast('주행 중 화면 꺼짐 방지가 활성화되었습니다.', 'success');
-          } catch (_) {
-            showToast('브라우저 정책으로 화면 꺼짐 방지를 켤 수 없습니다.', 'warning');
-          }
+          await releaseWakeLock();
+          showToast('화면 꺼짐 방지가 꺼졌습니다.', 'info');
         } else {
-          showToast('이 브라우저는 Wake Lock API를 지원하지 않습니다.', 'warning');
+          await requestWakeLock(false);
         }
         updateGpsHud();
       });
 
+      $('toggle-autopause').addEventListener('change', (e) => {
+        state.settings.autoPauseEnabled = !!e.target.checked;
+        $('toggle-autopause-setting').checked = state.settings.autoPauseEnabled;
+        persistSettings();
+        showToast(state.settings.autoPauseEnabled ? '자동정지 켜짐' : '자동정지 꺼짐', 'info');
+      });
+      $('toggle-autopause-setting').addEventListener('change', (e) => {
+        state.settings.autoPauseEnabled = !!e.target.checked;
+        $('toggle-autopause').checked = state.settings.autoPauseEnabled;
+        persistSettings();
+        showToast(state.settings.autoPauseEnabled ? '자동정지 켜짐' : '자동정지 꺼짐', 'info');
+      });
+
       $('btn-save-settings').addEventListener('click', async () => {
+        const prevMode = state.settings.gpsMode;
         state.settings.gpsMode = $('set-gps-mode').value;
         state.settings.regionName = $('set-region-name').value.trim();
         state.settings.autoPauseKmh = Number($('set-autopause-kmh').value || 2.0);
+        state.settings.autoPauseEnabled = !!$('toggle-autopause-setting').checked;
         state.settings.kakaoKey = $('set-kakao-key').value.trim();
         state.settings.workerUrl = $('set-worker-url').value.trim();
         state.settings.vworldKey = $('set-vworld-key').value.trim();
-        localStorage.setItem(SETTINGS_KEY, JSON.stringify(state.settings));
+        persistSettings();
+        $('toggle-autopause').checked = state.settings.autoPauseEnabled;
+
+        if (prevMode !== state.settings.gpsMode) {
+          showToast(state.rideStatus === 'idle'
+            ? `GPS 모드: ${state.settings.gpsMode === 'sim' ? '데모 시뮬레이터' : '실제 GPS'}`
+            : 'GPS 모드는 다음 주행부터 적용됩니다.', 'info');
+        }
 
         if (state.settings.vworldKey) {
           state.apiStatus.dem = { live: true, detail: 'Open-Meteo DEM + V-World 타일 활성' };
         }
         await initMapEngine();
+        kakaoSatellite = false;
+        refreshThemeButton();
         await syncAllApisForCurrentLocation(true);
         updateGpsHud();
-        showToast('설정이 저장되어 5대 API에 즉시 적용되었습니다!', 'success');
+        showToast('설정이 저장되어 API에 적용되었습니다.', 'success');
       });
 
       $('btn-copy-worker').addEventListener('click', () => {
-        if (copyTextSafe(WORKER_JS)) showToast('Cloudflare Workers (worker.js) 코드가 복사되었습니다!', 'success');
+        if (copyTextSafe(WORKER_JS)) showToast('Cloudflare Workers (worker.js) 코드가 복사되었습니다.', 'success');
+      });
+
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'hidden') {
+          saveDraft();
+        } else if (document.visibilityState === 'visible') {
+          if (state.rideStatus === 'riding' && !state.wakeLock) requestWakeLock(true);
+        }
+      });
+      window.addEventListener('pagehide', () => saveDraft());
+      window.addEventListener('beforeunload', (e) => {
+        if (state.rideStatus === 'idle') return;
+        saveDraft();
+        e.preventDefault();
+        e.returnValue = '';
       });
 
       // ===================================================================
@@ -2432,38 +3309,62 @@ export default {
       // ===================================================================
       window.addEventListener('load', async () => {
         try {
-          const s = localStorage.getItem(SETTINGS_KEY);
-          if (s) {
-            const saved = JSON.parse(s) || {};
-            // 예전에 빈 값으로 저장된 키 항목이 기본값(내장 키·Worker URL)을 덮어쓰지 않게 한다
-            ['kakaoKey', 'workerUrl'].forEach((k) => { if (!saved[k]) delete saved[k]; });
-            state.settings = { ...state.settings, ...saved };
+          let saved = null;
+          const s3 = localStorage.getItem(SETTINGS_KEY);
+          if (s3) {
+            saved = JSON.parse(s3);
+          } else {
+            const s2 = localStorage.getItem(LEGACY_SETTINGS_KEY);
+            if (s2) {
+              saved = JSON.parse(s2) || {};
+              delete saved.gpsMode; // 예전 기본값 'sim'을 물려받지 않는다 — 기본은 실제 GPS
+            }
           }
-          const h = localStorage.getItem(HISTORY_KEY);
-          if (h) state.history = JSON.parse(h);
+          if (saved) {
+            ['kakaoKey', 'workerUrl'].forEach((k) => { if (!saved[k]) delete saved[k]; });
+            state.settings = Object.assign({}, state.settings, saved);
+          }
+          if (state.settings.gpsMode !== 'sim') state.settings.gpsMode = 'real';
           const st = localStorage.getItem(STAMPS_KEY);
-          if (st) state.collectedStamps = JSON.parse(st);
+          if (st) state.collectedStamps = JSON.parse(st) || [];
         } catch (_) {}
 
         $('set-gps-mode').value = state.settings.gpsMode;
-        $('set-region-name').value = state.settings.regionName;
+        $('set-region-name').value = state.settings.regionName || '';
         $('set-autopause-kmh').value = state.settings.autoPauseKmh;
         $('set-kakao-key').value = state.settings.kakaoKey;
         $('set-worker-url').value = state.settings.workerUrl;
         $('set-vworld-key').value = state.settings.vworldKey;
+        $('toggle-autopause').checked = state.settings.autoPauseEnabled !== false;
+        $('toggle-autopause-setting').checked = state.settings.autoPauseEnabled !== false;
         $('worker-code-pre').textContent = WORKER_JS;
 
-        if (state.settings.vworldKey) {
-          state.apiStatus.dem = { live: true, detail: 'Open-Meteo DEM + V-World 타일 활성' };
-        }
-
         renderApiStatusList();
+        updateBleUI('연결 안 됨');
+        updateWakeButton();
+        updateNavVisibility();
+        setDockUI();
+
         await initMapEngine();
+        kakaoSatellite = false;
+        refreshThemeButton();
         updateGpsHud();
         updateCockpitUI();
         renderGroup();
+        switchNav(VIEW.MAP);
+
+        await migrateLocalHistory();
+        state.history = await RideStore.loadHistory();
         renderHistory();
-        syncAllApisForCurrentLocation(false);
+
+        await checkDraftOnBoot();
+
+        const pos = await locateMe({ timeout: 9000 });
+        if (pos) recenterMapOnMe();
+
+        await syncAllApisForCurrentLocation(false);
+        updateGpsHud();
+        updateCockpitUI();
       });
     })();
   </script>
