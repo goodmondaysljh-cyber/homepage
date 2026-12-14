@@ -7,7 +7,7 @@
    - 지도 타일: 네트워크 우선 + 캐시 폴백(한 번 본 지역은 오프라인에서도 표시)
    - 날씨·공공데이터·Worker API: 네트워크 전용(실패해도 앱 셸·IndexedDB 기록은 그대로)
    ========================================================================== */
-const VERSION = 'rideon-v3-1';
+const VERSION = 'rideon-v3-2';
 const STATIC_CACHE = VERSION + '-static';
 const RUNTIME_CACHE = VERSION + '-runtime';
 const TILE_CACHE = VERSION + '-tiles';
@@ -29,29 +29,26 @@ const SHELL = [
   'https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard-dynamic-subset.min.css',
 ];
 
-/* 오프라인이 되면 실패해도 되는 API 호스트 — 절대 캐시하지 않고 네트워크로만 보낸다 */
-const API_HOSTS = [
-  'open-meteo.com',
-  'apis.data.go.kr',
-  'dapi.kakao.com',
-  'workers.dev',
-  'vworld.kr',
-  'airkorea.or.kr',
-  'data.go.kr',
-];
-
 /* 지도 타일 — 한 번 본 타일은 캐시해 오프라인 지도를 돕는다 */
 const TILE_HOSTS = [
+  'mts.kakaocdn.net',
   'basemaps.cartocdn.com',
   'tile.openstreetmap.org',
   'tiles.openfreemap.org',
 ];
 
-const CDN_HOSTS = ['unpkg.com', 'cdn.jsdelivr.net', 'fonts.gstatic.com'];
+/* 스크립트·스타일·폰트·이미지를 주는 CDN — 한 번 받으면 캐시해 오프라인에서도 앱이 뜬다 */
+const CDN_HOSTS = [
+  'unpkg.com',
+  'cdn.jsdelivr.net',
+  'fonts.gstatic.com',
+  't1.kakaocdn.net',
+  'dapi.kakao.com',
+];
 
-const hostOf = (url) => {
-  try { return new URL(url).hostname; } catch (_) { return ''; }
-};
+/* 이 목적지의 요청만 캐시한다. 그 밖(fetch·xhr 등 API)은 건드리지 않는다. */
+const STATIC_DEST = new Set(['script', 'style', 'font', 'image']);
+
 const matches = (host, list) => list.some((h) => host === h || host.endsWith('.' + h));
 
 self.addEventListener('install', (event) => {
@@ -157,23 +154,27 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  /* API는 캐시하지 않는다 — 오프라인이면 그냥 실패하고 앱이 알아서 처리 */
-  if (matches(url.hostname, API_HOSTS)) return;
+  /* 캐시 대상은 스크립트·스타일·폰트·이미지뿐. API(xhr/fetch)는 그대로 네트워크로 보낸다 —
+     오프라인이면 자연히 실패하고 앱이 기존 상태로 계속 동작한다. */
+  if (!STATIC_DEST.has(request.destination)) return;
 
-  /* 지도 타일 */
-  if (matches(url.hostname, TILE_HOSTS)) {
+  /* 지도 타일 (이미지) */
+  if (request.destination === 'image' && matches(url.hostname, TILE_HOSTS)) {
     event.respondWith(tileFirst(request));
     return;
   }
 
-  /* 같은 출처 정적 자산 · CDN 정적 자산 */
+  /* 같은 출처 정적 자산 */
   if (url.origin === self.location.origin) {
     event.respondWith(staleWhileRevalidate(request, STATIC_CACHE));
     return;
   }
+
+  /* CDN 정적 자산 (Leaflet·Pretendard·카카오맵 SDK 등) */
   if (matches(url.hostname, CDN_HOSTS)) {
     event.respondWith(staleWhileRevalidate(request, RUNTIME_CACHE));
     return;
   }
+
   /* 그 밖의 외부 요청은 그대로 네트워크로 */
 });
