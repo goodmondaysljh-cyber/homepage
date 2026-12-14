@@ -480,3 +480,26 @@ python3 -m http.server 8765
   firebase deploy --only hosting --project vault-jh                # 또는 hosting:dues / hosting:lecture
   ```
   홈페이지를 다시 올릴 때: `python3 personal-homepage/build_single.py --password "$(cat secrets/homepage_vault_password.txt)"` → `tmp/drive_homepage/index.html`을 `homepage-repo/index.html`로 복사 → `verify_no_plaintext.py` → 커밋·푸시.
+
+## v6.4 — 2차 Firebase 독립 분리: 은성 스터디 · 명함 스튜디오 (2026-12-14)
+
+1차(`dues-jh`·`lecture-jh`)에 이어 **은성 AI경매 스터디**와 **명함 스튜디오 CardCraft**를 독립 사이트로 옮겼습니다.
+
+- **새 주소** — `https://eunseong-jh.web.app/`(은성 AI경매 스터디, 회원 비밀번호 잠금 그대로) · `https://card-jh.web.app/`(명함 스튜디오, 잠금·Firebase 동기화 그대로).
+- **배포 구조** — 1차와 같은 `personal-homepage/firebase-hosting/`에 타깃 `eunseong`·`card`를 더했습니다.
+  `build_sites.py eunseong card`가 `homepage-repo/eunseong/index.html`과 `personal-homepage/card-studio/index.html`(잠금 껍데기 + AES-256-GCM 암호문 한 덩어리)을 **바이트 그대로** 복사하고 아이콘·파비콘만 만들며, 매니페스트(`id`·`start_url`·`scope` `/`, eunseong은 `manifest.webmanifest`, card는 `manifest.json`)·서비스워커 등록·암호문 존재를 검사합니다.
+- **PWA(루트 기준)** — 두 사이트 모두 화면 이동은 네트워크 우선, 스크립트·스타일·폰트만 SWR, Firebase(Firestore·인증)·Gemini 요청은 그대로 통과. `favicon.ico`·`icons/favicon-32.png`를 넣고 `<head>`에 파비콘 링크를 붙여 주소창 404를 없앴습니다.
+  - 주의: Firebase Hosting이 `/index.html`을 `/`로 301 넘기므로, SW는 리디렉트 응답을 캐시하지 않고 `/` 응답만 저장합니다(리디렉트 응답은 오프라인 화면 이동에 쓸 수 없음).
+- **상단 링크 갱신** — 은성 스터디의 회비 정산기·강의 녹음기 링크를 새 주소로 바꿨습니다.
+  암호문 안 기본값(`duesUrl`·`recorderUrl`, 각 3곳)을 복호화→문자열 교체→재암호화(같은 비밀번호·PBKDF2 310,000회·AES-256-GCM, salt/iv 새로)로 갱신했고,
+  실제 화면은 Firestore `eunseong-ai-auction-study` `settings/site_config`의 `duesUrl`·`recorderUrl` 두 필드도 같은 주소로 PATCH했습니다(다른 설정 18개 필드는 그대로).
+- **홈페이지 연결** — `data/pickle-office-private.json`의 `apps.links.card.href`를 `https://card-jh.web.app/`로 바꿔 비서실 「앱 열기」가 새 주소로 열립니다(은성 스터디는 홈페이지 아카이브에 카드가 없어 바꿀 링크가 없음). `index.html`은 암호문(pickle-vault) 한 줄만 바뀌었습니다.
+- **검증(실서비스)** — `python3 personal-homepage/qa/test_firebase_sites_2.py` → 확인 21건 · 문제 0건.
+  두 사이트 모두 HTTP 200 · 콘솔/페이지 오류 0 · 실패 요청 0 · SW scope `https://<site>/` · `Page.getInstallabilityErrors` 0건 · 390px 가로 넘침 0 · 오프라인 새로고침 정상.
+  은성 스터디는 잠금 해제까지 해서 상단 「회비 정산기」·「강의 녹음기」가 `dues-jh.web.app`·`lecture-jh.web.app`을 여는 것을 확인했습니다.
+  스크린샷 `downloads/fb_eunseong_online.png` · `downloads/fb_eunseong_unlocked.png` · `downloads/fb_card_online.png`.
+- **재배포**
+  ```bash
+  python3 personal-homepage/firebase-hosting/build_sites.py eunseong card
+  cd personal-homepage/firebase-hosting && firebase deploy --only hosting:eunseong,hosting:card --project vault-jh
+  ```
