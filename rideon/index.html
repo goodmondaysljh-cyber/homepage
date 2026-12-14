@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>RideOn Korea PRO — 5대 API 통합 자전거 라이딩 웹앱</title>
+  <title>RideOn Korea PRO — 자전거 라이딩 웹앱</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230B0F17'/%3E%3Ccircle cx='18' cy='42' r='11' fill='none' stroke='%2322D3EE' stroke-width='4'/%3E%3Ccircle cx='46' cy='42' r='11' fill='none' stroke='%2322D3EE' stroke-width='4'/%3E%3Cpath d='M18 42 L30 24 L40 24 L46 42 M30 24 L34 42' fill='none' stroke='%2310B981' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
 
   <!-- Pretendard Font (unicode-range 동적 서브셋: 굵기 9종 중 실제 쓰는 글자만 내려받음) -->
@@ -73,8 +73,11 @@
     }
     .leaflet-control-attribution a { color: #94A3B8 !important; }
 
-    /* 토스트가 상단 턴바이턴 배너·하단 지도 HUD를 가리지 않도록 도크 위 여백에 표시 */
+    /* 토스트는 한 번에 하나만, 도크 위 여백에 표시해 버튼을 가리지 않는다 */
     #toast-box { top: auto; bottom: 172px; }
+    #poi-chips { flex-wrap: wrap; overflow-x: visible; }
+    #poi-chips .poi-chip { font-size: 10px; padding-left: 8px; padding-right: 8px; }
+    #map-tools button { flex: none; }
 
     /* 가로모드(844×390 등): 지도 가시영역을 넓히고 우측 플로팅 도구가 잘리지 않게 한다 */
     @media (orientation: landscape) and (max-height: 520px) {
@@ -151,7 +154,7 @@
               </span>
             </div>
             <div class="flex items-center gap-1.5 text-[10px] text-slate-400 tabular">
-              <span id="hud-relay-badge" class="text-emerald-400 font-bold">● API 확인 중</span>
+              <span id="hud-relay-badge" class="text-emerald-400 font-bold">● 연결 확인 중</span>
               <span>·</span>
               <span id="hud-latency">24ms</span>
             </div>
@@ -216,19 +219,19 @@
               <div class="grid grid-cols-4 gap-2 mt-4 pt-3 border-t border-slate-800/80 text-center tabular">
                 <div>
                   <div class="text-[10px] text-slate-400 font-semibold">평균속도</div>
-                  <div id="sp-avg" class="text-sm font-extrabold text-white mt-0.5">0.0</div>
+                  <div id="sp-avg" class="text-base font-extrabold text-white mt-0.5">0.0</div>
                 </div>
                 <div>
                   <div class="text-[10px] text-slate-400 font-semibold">최고속도</div>
-                  <div id="sp-max" class="text-sm font-extrabold text-emerald-400 mt-0.5">0.0</div>
+                  <div id="sp-max" class="text-base font-extrabold text-emerald-400 mt-0.5">0.0</div>
                 </div>
                 <div>
                   <div class="text-[10px] text-slate-400 font-semibold">거리(km)</div>
-                  <div id="sp-dist" class="text-sm font-extrabold text-cyan-300 mt-0.5">0.00</div>
+                  <div id="sp-dist" class="text-xl font-black text-cyan-300 mt-0.5">0.00</div>
                 </div>
                 <div>
                   <div class="text-[10px] text-slate-400 font-semibold">주행시간</div>
-                  <div id="sp-time" class="text-sm font-extrabold text-white mt-0.5">00:00</div>
+                  <div id="sp-time" class="text-xl font-black text-white mt-0.5">00:00</div>
                 </div>
               </div>
             </div>
@@ -237,7 +240,7 @@
             <div class="bg-surface border border-slate-800 rounded-3xl p-4 space-y-3">
               <div class="flex items-center justify-between">
                 <div>
-                  <div class="text-[11px] font-bold text-slate-400">실시간 경사도 (Open-Meteo DEM)</div>
+                  <div class="text-[11px] font-bold text-slate-400">실시간 경사도</div>
                   <div class="flex items-baseline gap-1.5 mt-0.5">
                     <span id="sp-grade" class="text-3xl font-black tabular text-emerald-400">0.0%</span>
                     <span id="sp-grade-badge" class="text-[11px] font-bold px-2 py-0.5 rounded-lg bg-emerald-500/15 text-emerald-400">평지</span>
@@ -261,7 +264,7 @@
                   <path id="elev-area" d="M 0 50 L 300 50 Z" fill="url(#elevGrad)" />
                   <polyline id="elev-line" points="0,42 300,42" fill="none" stroke="#06B6D4" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
                 </svg>
-                <span class="absolute top-1.5 left-2.5 text-[9px] font-bold text-slate-500">고도 프로필 (실시간 DEM 보정)</span>
+                <span class="absolute top-1.5 left-2.5 text-[9px] font-bold text-slate-500">고도 프로필</span>
               </div>
             </div>
 
@@ -269,7 +272,7 @@
             <div class="bg-surface border border-slate-800 rounded-3xl p-4 space-y-2.5">
               <div class="flex items-center justify-between">
                 <div class="flex items-center gap-1.5">
-                  <span class="text-[11px] font-bold text-slate-400">맞바람 · 기상청 초단기실황</span>
+                  <span id="wind-card-title" class="text-[11px] font-bold text-slate-400">바람 · 날씨</span>
                   <span id="kma-live-pill" class="px-1.5 py-0.5 rounded bg-slate-800 text-amber-300 text-[9px] font-bold">기본값</span>
                 </div>
                 <button id="btn-refresh-kma" type="button" class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-[10px] font-bold text-cyan-300 active:scale-95">
@@ -282,7 +285,7 @@
                     <span id="wind-type-badge" class="px-2.5 py-0.5 rounded-xl text-xs font-black bg-amber-500/20 text-amber-400 border border-amber-500/40">맞바람</span>
                     <span class="text-lg font-black tabular text-white"><span id="wind-speed">3.4</span><span class="text-xs text-slate-400 ml-0.5">m/s</span></span>
                   </div>
-                  <div id="wind-meta" class="text-[11px] text-slate-400 truncate">기온 14.2°C · 강수없음 · 풍향 45° (nx=102, ny=95)</div>
+                  <div id="wind-meta" class="text-[11px] text-slate-400 truncate">기온 14.2°C · 강수없음 · 풍향 45°</div>
                 </div>
                 <div class="w-16 h-16 rounded-full bg-oled border-2 border-slate-700 flex items-center justify-center relative shrink-0">
                   <span class="absolute top-1 text-[8px] font-bold text-slate-500">진행</span>
@@ -317,6 +320,7 @@
                 </div>
               </div>
 
+              <div id="nav-straight-note" class="bg-amber-500/15 border border-amber-500/40 rounded-xl px-2.5 py-1 text-[10px] font-bold text-amber-200 pointer-events-auto">점선은 다음 지점까지의 직선 방향 안내입니다. 실제 도로 경로가 아니니 도로·자전거길을 따라 이동하세요.</div>
               <!-- 코스 선택은 자유주행에서도 숨기지 않는다 -->
               <div class="flex items-center gap-1.5 pointer-events-auto">
                 <select id="course-select" class="flex-1 min-w-0 bg-slate-900/95 backdrop-blur border border-slate-700 text-emerald-400 text-[11px] font-bold rounded-xl px-2 py-1.5 shadow-lg focus:outline-none">
@@ -342,8 +346,8 @@
 
             <!-- Right Floating Map Tools -->
             <div id="map-tools" class="absolute right-2.5 top-[210px] z-[400] flex flex-col gap-2">
-              <button id="btn-sos-map" type="button" title="긴급 SOS — 현재 위치 공유" class="w-9 h-9 rounded-xl bg-rose-600/30 border border-rose-500/70 text-rose-200 text-sm shadow-lg flex items-center justify-center active:scale-95">🚨</button>
-              <button id="btn-sync-area" type="button" title="현 위치 공공인프라·생활POI·기상 조회" class="w-9 h-9 rounded-xl bg-oled/90 border border-emerald-500/60 text-emerald-300 text-sm shadow-lg flex items-center justify-center active:scale-95">🔄</button>
+              <button id="btn-sos-map" type="button" title="긴급 SOS — 위치 공유/복사 (자동 전송·119 연결 없음)" aria-label="긴급 SOS 위치 공유" class="w-9 h-9 rounded-xl bg-rose-600/30 border border-rose-500/70 text-rose-200 text-sm shadow-lg flex items-center justify-center active:scale-95">🚨</button>
+              <button id="btn-sync-area" type="button" title="현 위치 주변 시설·날씨 새로고침" aria-label="주변 시설 새로고침" class="w-9 h-9 rounded-xl bg-oled/90 border border-emerald-500/60 text-emerald-300 text-sm shadow-lg flex items-center justify-center active:scale-95">🔄</button>
               <button id="btn-map-theme" type="button" title="지도 종류 전환" class="w-9 h-9 rounded-xl bg-oled/90 border border-slate-700 text-white text-sm shadow-lg flex items-center justify-center active:scale-95">🌗</button>
               <button id="btn-import-gpx" type="button" title="GPX 코스 불러오기" class="w-9 h-9 rounded-xl bg-oled/90 border border-cyan-500/50 text-cyan-300 text-[10px] font-black shadow-lg flex items-center justify-center active:scale-95">GPX</button>
               <input id="gpx-input" type="file" accept=".gpx,application/gpx+xml,text/xml" class="hidden" />
@@ -410,7 +414,7 @@
             <!-- Group Radar -->
             <div class="bg-surface border border-slate-800 rounded-3xl p-4 flex flex-col items-center">
               <div class="w-full flex items-center justify-between text-[10px] font-bold text-slate-400 mb-2">
-                <span>📡 실시간 그룹 레이더 (반경 1km)</span>
+                <span>📡 그룹 레이더 (데모 · 반경 1km)</span>
                 <span class="text-cyan-400">● 나 (중앙)</span>
               </div>
               <div class="w-48 h-48 rounded-full bg-oled border border-cyan-500/30 relative flex items-center justify-center overflow-hidden">
@@ -431,15 +435,16 @@
               <button data-sos="sos" class="btn-sos py-3 px-2 rounded-2xl bg-rose-600/25 hover:bg-rose-600/35 border border-rose-500/60 text-rose-300 text-xs font-extrabold active:scale-95">🚨 긴급 SOS</button>
             </div>
 
+            <p class="text-[10px] text-amber-200/90 bg-amber-500/10 border border-amber-500/30 rounded-xl px-2.5 py-1.5">그룹 라이딩은 데모입니다. 펑크·휴식·SOS 버튼은 일행에게 자동 전송되지 않으며, SOS는 위치 공유/복사만 합니다. 긴급 상황에서는 119에 직접 전화하세요.</p>
             <!-- Rider List -->
             <div class="bg-surface border border-slate-800 rounded-3xl p-3.5 space-y-2">
-              <div class="text-xs font-extrabold text-white">일행 실시간 간격</div>
+              <div class="text-xs font-extrabold text-white">일행 간격 (데모 값)</div>
               <div id="group-rider-list" class="divide-y divide-slate-800/80"></div>
             </div>
 
             <!-- Live Group Feed -->
             <div class="bg-surface border border-slate-800 rounded-3xl p-3.5 space-y-2">
-              <div class="text-xs font-extrabold text-white">그룹 알림 피드</div>
+              <div class="text-xs font-extrabold text-white">그룹 알림 피드 (이 기기에만 기록)</div>
               <div id="group-feed" class="space-y-1.5 max-h-32 overflow-y-auto no-scrollbar text-[11px]">
                 <div class="p-2 rounded-xl bg-oled border border-slate-800 text-slate-400">[시스템] EUNSEONG-2026 방에 연결되었습니다.</div>
               </div>
@@ -458,11 +463,11 @@
         <!-- Summary Stats -->
         <div class="grid grid-cols-3 gap-2 bg-surface border border-slate-800 rounded-3xl p-3.5 text-center tabular">
           <div>
-            <div class="text-[10px] font-bold text-slate-400">총 라이딩</div>
+            <div class="text-[10px] font-bold text-slate-400">총 라이딩 (실제)</div>
             <div id="hist-count" class="text-base font-black text-white mt-0.5">0회</div>
           </div>
           <div>
-            <div class="text-[10px] font-bold text-slate-400">누적 거리</div>
+            <div class="text-[10px] font-bold text-slate-400">누적 거리 (실제)</div>
             <div id="hist-dist" class="text-base font-black text-cyan-400 mt-0.5">0.0 km</div>
           </div>
           <div>
@@ -488,12 +493,13 @@
       <!-- ================================================================= -->
       <section id="view-settings" class="hidden w-full h-full overflow-y-auto no-scrollbar bg-oled p-4 space-y-4 pb-8">
 
-        <!-- 5-API Live Connection Status Matrix -->
-        <div class="bg-surface border border-slate-800 rounded-3xl p-4 space-y-2.5">
+        <button id="btn-admin-toggle" type="button" class="w-full py-2.5 rounded-2xl bg-slate-800 border border-slate-700 text-xs font-bold text-slate-300 active:scale-95">관리자 모드 열기 (연결 상태·고급 옵션)</button>
+        <!-- 연결 상태 (관리자 모드) -->
+        <div id="admin-api-card" class="admin-section hidden bg-surface border border-slate-800 rounded-3xl p-4 space-y-2.5">
           <div class="flex items-center justify-between">
-            <h2 class="text-sm font-black text-white">🔌 5대 API 실시간 연동 상태</h2>
+            <h2 class="text-sm font-black text-white">🔌 연결 상태 (관리자)</h2>
             <button id="btn-test-all-apis" type="button" class="px-2.5 py-1 rounded-xl bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 text-[10px] font-extrabold active:scale-95">
-              ⚡ 전체 API 동기화
+              ⚡ 전체 새로고침
             </button>
           </div>
           <div id="api-status-list" class="space-y-1.5 text-[11px]"></div>
@@ -521,21 +527,21 @@
           </div>
 
           <div>
-            <label class="block text-[11px] font-bold text-slate-400 mb-1">인프라 조회 시·군·구</label>
+            <label class="block text-[11px] font-bold text-slate-400 mb-1">주변 시설 조회 시·군·구</label>
             <input id="set-region-name" type="text" placeholder="자동감지 (예: 포항시)" class="w-full px-3 py-2.5 rounded-xl bg-oled border border-slate-700 text-xs font-bold text-white focus:outline-none focus:border-cyan-500" />
           </div>
 
           <button id="btn-save-settings" type="button" class="w-full py-2.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-black text-xs font-black active:scale-95 transition">
-            💾 설정 저장 및 API 즉시 연결
+            💾 설정 저장
           </button>
         </div>
 
         <!-- Developer / Advanced Options (folded) -->
-        <details class="bg-surface border border-slate-800 rounded-3xl p-4 group">
+        <details id="admin-dev-options" class="admin-section hidden bg-surface border border-slate-800 rounded-3xl p-4 group">
           <summary class="flex items-center justify-between cursor-pointer list-none">
             <div>
-              <h3 class="text-xs font-extrabold text-white">🛠️ 개발자·고급 옵션</h3>
-              <p class="text-[10px] text-slate-400 mt-0.5">GPS 모드 · API 키 · BLE 센서 · 그룹 데모</p>
+              <h3 class="text-xs font-extrabold text-white">🛠️ 관리자·고급 옵션</h3>
+              <p class="text-[10px] text-slate-400 mt-0.5">주행 모드 · 지도 연결 · 센서 · 그룹 데모</p>
             </div>
             <span class="text-xs font-bold text-cyan-400 group-open:rotate-180 transition-transform">▼</span>
           </summary>
@@ -547,22 +553,22 @@
                 <option value="real">실제 스마트폰 GPS (기본)</option>
                 <option value="sim">데모 시뮬레이터 (가상 주행)</option>
               </select>
-              <p class="text-[10px] text-amber-300/90 mt-1">데모 모드는 실제 이동 없이 가상 속도·좌표를 만듭니다. 데모 주행은 기록함에 ‘데모’로 표시됩니다.</p>
+              <p class="text-[10px] text-amber-300/90 mt-1">데모 모드는 실제 이동 없이 가상 속도·좌표를 만듭니다. 데모 주행은 기록함에 ‘데모’로 표시되며 인증 스탬프와 실제 누적 통계에 반영되지 않습니다. 선택하면 즉시 적용됩니다.</p>
             </div>
 
             <div>
-              <label class="block text-[11px] font-bold text-slate-400 mb-1">⑤ Kakao Map JavaScript 키 (지도·주변 편의점/병원)</label>
-              <input id="set-kakao-key" type="text" placeholder="입력 즉시 카카오맵 + Places POI 자동 전환" class="w-full px-3 py-2.5 rounded-xl bg-oled border border-slate-700 text-xs text-white font-mono focus:outline-none focus:border-cyan-500" />
+              <label class="block text-[11px] font-bold text-slate-400 mb-1">지도 연결 키 (관리자 전용 · 저장된 값은 표시되지 않음)</label>
+              <input id="set-kakao-key" type="password" autocomplete="off" placeholder="바꿀 때만 새 키 입력 (비워두면 기존 값 유지)" class="w-full px-3 py-2.5 rounded-xl bg-oled border border-slate-700 text-xs text-white font-mono focus:outline-none focus:border-cyan-500" />
             </div>
 
             <div>
-              <label class="block text-[11px] font-bold text-slate-400 mb-1">①·④ Cloudflare Worker 중계 URL (기상청·공공자전거 API)</label>
+              <label class="block text-[11px] font-bold text-slate-400 mb-1">날씨·시설 정보 중계 주소 (관리자 전용)</label>
               <input id="set-worker-url" type="url" placeholder="https://rideon-proxy.yourname.workers.dev" class="w-full px-3 py-2.5 rounded-xl bg-oled border border-slate-700 text-xs text-white font-mono focus:outline-none focus:border-cyan-500" />
             </div>
 
             <div>
-              <label class="block text-[11px] font-bold text-slate-400 mb-1">③ 브이월드 (V-World) API 키 (선택 · 국토부 지형 레이어)</label>
-              <input id="set-vworld-key" type="text" placeholder="선택 항목 · 미입력 시 Open-Meteo DEM + Esri/OSM 사용" class="w-full px-3 py-2.5 rounded-xl bg-oled border border-slate-700 text-xs text-white font-mono focus:outline-none focus:border-cyan-500" />
+              <label class="block text-[11px] font-bold text-slate-400 mb-1">국토부 지도 키 (선택 · 저장된 값은 표시되지 않음)</label>
+              <input id="set-vworld-key" type="password" autocomplete="off" placeholder="바꿀 때만 새 키 입력 (비워두면 기존 값 유지)" class="w-full px-3 py-2.5 rounded-xl bg-oled border border-slate-700 text-xs text-white font-mono focus:outline-none focus:border-cyan-500" />
             </div>
 
             <button id="btn-open-group-demo" type="button" class="w-full py-2.5 rounded-xl bg-slate-800 border border-slate-700 text-xs font-bold text-slate-200 active:scale-95">
@@ -573,7 +579,7 @@
             <div class="bg-oled border border-slate-800 rounded-2xl p-3 space-y-2.5">
               <div class="flex items-center justify-between gap-2">
                 <div class="flex items-center gap-1.5 min-w-0">
-                  <span class="text-xs font-extrabold text-white shrink-0">BLE 센서</span>
+                  <span class="text-xs font-extrabold text-white shrink-0">블루투스 센서</span>
                   <span id="ble-dot" class="w-2 h-2 rounded-full bg-slate-600 shrink-0"></span>
                   <span id="ble-state-text" class="text-[10px] text-slate-400 truncate">연결 안 됨</span>
                 </div>
@@ -598,26 +604,26 @@
                   <div class="text-[9px] text-slate-500">W</div>
                 </div>
               </div>
-              <p id="ble-note" class="text-[10px] text-slate-500 leading-relaxed">심박·케이던스·파워는 실제 BLE 센서를 연결했을 때만 표시됩니다. 값이 없으면 ‘--’입니다.</p>
+              <p id="ble-note" class="text-[10px] text-slate-500 leading-relaxed">심박·케이던스·파워는 실제 블루투스 센서를 연결했을 때만 표시됩니다. 값이 없으면 ‘--’입니다.</p>
             </div>
           </div>
         </details>
 
         <!-- Real-time KMA Grid Converter -->
-        <div class="bg-surface border border-slate-800 rounded-3xl p-4 space-y-2">
+        <div id="admin-kma-card" class="admin-section hidden bg-surface border border-slate-800 rounded-3xl p-4 space-y-2">
           <div class="flex items-center justify-between">
-            <h3 class="text-xs font-extrabold text-white">🌐 실시간 기상청 격자 변환 (dfs_xy_conv)</h3>
+            <h3 class="text-xs font-extrabold text-white">🌐 날씨 조회 위치 (관리자)</h3>
             <span id="set-kma-grid" class="px-2 py-0.5 rounded-lg bg-amber-500/20 text-amber-300 text-xs font-black tabular">nx=102, ny=95</span>
           </div>
           <p id="set-kma-coords" class="text-[11px] text-slate-400 tabular">현재 기준 좌표: 36.0562, 129.3782 (포항시)</p>
         </div>
 
         <!-- Collapsible Cloudflare Workers Proxy Code -->
-        <details class="bg-surface border border-slate-800 rounded-3xl p-4 group">
+        <details id="admin-worker-card" class="admin-section hidden bg-surface border border-slate-800 rounded-3xl p-4 group">
           <summary class="flex items-center justify-between cursor-pointer list-none">
             <div>
-              <span class="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 text-[10px] font-bold">하루 10만 회 무료</span>
-              <h3 class="text-xs font-extrabold text-white mt-1">Cloudflare Workers 중계 서버 (worker.js)</h3>
+              <span class="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 text-[10px] font-bold">관리자 전용</span>
+              <h3 class="text-xs font-extrabold text-white mt-1">중계 서버 코드</h3>
             </div>
             <span class="text-xs font-bold text-cyan-400 group-open:rotate-180 transition-transform">▼</span>
           </summary>
@@ -666,7 +672,7 @@
           <span class="text-sm">📊</span><span>기록함</span>
         </button>
         <button data-nav="3" class="nav-btn py-1.5 rounded-xl flex flex-col items-center gap-0.5 text-[10px] font-bold text-slate-400 transition">
-          <span class="text-sm">⚙️</span><span>API·설정</span>
+          <span class="text-sm">⚙️</span><span>설정</span>
         </button>
       </nav>
     </footer>
@@ -680,8 +686,8 @@
       <div class="w-full max-w-sm bg-surface border border-slate-700 rounded-3xl p-5 space-y-4 shadow-2xl">
         <div class="flex items-center justify-between">
           <div>
-            <h3 class="text-base font-black text-white">🛰️ GPS & 5대 API 중계 진단</h3>
-            <p class="text-[11px] text-slate-400">실시간 위성 정확도 및 외부 API 연결 상태</p>
+            <h3 class="text-base font-black text-white">🛰️ GPS 진단</h3>
+            <p class="text-[11px] text-slate-400">위치 수신 정확도와 현재 상태</p>
           </div>
           <button id="btn-close-gps" type="button" class="w-8 h-8 rounded-full bg-slate-800 text-slate-300 font-bold">✕</button>
         </div>
@@ -697,7 +703,7 @@
 
         <!-- Simulator GPS Strength Test Switch -->
         <div class="space-y-2">
-          <div class="text-[11px] font-bold text-slate-300">GPS 강도 테스트 스위치 (시뮬레이터 모드)</div>
+          <div class="text-[11px] font-bold text-slate-300">GPS 강도 테스트 (데모 모드에서만 동작)</div>
           <div class="grid grid-cols-3 gap-1.5">
             <button data-sim-acc="4" class="btn-sim-acc py-2 rounded-xl bg-emerald-500/20 border border-emerald-500/50 text-emerald-300 text-[11px] font-extrabold">개활지 ±4m</button>
             <button data-sim-acc="18" class="btn-sim-acc py-2 rounded-xl bg-amber-500/20 border border-amber-500/50 text-amber-300 text-[11px] font-extrabold">도심 ±18m</button>
@@ -787,6 +793,7 @@
       const LEGACY_SETTINGS_KEY = 'rideon_pro_settings_v2';
       const HISTORY_KEY = 'rideon_pro_history_v2';
       const STAMPS_KEY = 'rideon_pro_stamps_v2';
+      const DRAFT_KEY = 'rideon_pro_draft_v1';
 
       // ===================================================================
       // API #2: 국토종주 자전거길 프리셋 코스 + 전국 32개 무인 인증센터 DB
@@ -1191,6 +1198,7 @@ export default {
         elevNow: 6,
         elevDem: 6,
         elevGain: 0,
+        elevAnchor: null,
         elevHistory: [6, 6, 7, 7],
         heading: 195,
         windDir: 45,
@@ -1237,8 +1245,11 @@ export default {
       // ===================================================================
       // UTILITIES
       // ===================================================================
+      let toastTimer = null;
       function showToast(msg, type = 'info') {
         const box = $('toast-box');
+        box.innerHTML = ''; // 한 번에 하나만 — 겹쳐서 버튼을 가리지 않게
+        if (toastTimer) clearTimeout(toastTimer);
         const el = document.createElement('div');
         const map = {
           success: 'bg-emerald-500/95 text-black border-emerald-300',
@@ -1249,7 +1260,7 @@ export default {
         el.className = `px-3.5 py-2 rounded-2xl border text-xs font-extrabold shadow-xl transition-all duration-300 ${map[type] || map.info}`;
         el.textContent = msg;
         box.appendChild(el);
-        setTimeout(() => {
+        toastTimer = setTimeout(() => {
           el.style.opacity = '0';
           setTimeout(() => el.remove(), 300);
         }, 2600);
@@ -1333,7 +1344,7 @@ export default {
         `).join('');
 
         const liveCount = rows.filter((r) => r.st.live).length;
-        $('hud-relay-badge').textContent = `● ${liveCount}/5 API 실측`;
+        $('hud-relay-badge').textContent = liveCount >= 4 ? '● 지도·날씨 연결됨' : '● 일부 기본 정보 사용 중';
         $('hud-relay-badge').className = liveCount >= 4 ? 'text-emerald-400 font-bold' : 'text-cyan-300 font-bold';
       }
 
@@ -1679,7 +1690,7 @@ export default {
         });
       }
 
-      function drawActiveCourse(fit = true) {
+      function drawActiveCourse(fit = false) {
         const pts = state.activeRoute;
         if (!pts.length) return;
 
@@ -1693,7 +1704,7 @@ export default {
             strokeWeight: 5,
             strokeColor: '#06B6D4',
             strokeOpacity: 0.9,
-            strokeStyle: 'solid'
+            strokeStyle: 'shortdash'
           });
           kakaoRouteLine.setMap(kakaoMap);
 
@@ -1719,7 +1730,7 @@ export default {
 
         const latlngs = pts.map((p) => [p.lat, p.lon]);
         if (latlngs.length > 1) {
-          leafletRouteLine = L.polyline(latlngs, { color: '#06B6D4', weight: 5, opacity: 0.85 }).addTo(leafletMap);
+          leafletRouteLine = L.polyline(latlngs, { color: '#06B6D4', weight: 4, opacity: 0.85, dashArray: '6 8' }).addTo(leafletMap);
           if (fit) leafletMap.fitBounds(leafletRouteLine.getBounds(), { padding: [45, 95] });
         } else {
           leafletMap.setView(latlngs[0], 15);
@@ -1788,6 +1799,9 @@ export default {
       // AUTOMATIC 100M GEOFENCE STAMP CHECK (API #2)
       // ===================================================================
       function checkCertificationStamps(lat, lng) {
+        // 데모·대기 상태에서는 스탬프를 주지 않는다 (실제 주행 중 GPS 통과만 인정)
+        if (state.isDemo || state.settings.gpsMode === 'sim' || state.rideStatus !== 'riding') return;
+        if (state.accuracyM > 60) return;
         NATIONAL_CERT_CENTERS.forEach((c) => {
           if (state.collectedStamps.includes(c.id)) return;
           const distM = haversineKm(lat, lng, c.lat, c.lon) * 1000;
@@ -1814,6 +1828,25 @@ export default {
       // ===================================================================
       function updateGpsHud() {
         const barEls = document.querySelectorAll('#gps-bars .gps-bar');
+        if (state.settings.gpsMode === 'sim') {
+          barEls.forEach((b, idx) => {
+            b.className = `gps-bar w-[3px] rounded-full ${idx < 3 ? 'bg-amber-400' : 'bg-slate-700'}`;
+            b.style.height = `${5 + idx * 2.7}px`;
+          });
+          $('hud-gps-acc').textContent = '데모 위치';
+          $('hud-gps-acc').className = 'text-[11px] font-black tabular text-amber-300';
+          $('hud-gps-grade').textContent = '가상 주행 · 진단';
+          $('diag-acc').textContent = `데모 (실제 GPS 아님, 표시 ±${Math.round(state.accuracyM)}m)`;
+          $('diag-acc').className = 'text-amber-300';
+          $('hud-source-pill').textContent = '데모 시뮬레이터';
+          $('hud-source-pill').className = 'px-1.5 py-0.5 rounded-md bg-amber-500/20 text-amber-300 border border-amber-500/40 text-[9px] font-extrabold shrink-0';
+          $('hud-latency').textContent = `${state.latencyMs}ms`;
+          $('diag-latlng').textContent = `${state.lat.toFixed(4)}, ${state.lng.toFixed(4)}`;
+          $('diag-alt').textContent = `${Math.round(state.elevNow)}m / ${Math.round(state.elevDem)}m`;
+          $('diag-wakelock').textContent = state.wakeLock ? '활성 (켜짐 유지)' : '비활성';
+          $('diag-region').textContent = state.detectedRegion;
+          return;
+        }
         const pending = state.gpsPending && !state.gpsError && state.settings.gpsMode !== 'sim';
 
         if (pending) {
@@ -1941,12 +1974,20 @@ export default {
             } catch (_) {}
           },
           async saveDraft(draft) {
+            try { localStorage.setItem(DRAFT_KEY, JSON.stringify(draft)); } catch (_) {}
             try { await run(KV, 'readwrite', (s) => s.put(draft, 'draft')); } catch (_) {}
           },
           async loadDraft() {
-            try { return (await run(KV, 'readonly', (s) => s.get('draft'))) || null; } catch (_) { return null; }
+            let fromLs = null;
+            try { const raw = localStorage.getItem(DRAFT_KEY); if (raw) fromLs = JSON.parse(raw); } catch (_) {}
+            try {
+              const fromDb = (await run(KV, 'readonly', (s) => s.get('draft'))) || null;
+              if (fromDb && fromLs) return (fromDb.savedAt || 0) >= (fromLs.savedAt || 0) ? fromDb : fromLs;
+              return fromDb || fromLs;
+            } catch (_) { return fromLs; }
           },
           async clearDraft() {
+            try { localStorage.removeItem(DRAFT_KEY); } catch (_) {}
             try { await run(KV, 'readwrite', (s) => s.delete('draft')); } catch (_) {}
           }
         };
@@ -1966,13 +2007,15 @@ export default {
           const existing = await RideStore.loadHistory();
           const ids = new Set(existing.map((r) => r && r.id));
           let moved = 0;
+          let usedFallback = false;
           for (const r of arr) {
             if (!r || !r.id || ids.has(r.id)) continue;
             const ride = Object.assign({}, r, { ts: r.ts || Date.parse(r.date) || Date.now() });
-            await RideStore.saveRide(ride);
+            const where = await RideStore.saveRide(ride);
+            if (where === 'localStorage') usedFallback = true;
             moved += 1;
           }
-          try { localStorage.removeItem(HISTORY_KEY); } catch (_) {}
+          if (moved > 0 && !usedFallback) { try { localStorage.removeItem(HISTORY_KEY); } catch (_) {} }
           if (moved > 0) showToast(`기존 주행 기록 ${moved}건을 IndexedDB로 이전했습니다.`, 'success');
         } catch (err) {
           showToast(`기존 기록 이전 실패 (${err.message || '저장 공간'})`, 'warning');
@@ -2000,6 +2043,7 @@ export default {
             setTimeout(() => {
               if (state.mapEngine === 'leaflet' && leafletMap) leafletMap.invalidateSize();
               if (state.mapEngine === 'kakao' && kakaoMap) kakaoMap.relayout();
+              recenterMapOnMe(); // 지도 탭은 항상 내 위치 주변 축척으로 연다
             }, 320);
           }
         }
@@ -2137,14 +2181,31 @@ export default {
 
       async function startRide() {
         if (state.rideStatus !== 'idle') return;
+        if (state.settings.gpsMode !== 'sim' && state.gpsError) {
+          askConfirm({
+            title: 'GPS를 사용할 수 없습니다',
+            msg: '위치 권한이 없거나 GPS 신호를 받지 못한 상태입니다.\n이대로 시작하면 거리·속도가 기록되지 않고, 자동정지가 걸릴 수 있습니다.\n위치 권한을 허용한 뒤 시작하는 것을 권장합니다.',
+            okText: '그래도 시작',
+            onOk: () => beginRide()
+          });
+          return;
+        }
+        if (state.settings.gpsMode !== 'sim' && !state.lastFix) {
+          showToast('아직 GPS 위치를 받지 못했습니다. 수신 전에는 거리·속도가 기록되지 않습니다.', 'warning');
+        }
+        beginRide();
+      }
+
+      function beginRide() {
         state.rideStatus = 'riding';
         state.autoPaused = false;
-        state.lowSpeedSince = 0;
+        state.lowSpeedSince = Date.now(); // 시작 직후 정지 상태면 3초 뒤 자동정지
         state.elapsedSec = 0;
         state.distanceKm = 0;
         state.maxSpeed = 0;
         state.avgSpeed = 0;
         state.elevGain = 0;
+        state.elevAnchor = null;
         state.speed = 0;
         state.routePos = 0;
         state.trackLog = [];
@@ -2181,8 +2242,12 @@ export default {
         }
         clearInterval(tickTimer);
         tickTimer = setInterval(() => {
-          if (state.rideStatus === 'riding') { state.elapsedSec += 1; updateCockpitUI(); }
-          if (Date.now() - lastDraftAt > 8000) saveDraft();
+          if (state.rideStatus === 'riding') {
+            state.elapsedSec += 1;
+            handleAutoPause(state.speed); // GPS 수신이 없어도 속도 0이면 자동정지
+            updateCockpitUI();
+          }
+          if (Date.now() - lastDraftAt > 3000) saveDraft();
         }, 1000);
 
         if (gpsWatchId === null) {
@@ -2253,7 +2318,7 @@ export default {
           state.avgSpeed = state.elapsedSec > 0 ? state.distanceKm / (state.elapsedSec / 3600) : 0;
 
           if (c.altitude !== null && c.altitude !== undefined && !isNaN(c.altitude)) {
-            if (c.altitude > state.elevNow) state.elevGain += (c.altitude - state.elevNow);
+            accumulateElevation(c.altitude);
             state.elevNow = c.altitude;
           }
           if (now - lastDemFetch > 20000 && prev && movedM >= floorM) {
@@ -2282,12 +2347,24 @@ export default {
         state.gpsPending = false;
         state.gpsError = code === 1 ? 'denied' : 'unavailable';
         state.accuracyM = 999;
+        state.speed = 0;
         updateGpsHud();
         setDockUI();
         if (code === 1) {
           showToast('위치 권한이 거부되었습니다. 주소창 자물쇠 → 위치 → 허용 후 새로고침하세요.', 'error');
         } else {
           showToast('GPS 신호를 받지 못했습니다. 하늘이 보이는 곳에서 다시 시도하세요.', 'warning');
+        }
+      }
+
+      // 고도 노이즈 필터: 기준점보다 2m 이상 꾸준히 오른 만큼만 누적상승에 반영
+      function accumulateElevation(ele) {
+        if (state.elevAnchor === null || state.elevAnchor === undefined) { state.elevAnchor = ele; return; }
+        if (ele - state.elevAnchor >= 2) {
+          state.elevGain += (ele - state.elevAnchor);
+          state.elevAnchor = ele;
+        } else if (state.elevAnchor - ele >= 2) {
+          state.elevAnchor = ele;
         }
       }
 
@@ -2329,7 +2406,7 @@ export default {
         if (state.rideStatus !== 'paused') return;
         state.rideStatus = 'riding';
         state.autoPaused = false;
-        state.lowSpeedSince = 0;
+        state.lowSpeedSince = Date.now();
         state.lastFix = null;
         setDockUI();
         updateCockpitUI();
@@ -2357,8 +2434,8 @@ export default {
         const dNext = haversineKm(lat, lng, np.lat, np.lon) * 1000;
         const turnIcons = { '직진': '⬆️', '우회전': '↗️', '좌회전': '↖️', '도착': '🏁' };
         $('nav-turn-icon').textContent = turnIcons[np.turn] || '⬆️';
-        $('nav-turn-dist').textContent = `${Math.round(dNext)}m 후 ${np.turn}`;
-        $('nav-road-name').textContent = np.road || state.activeCourseName;
+        $('nav-turn-dist').textContent = `다음 지점까지 직선 ${Math.round(dNext)}m · ${np.turn} 방향`;
+        $('nav-road-name').textContent = (np.road || state.activeCourseName) + ' (직선 안내)';
       }
 
       function tickSimulator() {
@@ -2366,7 +2443,8 @@ export default {
         state.elapsedSec += 1;
 
         const targetSpeed = 23.5 + Math.sin(state.elapsedSec * 0.28) * 6 + (Math.random() - 0.5) * 2;
-        state.speed = Math.max(0, Number(targetSpeed.toFixed(1)));
+        const accel = Math.max(-3, Math.min(3, targetSpeed - state.speed)); // 초당 최대 3km/h씩 가속
+        state.speed = Math.max(0, Number((state.speed + accel).toFixed(1)));
         if (state.speed > state.maxSpeed) state.maxSpeed = state.speed;
 
         state.distanceKm += state.speed / 3600;
@@ -2393,13 +2471,13 @@ export default {
 
           const segM = Math.max(25, haversineKm(p1.lat, p1.lon, p2.lat, p2.lon) * 1000);
           state.grade = Number(((((p2.ele || 6) - (p1.ele || 6)) / segM) * 100).toFixed(1));
-          if (ele > state.elevNow) state.elevGain += (ele - state.elevNow);
+          accumulateElevation(ele);
           state.elevNow = ele;
           state.elevDem = ele;
 
           const turnIcons = { '직진': '⬆️', '우회전': '↗️', '좌회전': '↖️', '도착': '🏁' };
           $('nav-turn-icon').textContent = turnIcons[p2.turn] || '⬆️';
-          $('nav-turn-dist').textContent = `${Math.round(haversineKm(state.lat, state.lng, p2.lat, p2.lon) * 1000)}m 후 ${p2.turn}`;
+          $('nav-turn-dist').textContent = `다음 지점까지 직선 ${Math.round(haversineKm(state.lat, state.lng, p2.lat, p2.lon) * 1000)}m · ${p2.turn} 방향`;
           $('nav-road-name').textContent = p1.road || state.activeCourseName;
         }
 
@@ -2424,7 +2502,7 @@ export default {
 
       function startDraftTimer() {
         stopDraftTimer();
-        draftTimer = setInterval(() => saveDraft(), 8000);
+        draftTimer = setInterval(() => saveDraft(), 3000);
       }
       function stopDraftTimer() {
         if (draftTimer) { clearInterval(draftTimer); draftTimer = null; }
@@ -2452,6 +2530,24 @@ export default {
         RideStore.saveDraft(draft).catch(() => {});
       }
 
+      function resetRideStats() {
+        state.elapsedSec = 0;
+        state.distanceKm = 0;
+        state.speed = 0;
+        state.avgSpeed = 0;
+        state.maxSpeed = 0;
+        state.elevGain = 0;
+        state.elevAnchor = null;
+        state.grade = 0;
+        state.trackLog = [];
+        state.accSamples = [];
+        state.lastFix = null;
+        state.lowSpeedSince = 0;
+        state.routePos = 0;
+        if (leafletLiveLine) leafletLiveLine.setLatLngs([]);
+        updateCockpitUI();
+      }
+
       async function finishRide() {
         if (state.rideStatus === 'idle') return;
         clearInterval(tickTimer);
@@ -2466,6 +2562,16 @@ export default {
         state.speed = 0;
         await releaseWakeLock();
         setDockUI();
+
+        // 0km·너무 짧은 기록은 저장하지 않는다
+        if (state.distanceKm < 0.05 || state.elapsedSec < 15) {
+          await RideStore.clearDraft();
+          state.draft = null;
+          state.lastSummary = null;
+          resetRideStats();
+          showToast('거리가 너무 짧아 기록을 저장하지 않았습니다. (최소 0.05km·15초)', 'warning');
+          return;
+        }
         updateCockpitUI();
 
         const avgAcc = state.accSamples.length
@@ -2523,11 +2629,11 @@ export default {
           $('sp-grade').className = 'text-3xl font-black tabular text-rose-400';
           $('sp-grade-badge').textContent = '급경사 업힐';
           $('sp-grade-badge').className = 'text-[11px] font-bold px-2 py-0.5 rounded-lg bg-rose-500/20 text-rose-400';
-        } else if (g >= 2) {
+        } else if (g >= 1) {
           $('sp-grade').className = 'text-3xl font-black tabular text-amber-400';
           $('sp-grade-badge').textContent = '오르막';
           $('sp-grade-badge').className = 'text-[11px] font-bold px-2 py-0.5 rounded-lg bg-amber-500/20 text-amber-400';
-        } else if (g <= -2) {
+        } else if (g <= -1) {
           $('sp-grade').className = 'text-3xl font-black tabular text-sky-400';
           $('sp-grade-badge').textContent = '내리막';
           $('sp-grade-badge').className = 'text-[11px] font-bold px-2 py-0.5 rounded-lg bg-sky-500/20 text-sky-400';
@@ -2562,10 +2668,11 @@ export default {
           $('wind-type-badge').textContent = '측풍';
           $('wind-type-badge').className = 'px-2.5 py-0.5 rounded-xl text-xs font-black bg-amber-500/20 text-amber-400 border border-amber-500/40';
         }
-        const grid = dfs_xy_conv(state.lat, state.lng);
         const ptyLabel = state.ptyCode === 0 ? '강수없음' : '⚠️ 강수감지';
         $('wind-speed').textContent = state.windSpeed.toFixed(1);
-        $('wind-meta').textContent = `기온 ${state.tempC}°C · ${ptyLabel} · 풍향 ${state.windDir}° (nx=${grid.nx}, ny=${grid.ny})`;
+        $('wind-meta').textContent = `기온 ${state.tempC}°C · ${ptyLabel} · 풍향 ${state.windDir}°`;
+        const wt = $('wind-card-title');
+        if (wt) wt.textContent = `바람 · ${$('wind-type-badge').textContent}`;
 
         const hasBle = state.bleConnected;
         $('ble-hr').textContent = hasBle && state.hr !== null && state.hr !== undefined ? state.hr : '--';
@@ -2624,7 +2731,12 @@ export default {
       }
 
       function exportGpx(ride) {
-        const pts = (ride.trackLog && ride.trackLog.length) ? ride.trackLog : state.activeRoute;
+        const pts = (ride && Array.isArray(ride.trackLog)) ? ride.trackLog : [];
+        if (pts.length < 2) {
+          showToast('내보낼 주행 궤적이 없습니다. GPS가 기록된 주행만 GPX로 내보낼 수 있습니다.', 'error');
+          return false;
+        }
+        try {
         const name = String(ride.title || 'RideOn').replace(/[<>&]/g, '');
         const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="RideOn Korea PRO">\n  <trk><name>${name}</name><trkseg>\n` +
           pts.map((p) => `    <trkpt lat="${p.lat}" lon="${p.lon}"><ele>${p.ele || 10}</ele><time>${p.time || new Date().toISOString()}</time></trkpt>`).join('\n') +
@@ -2633,15 +2745,23 @@ export default {
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
-        a.download = `RideOnPRO_${ride.id}.gpx`;
+        a.download = `RideOnPRO_${ride.id || Date.now()}.gpx`;
+        document.body.appendChild(a);
         a.click();
-        URL.revokeObjectURL(url);
-        showToast('GPX 파일이 다운로드되었습니다.', 'success');
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 4000);
+        showToast('GPX 파일 다운로드를 시작했습니다. 기록은 그대로 남아 있습니다.', 'success');
+        return true;
+        } catch (err) {
+          showToast('GPX 내보내기에 실패했습니다. 기록은 기록함에 남아 있으니 다시 시도하세요.', 'error');
+          return false;
+        }
       }
 
       function renderHistory() {
-        const totalDist = state.history.reduce((a, b) => a + Number(b.distanceKm || 0), 0);
-        $('hist-count').textContent = `${state.history.length}회`;
+        const realRides = state.history.filter((h) => !h.demo);
+        const totalDist = realRides.reduce((a, b) => a + Number(b.distanceKm || 0), 0);
+        $('hist-count').textContent = `${realRides.length}회`;
         $('hist-dist').textContent = `${totalDist.toFixed(1)} km`;
         renderStampsUI();
 
@@ -2876,7 +2996,7 @@ export default {
           }
         }
         if (copyTextSafe(text)) {
-          showToast('자동 전송은 지원되지 않습니다. 좌표가 복사되었으니 문자·카카오톡으로 보내세요.', 'warning');
+          showToast('자동 전송·119 연결은 지원되지 않습니다. 좌표가 복사되었으니 문자·카카오톡으로 보내거나 119에 직접 전화하세요.', 'warning');
         } else {
           showToast('좌표 복사에 실패했습니다. 지도에 표시된 현재 좌표를 직접 알려주세요.', 'error');
         }
@@ -2903,6 +3023,8 @@ export default {
 
       function applyCourse(idx, duringRide) {
         state.courseIdx = idx;
+        const sel = $('course-select');
+        if (sel && COURSES[idx]) sel.value = String(idx);
         state.activeRoute = COURSES[idx].points.slice();
         state.activeCourseName = COURSES[idx].name;
         if (!duringRide) {
@@ -2913,7 +3035,7 @@ export default {
             state.elevNow = state.activeRoute[0].ele || 10;
           }
         }
-        drawActiveCourse(!duringRide);
+        drawActiveCourse(false); recenterMapOnMe();
         updateNavVisibility();
         if (state.settings.gpsMode === 'real') updateNavForPosition(state.lat, state.lng);
         updateGpsHud();
@@ -3042,6 +3164,10 @@ export default {
       $('btn-close-gps').addEventListener('click', () => $('modal-gps').classList.add('hidden'));
       document.querySelectorAll('.btn-sim-acc').forEach((b) => {
         b.addEventListener('click', () => {
+          if (state.settings.gpsMode !== 'sim') {
+            showToast('GPS 강도 테스트는 데모 모드에서만 동작합니다. 실제 GPS 정확도는 수신 상태에 따라 정해집니다.', 'warning');
+            return;
+          }
           state.simAccuracyTarget = Number(b.dataset.simAcc);
           state.accuracyM = state.simAccuracyTarget;
           setDockUI();
@@ -3081,7 +3207,7 @@ export default {
       stopBtn.addEventListener('touchstart', startHold, { passive: false });
       ['mouseup', 'mouseleave', 'touchend', 'touchcancel'].forEach((ev) => stopBtn.addEventListener(ev, cancelHold));
 
-      $('btn-close-summary').addEventListener('click', () => $('modal-summary').classList.add('hidden'));
+      $('btn-close-summary').addEventListener('click', () => { $('modal-summary').classList.add('hidden'); state.lastSummary = null; resetRideStats(); });
       $('btn-save-ride').addEventListener('click', async () => {
         if (!state.lastSummary) return;
         const btn = $('btn-save-ride');
@@ -3092,6 +3218,8 @@ export default {
           state.history = await RideStore.loadHistory();
           renderHistory();
           $('modal-summary').classList.add('hidden');
+          state.lastSummary = null;
+          resetRideStats();
           showToast(where === 'localStorage'
             ? '기록을 저장했습니다 (IndexedDB를 쓸 수 없어 브라우저 저장소 사용).'
             : '기록함에 저장되었습니다.', 'success');
@@ -3142,13 +3270,13 @@ export default {
       });
 
       $('btn-sync-area').addEventListener('click', async () => {
-        showToast('현 위치 기준 API 데이터 갱신 중...', 'info');
+        showToast('현 위치 기준 주변 시설·날씨 갱신 중...', 'info');
         await syncAllApisForCurrentLocation(true);
       });
 
       $('btn-refresh-kma').addEventListener('click', () => fetchKmaWeather(state.lat, state.lng, true));
       $('btn-test-all-apis').addEventListener('click', async () => {
-        showToast('전체 API 동기화를 실행합니다...', 'info');
+        showToast('전체 새로고침을 실행합니다...', 'info');
         await syncAllApisForCurrentLocation(true);
       });
 
@@ -3222,10 +3350,11 @@ export default {
             showToast(`GPX 코스(${enriched.length}포인트) 로드 완료!`, 'success');
             await syncAllApisForCurrentLocation(false);
           } else {
-            showToast('유효한 GPX 포인트가 없습니다.', 'error');
+            showToast('유효한 GPX 포인트가 없습니다. 다른 GPX 파일을 선택하세요.', 'error');
           }
         };
-        r.readAsText(f);
+        r.onerror = () => showToast('GPX 파일을 읽지 못했습니다. 파일이 손상됐는지 확인하세요.', 'error');
+        try { r.readAsText(f); } catch (_) { showToast('GPX 파일을 열지 못했습니다.', 'error'); }
         e.target.value = '';
       });
 
@@ -3285,15 +3414,45 @@ export default {
         showToast(state.settings.autoPauseEnabled ? '자동정지 켜짐' : '자동정지 꺼짐', 'info');
       });
 
+      $('btn-admin-toggle').addEventListener('click', () => {
+        const sections = document.querySelectorAll('.admin-section');
+        const willShow = sections.length && sections[0].classList.contains('hidden');
+        sections.forEach((el) => el.classList.toggle('hidden', !willShow));
+        $('btn-admin-toggle').textContent = willShow
+          ? '관리자 모드 닫기'
+          : '관리자 모드 열기 (연결 상태·고급 옵션)';
+      });
+
+      // 주행 모드는 선택 즉시 적용 (설정 저장을 따로 누르지 않아도 됨)
+      $('set-gps-mode').addEventListener('change', (e) => {
+        if (state.rideStatus !== 'idle') {
+          e.target.value = state.settings.gpsMode;
+          showToast('주행 중에는 모드를 바꿀 수 없습니다. 주행을 종료한 뒤 변경하세요.', 'warning');
+          return;
+        }
+        state.settings.gpsMode = e.target.value;
+        state.isDemo = state.settings.gpsMode === 'sim';
+        state.gpsError = '';
+        persistSettings();
+        updateGpsHud();
+        showToast(state.settings.gpsMode === 'sim'
+          ? '데모 모드 적용됨 — 가상 주행이며 스탬프·실제 통계에 반영되지 않습니다.'
+          : '실제 GPS 모드 적용됨', 'info');
+      });
+
       $('btn-save-settings').addEventListener('click', async () => {
         const prevMode = state.settings.gpsMode;
         state.settings.gpsMode = $('set-gps-mode').value;
         state.settings.regionName = $('set-region-name').value.trim();
         state.settings.autoPauseKmh = Number($('set-autopause-kmh').value || 2.0);
         state.settings.autoPauseEnabled = !!$('toggle-autopause-setting').checked;
-        state.settings.kakaoKey = $('set-kakao-key').value.trim();
+        const newKakaoKey = $('set-kakao-key').value.trim();
+        if (newKakaoKey) state.settings.kakaoKey = newKakaoKey; // 비워두면 기존 키 유지 (표시하지 않음)
         state.settings.workerUrl = $('set-worker-url').value.trim();
-        state.settings.vworldKey = $('set-vworld-key').value.trim();
+        const newVworldKey = $('set-vworld-key').value.trim();
+        if (newVworldKey) state.settings.vworldKey = newVworldKey;
+        $('set-kakao-key').value = '';
+        $('set-vworld-key').value = '';
         persistSettings();
         $('toggle-autopause').checked = state.settings.autoPauseEnabled;
 
@@ -3311,7 +3470,7 @@ export default {
         refreshThemeButton();
         await syncAllApisForCurrentLocation(true);
         updateGpsHud();
-        showToast('설정이 저장되어 API에 적용되었습니다.', 'success');
+        showToast('설정이 저장되었습니다.', 'success');
       });
 
       $('btn-copy-worker').addEventListener('click', () => {
@@ -3361,9 +3520,9 @@ export default {
         $('set-gps-mode').value = state.settings.gpsMode;
         $('set-region-name').value = state.settings.regionName || '';
         $('set-autopause-kmh').value = state.settings.autoPauseKmh;
-        $('set-kakao-key').value = state.settings.kakaoKey;
+        $('set-kakao-key').value = ''; // 저장된 키는 화면에 표시하지 않는다
         $('set-worker-url').value = state.settings.workerUrl;
-        $('set-vworld-key').value = state.settings.vworldKey;
+        $('set-vworld-key').value = '';
         $('toggle-autopause').checked = state.settings.autoPauseEnabled !== false;
         $('toggle-autopause-setting').checked = state.settings.autoPauseEnabled !== false;
         $('worker-code-pre').textContent = WORKER_JS;
