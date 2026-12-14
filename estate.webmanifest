@@ -1,0 +1,41 @@
+{
+  "name": "부동산 수익률 계산기",
+  "short_name": "수익률 계산",
+  "description": "지역·유형·면적으로 적정 매매가와 수익환원가를 내는 부동산 수익률 계산기. 비밀번호로 잠긴 개인용 페이지입니다. (AES-256-GCM)",
+  "lang": "ko",
+  "dir": "ltr",
+  "start_url": "./estate.html",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": [
+    "standalone",
+    "minimal-ui"
+  ],
+  "orientation": "any",
+  "background_color": "#eef3f9",
+  "theme_color": "#1f4e79",
+  "categories": [
+    "finance",
+    "productivity"
+  ],
+  "icons": [
+    {
+      "src": "./icons/estate-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/estate-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/estate-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

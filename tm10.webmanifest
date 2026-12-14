@@ -1,0 +1,41 @@
+{
+  "name": "데이터 확인 프로그램",
+  "short_name": "데이터 확인",
+  "description": "TM10 3차원 측정 성적서의 항목별 편차를 확인하고 X·Y·Z 보정값을 계산하는 프로그램. 비밀번호로 잠긴 개인용 페이지입니다. (AES-256-GCM)",
+  "lang": "ko",
+  "dir": "ltr",
+  "start_url": "./tm10.html",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": [
+    "standalone",
+    "minimal-ui"
+  ],
+  "orientation": "any",
+  "background_color": "#eef3f9",
+  "theme_color": "#0b1120",
+  "categories": [
+    "productivity",
+    "utilities"
+  ],
+  "icons": [
+    {
+      "src": "./icons/tm10-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/tm10-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/tm10-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

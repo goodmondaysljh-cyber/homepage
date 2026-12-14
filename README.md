@@ -523,3 +523,25 @@ python3 -m http.server 8765
   python3 personal-homepage/firebase-hosting/build_sites.py bid daehang saletax
   cd personal-homepage/firebase-hosting && firebase deploy --only hosting:bid,hosting:daehang,hosting:saletax --project vault-jh
   ```
+
+## v6.6 — 4차 Firebase 독립 분리: 경매 낙찰가·세무손익 · 부동산 수익률 · 데이터 확인 (2026-12-15)
+
+3차(`bid-jh`·`daehang-jh`·`saletax-jh`)에 이어 **경매 낙찰가·세무손익 계산기**·**부동산 수익률 계산기**·**데이터 확인 프로그램**을 독립 사이트로 옮겼습니다.
+
+- **새 주소** — `https://bidtax-jh.web.app/`(경매 낙찰가·세무손익) · `https://estate-jh.web.app/`(부동산 수익률) · `https://tm10-jh.web.app/`(데이터 확인). 셋 다 비밀번호 잠금(AES-256-GCM) 그대로입니다.
+- **배포 구조** — `personal-homepage/firebase-hosting/`에 타깃 `bidtax`·`estate`·`tm10`을 더했습니다.
+  `build_sites.py bidtax estate tm10`이 `homepage-repo/bid-tax.html`·`estate.html`·`tm10.html`(잠금 껍데기 + 암호문 한 덩어리)의 **껍데기 `<head>`에만 PWA 링크**를, `</body>` 앞에 서비스 워커 등록을 넣고,
+  **암호문(payload)은 바이트 그대로** 둡니다(넣은 뒤 원본과 문자열 대조, 다르면 중단). 아이콘·파비콘은 `make_app_icons.py`가 잠금 화면 표식(🧮·📈·📏)과 같은 색으로 그립니다.
+  각 빌드 스크립트(`build_bid_tax_page.py`·`build_estate_page.py`·`build_tm10_page.py`)의 `SHELL`에도 같은 PWA 태그를 넣어, 다시 빌드해도 유지됩니다.
+- **PWA(루트 기준)** — 매니페스트는 셋 다 `manifest.webmanifest`(`id`·`start_url`·`scope` `/`), 화면 이동은 네트워크 우선, 스크립트·스타일·폰트만 SWR, Firestore·구글 API 요청은 그대로 통과. `favicon.ico`·`icons/favicon-32.png` 포함.
+  - 서비스 워커 등록은 `*.web.app` 호스트에서만 실행합니다 — 깃허브 페이지 사본(`/homepage/bid-tax.html` 등)은 예전과 똑같이 동작합니다.
+- **홈페이지 연결** — `data/pickle-office-private.json`의 `apps.links.bid`·`estate`·`tm10`을 새 주소로 바꿨습니다. `app.js`의 `OFFICE_APP_PAGES`가 비었으므로 비서실 「앱 열기」는 항상 독립 주소를 엽니다(오리진이 달라 세션은 넘어가지 않으니 그 사이트에서 비밀번호를 한 번 넣습니다).
+- **검증(실서비스)** — `python3 personal-homepage/qa/test_firebase_sites_4.py` → 확인 42건 · 문제 0건.
+  세 사이트 모두 HTTP 200 · 콘솔/페이지 오류 0 · 실패 요청 0 · SW scope `https://<site>/` · `Page.getInstallabilityErrors` 0건 · 390px 가로 넘침 0 · 오프라인 새로고침 잠금 화면 정상 · **배포된 암호문이 로컬 사본과 바이트 동일** · 잠금 해제 후 본문 복호화까지 확인.
+  `python3 personal-homepage/qa/test_office_links_4.py` → 비서실 잠금 해제 뒤 부동산·경매·데이터 세 행의 「앱 열기」가 새 주소를 새 창으로 엽니다(문제 0건).
+  스크린샷 `downloads/fb_bidtax_online.png` · `downloads/fb_estate_online.png` · `downloads/fb_tm10_online.png`(+ `_unlocked`·`_offline`).
+- **재배포**
+  ```bash
+  python3 personal-homepage/firebase-hosting/build_sites.py bidtax estate tm10
+  cd personal-homepage/firebase-hosting && firebase deploy --only hosting:bidtax,hosting:estate,hosting:tm10 --project vault-jh
+  ```
