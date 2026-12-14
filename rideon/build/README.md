@@ -33,7 +33,7 @@ PY
 | 파일 | 역할 |
 | --- | --- |
 | `manifest.webmanifest` | 앱 이름·아이콘·`start_url: ./`·`display: standalone` |
-| `sw.js` | 앱 셸 pre-cache, 화면 이동 네트워크 우선→캐시 폴백, 정적 자산 SWR, 지도 타일 캐시, API는 네트워크 전용 |
+| `sw.js` | 앱 셸 pre-cache, 화면 이동 네트워크 우선→캐시 폴백, 스크립트·스타일·폰트 SWR, API·지도 타일은 네트워크 전용 |
 | `icons/` | 192/512/maskable 512/apple-touch 180 PNG |
 | `index.html` | `<link rel=manifest>`, 테마 메타, `<div id="offline-banner">`, 하단 SW 등록 스크립트 |
 
