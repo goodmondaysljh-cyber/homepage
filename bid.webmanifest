@@ -1,0 +1,20 @@
+{
+  "name": "전자입찰",
+  "short_name": "전자입찰",
+  "description": "코리아비드 맞춤 공고 · 투찰 달력 · 개찰 결과 · 안전선 계산. 비밀번호로 잠긴 개인용 페이지입니다. (AES-256-GCM)",
+  "lang": "ko",
+  "dir": "ltr",
+  "start_url": "./bid.html",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "any",
+  "background_color": "#f5f4ef",
+  "theme_color": "#126b45",
+  "categories": ["business", "productivity", "finance"],
+  "icons": [
+    { "src": "./icons/bid-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "./icons/bid-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "./icons/bid-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

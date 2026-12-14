@@ -503,3 +503,23 @@ python3 -m http.server 8765
   python3 personal-homepage/firebase-hosting/build_sites.py eunseong card
   cd personal-homepage/firebase-hosting && firebase deploy --only hosting:eunseong,hosting:card --project vault-jh
   ```
+
+## v6.5 — 3차 Firebase 독립 분리: 전자입찰 · 대항력 판별기 · 매도·세금 (2026-12-14)
+
+2차(`eunseong-jh`·`card-jh`)에 이어 **전자입찰**·**대항력 소멸 판별기**·**매도·세금 관리**를 독립 사이트로 옮겼습니다.
+
+- **새 주소** — `https://bid-jh.web.app/`(전자입찰) · `https://daehang-jh.web.app/`(대항력 소멸 판별기) · `https://saletax-jh.web.app/`(매도·세금 관리). 셋 다 비밀번호 잠금(AES-256-GCM) 그대로입니다.
+- **배포 구조** — 같은 `personal-homepage/firebase-hosting/`에 타깃 `bid`·`daehang`·`saletax`를 더했습니다.
+  `build_sites.py bid daehang saletax`가 `homepage-repo/bid.html`·`daehang.html`·`sale-tax.html`(잠금 껍데기 + 암호문 한 덩어리)의 **껍데기 `<head>`에만 PWA 링크**를, `</body>` 앞에 서비스 워커 등록을 넣고,
+  **암호문(payload)은 바이트 그대로** 둡니다(넣은 뒤 원본과 문자열 대조, 다르면 중단). 아이콘·파비콘은 `make_app_icons.py`가 잠금 화면 표식(📑·⚖️·🧾)과 같은 색으로 그립니다.
+- **PWA(루트 기준)** — 매니페스트는 셋 다 `manifest.webmanifest`(`id`·`start_url`·`scope` `/`), 화면 이동은 네트워크 우선, 스크립트·스타일·폰트만 SWR, Firestore·구글 API 요청은 그대로 통과. `favicon.ico`·`icons/favicon-32.png` 포함.
+  - 서비스 워커 등록은 `*.web.app` 호스트에서만 실행합니다 — 깃허브 페이지 사본(`/homepage/bid.html` 등)은 예전과 똑같이 동작합니다.
+- **홈페이지 연결** — `data/pickle-office-private.json`의 `apps.links.bidtracker`·`daehang`·`saletax`를 새 주소로 바꿨습니다. `app.js`의 `OFFICE_APP_PAGES`에서 이 셋을 빼서 비서실 「앱 열기」가 항상 독립 주소를 엽니다(오리진이 달라 세션은 넘어가지 않으므로 그 사이트에서 비밀번호를 한 번 넣습니다). 판별기의 「추천 리포트」는 새 주소 뒤에 `#daily`를 붙여 열면 잠금을 푼 뒤 그 탭으로 바로 갑니다.
+- **검증(실서비스)** — `python3 personal-homepage/qa/test_firebase_sites_3.py` → 확인 40건 · 문제 0건.
+  세 사이트 모두 HTTP 200 · 콘솔/페이지 오류 0 · 실패 요청 0 · SW scope `https://<site>/` · `Page.getInstallabilityErrors` 0건 · 390px 가로 넘침 0 · 오프라인 새로고침 잠금 화면 정상 · **배포된 암호문이 로컬 사본과 바이트 동일** · 잠금 해제 후 본문 복호화까지 확인.
+  스크린샷 `downloads/fb_bid_online.png` · `downloads/fb_daehang_online.png` · `downloads/fb_saletax_online.png`(+ `_unlocked`·`_offline`).
+- **재배포**
+  ```bash
+  python3 personal-homepage/firebase-hosting/build_sites.py bid daehang saletax
+  cd personal-homepage/firebase-hosting && firebase deploy --only hosting:bid,hosting:daehang,hosting:saletax --project vault-jh
+  ```

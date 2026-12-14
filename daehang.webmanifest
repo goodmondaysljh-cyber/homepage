@@ -1,0 +1,20 @@
+{
+  "name": "대항력 소멸 판별기",
+  "short_name": "대항력 판별기",
+  "description": "낙찰 물건의 선순위 임차인 대항력 판정 · 인수액 계산 · 매일 추천 물건 리포트. 비밀번호로 잠긴 개인용 페이지입니다. (AES-256-GCM)",
+  "lang": "ko",
+  "dir": "ltr",
+  "start_url": "./daehang.html",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "any",
+  "background_color": "#eef3f9",
+  "theme_color": "#1f4e79",
+  "categories": ["business", "education", "utilities"],
+  "icons": [
+    { "src": "./icons/daehang-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "./icons/daehang-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "./icons/daehang-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

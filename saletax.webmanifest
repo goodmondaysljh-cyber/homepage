@@ -1,0 +1,20 @@
+{
+  "name": "매도·세금 관리",
+  "short_name": "매도·세금",
+  "description": "가지고 있는 물건의 양도세와 경매취득 원가를 미리 계산해 두는 장부. 비밀번호로 잠긴 개인용 페이지입니다. (AES-256-GCM)",
+  "lang": "ko",
+  "dir": "ltr",
+  "start_url": "./sale-tax.html",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "any",
+  "background_color": "#eef3f9",
+  "theme_color": "#1f4e79",
+  "categories": ["finance", "business", "productivity"],
+  "icons": [
+    { "src": "./icons/saletax-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "./icons/saletax-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "./icons/saletax-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
