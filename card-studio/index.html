@@ -7,6 +7,12 @@
 <meta name="robots" content="noindex,nofollow,noarchive">
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#126b45">
+<link rel="manifest" href="./manifest.json">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="명함 스튜디오">
+<link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
 <style>
 :root{--ink:#16211e;--sub:#5b6b64;--line:#e4e1d7;--bg:#f5f4ef;--card:#fff;
 --brand:#1f8a5b;--brand2:#126b45;--green:#1e7a46}
@@ -223,6 +229,13 @@ border:1px solid var(--line);font-size:13px;color:var(--sub)}
   var saved = sessionPassword();
   if (saved) unlock(saved, true);
 })();
+</script>
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', function () {
+    navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(function () {});
+  });
+}
 </script>
 </body>
 </html>
