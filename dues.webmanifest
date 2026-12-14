@@ -1,0 +1,35 @@
+{
+  "id": "./dues.html",
+  "name": "회비·영수증 정산기",
+  "short_name": "회비 정산기",
+  "description": "스터디 회비·지출 장부 — 영수증 사진을 찍어 등록하고 월별 회비와 연말 마감까지 한 화면에서 정산합니다.",
+  "lang": "ko",
+  "dir": "ltr",
+  "start_url": "./dues.html",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "background_color": "#F8F9FA",
+  "theme_color": "#0F766E",
+  "categories": ["finance", "productivity", "utilities"],
+  "icons": [
+    {
+      "src": "./icons/dues-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/dues-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/dues-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

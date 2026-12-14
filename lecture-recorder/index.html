@@ -5,6 +5,15 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>노션 스타일 스마트 보이스 노트 — 실시간 요약 · 정리 브리핑</title>
 
+  <!-- 모바일 앱 설치(PWA) — 홈 화면에 추가하면 주소창 없이 열린다 -->
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <meta name="theme-color" content="#111827" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="강의 녹음기" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png" />
+
   <!-- Inter & Noto Sans KR Fonts -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -5846,6 +5855,15 @@ ${tagSummary || '(태그 없음)'}`;
 
     const root = ReactDOM.createRoot(document.getElementById('root'));
     root.render(<App />);
+  </script>
+
+  <!-- 서비스 워커: 화면은 열 때마다 서버 최신본, 녹음·노트(IndexedDB)는 그대로 -->
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', function () {
+        navigator.serviceWorker.register('./sw.js', { scope: './', updateViaCache: 'none' }).catch(function () {});
+      });
+    }
   </script>
 </body>
 </html>

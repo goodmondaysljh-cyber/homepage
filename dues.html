@@ -7,6 +7,15 @@
   <meta name="referrer" content="no-referrer" />
   <title>은성 스터디 회비 · 지출 장부</title>
 
+  <!-- 모바일 앱 설치(PWA) — 홈 화면에 추가하면 주소창 없이 열린다 -->
+  <link rel="manifest" href="./dues.webmanifest" />
+  <meta name="theme-color" content="#0F766E" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="회비 정산기" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./icons/dues-apple-touch-icon.png" />
+
   <!-- Pretendard Font -->
   <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
 
@@ -4530,6 +4539,15 @@ ${recentExp || '- 내역 없음'}
 
     const root = ReactDOM.createRoot(document.getElementById('root'));
     root.render(<App />);
+  </script>
+
+  <!-- 서비스 워커: 화면은 열 때마다 서버 최신본, 장부·영수증 데이터(Firestore)는 그대로 -->
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', function () {
+        navigator.serviceWorker.register('./sw.js', { scope: './', updateViaCache: 'none' }).catch(function () {});
+      });
+    }
   </script>
 </body>
 </html>
