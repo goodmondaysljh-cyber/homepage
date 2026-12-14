@@ -313,7 +313,7 @@
             </div>
 
             <!-- Right Floating Map Tools -->
-            <div id="map-tools" class="absolute right-2.5 top-32 z-[400] flex flex-col gap-2">
+            <div id="map-tools" class="absolute right-2.5 top-[210px] z-[400] flex flex-col gap-2">
               <button id="btn-sos-map" type="button" title="긴급 SOS — 현재 위치 공유" class="w-9 h-9 rounded-xl bg-rose-600/30 border border-rose-500/70 text-rose-200 text-sm shadow-lg flex items-center justify-center active:scale-95">🚨</button>
               <button id="btn-sync-area" type="button" title="현 위치 공공인프라·생활POI·기상 조회" class="w-9 h-9 rounded-xl bg-oled/90 border border-emerald-500/60 text-emerald-300 text-sm shadow-lg flex items-center justify-center active:scale-95">🔄</button>
               <button id="btn-map-theme" type="button" title="지도 종류 전환" class="w-9 h-9 rounded-xl bg-oled/90 border border-slate-700 text-white text-sm shadow-lg flex items-center justify-center active:scale-95">🌗</button>
@@ -2887,6 +2887,7 @@ export default {
         }
         drawActiveCourse(!duringRide);
         updateNavVisibility();
+        if (state.settings.gpsMode === 'real') updateNavForPosition(state.lat, state.lng);
         updateGpsHud();
         updateCockpitUI();
         showToast(duringRide ? `코스 변경: ${state.activeCourseName} (주행 기록은 계속 이어집니다)` : `코스 변경: ${state.activeCourseName}`, 'info');
@@ -3361,6 +3362,7 @@ export default {
 
         const pos = await locateMe({ timeout: 9000 });
         if (pos) recenterMapOnMe();
+        if (state.settings.gpsMode === 'real') updateNavForPosition(state.lat, state.lng);
 
         await syncAllApisForCurrentLocation(false);
         updateGpsHud();
