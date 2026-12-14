@@ -16,7 +16,7 @@
      처럼 자기 서비스 워커가 있는 하위 폴더 앱은 이 SW가 관여하지 않는다.
    - localStorage·IndexedDB·Firestore 문서는 SW와 무관하므로 그대로 남는다.
    ========================================================================== */
-const VERSION = 'gm-root-v1';
+const VERSION = 'gm-root-v2';
 const PAGES = VERSION + '-pages';
 const STATIC = VERSION + '-static';
 

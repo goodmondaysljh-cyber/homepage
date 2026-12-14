@@ -6,7 +6,7 @@
   "lang": "ko",
   "dir": "ltr",
   "start_url": "./dues.html",
-  "scope": "./",
+  "scope": "./dues.html",
   "display": "standalone",
   "display_override": ["standalone", "minimal-ui"],
   "background_color": "#F8F9FA",
