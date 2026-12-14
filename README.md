@@ -545,3 +545,27 @@ python3 -m http.server 8765
   python3 personal-homepage/firebase-hosting/build_sites.py bidtax estate tm10
   cd personal-homepage/firebase-hosting && firebase deploy --only hosting:bidtax,hosting:estate,hosting:tm10 --project vault-jh
   ```
+
+## v6.7 — 5차(최종) Firebase 독립 분리: RideOn Korea · 홈페이지 허브 루트 PWA (2026-12-15)
+
+마지막 남은 **RideOn Korea**를 독립 사이트로 옮기고, 통합 홈페이지(`/homepage/`) 자체를 폰에 설치하는 루트 PWA로 만들었습니다.
+
+- **새 주소** — `https://rideon-jh.web.app/` (`site_id` `rideon-jh`, 타깃 `rideon`). 기존 `https://goodmondaysljh-cyber.github.io/homepage/rideon/`은 그대로 남습니다.
+- **허용 도메인 2곳** — Cloudflare Worker `rideon-api`의 `ALLOWED_ORIGINS`에 `https://rideon-jh.web.app`을 넣어 재배포했고(새 오리진 200 · 기존 오리진 200 · 그 밖 오리진 403), 카카오 디벨로퍼스 `RideOn Korea`(앱 ID 1692715) JavaScript 키의 **JavaScript SDK 도메인**에 `https://rideon-jh.web.app`을 추가했습니다.
+- **PWA(루트 기준)** — `build_sites.py rideon`이 `homepage-repo/rideon/`(하위 경로용 원본)을 사이트 루트 기준으로 옮깁니다.
+  매니페스트 `id`·`start_url`·`scope` `/`, 서비스 워커 앱 셸·캐시 키 `./index.html` → `/`, 301 리디렉트 응답은 캐시하지 않습니다(Firebase Hosting이 `/index.html`을 `/`로 넘김).
+  앱 안의 `WORKER_JS`(복사용 Worker 코드)도 같은 오리진 목록으로 맞췄습니다.
+- **홈페이지 허브 루트 PWA** — `homepage-repo/manifest.webmanifest`(`id`·`start_url`·`scope` `/homepage/`, 이름 `GoodMondays`) + `icons/hub-*.png`(192·512·maskable·apple-touch, `make_app_icons.py`가 🌐 표식으로 그림) + `sw.js`(v3, 앱 셸에 `/homepage/` 화면·매니페스트·허브 아이콘 추가, 네트워크 우선, 리디렉트 캐시 금지, Firestore·인증 요청은 그대로 통과).
+  `personal-homepage/index.html`(빌드 템플릿) `<head>`에 매니페스트·애플 터치 아이콘을, `</body>` 앞에 깃허브 페이지 `/homepage/`에서만 등록하는 서비스 워커 코드를 넣었습니다.
+- **홈페이지 연결** — `data/pickle-office-private.json`의 `apps.links.rideon`을 `https://rideon-jh.web.app/`로 바꿨습니다. 비서실 앱 11종(vault·dues·lecture·card·bid·daehang·saletax·bidtax·estate·tm10·rideon)이 모두 `*.web.app`을 가리킵니다.
+- **검증(실서비스)** — `python3 personal-homepage/qa/test_firebase_sites_5.py` → 확인 15건 · 문제 0건
+  (HTTP 200 · 콘솔/페이지 오류 0 · 실패 요청 0 · SW scope `https://rideon-jh.web.app/` · 설치 가능성 오류 0 · 390px 넘침 0 · manifest `/` · Worker API 200 · 카카오맵 SDK 로드 · 오프라인 새로고침 정상).
+  `python3 personal-homepage/qa/test_hub_pwa.py` → 통합 홈페이지 실서비스(HTTP 200 · 오류 0 · SW scope `/homepage/` · 설치 가능성 0 · 오프라인 정상 · 비서실 RideOn 행이 `rideon-jh.web.app`).
+  스크린샷 `downloads/fb_rideon_online.png`·`downloads/fb_rideon_offline.png`·`downloads/fb_hub_online.png`.
+- **재배포**
+  ```bash
+  python3 personal-homepage/firebase-hosting/build_sites.py rideon
+  cd personal-homepage/firebase-hosting && firebase deploy --only hosting:rideon --project vault-jh
+  # 홈페이지(허브): python3 personal-homepage/build_single.py --password "$(cat secrets/homepage_vault_password.txt)" \
+  #   && cp tmp/drive_homepage/index.html homepage-repo/index.html && git -C homepage-repo commit -am "..." && git -C homepage-repo push
+  ```

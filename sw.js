@@ -1,12 +1,12 @@
 /* ============================================================================
    GoodMondays 홈페이지 공용 Service Worker — /homepage/ 최상위 HTML 페이지용
-   (회비·영수증 정산기 dues.html 부터 시작, 이후 bid.html · daehang.html 등도 같은 규칙)
+   (통합 개인 홈페이지 index.html 부터 시작, 회비·영수증 정산기 dues.html 도 같은 규칙)
 
    하는 일
    - 화면 이동(navigate): **네트워크 우선** → 성공하면 그 화면을 저장, 실패(오프라인)하면
      저장해 둔 마지막 화면을 그대로 보여 준다. 그래서 열 때마다 서버 최신 화면을 받는다.
-   - 첫 설치 때 정산기 앱 화면·매니페스트·아이콘과 화면 라이브러리(React·Babel·Tailwind 등)를
-     미리 저장해, 비행기모드에서도 화면이 뜨게 한다.
+   - 첫 설치 때 홈페이지 허브 화면·매니페스트·아이콘과 정산기 화면, 화면 라이브러리
+     (React·Babel·Tailwind 등)를 미리 저장해, 비행기모드에서도 화면이 뜨게 한다.
    - 같은 출처 정적 자산·CDN 스크립트/스타일/폰트: Stale-While-Revalidate(먼저 저장본, 뒤에서 갱신).
 
    손대지 않는 것 (저장 데이터 보존)
@@ -16,7 +16,7 @@
      처럼 자기 서비스 워커가 있는 하위 폴더 앱은 이 SW가 관여하지 않는다.
    - localStorage·IndexedDB·Firestore 문서는 SW와 무관하므로 그대로 남는다.
    ========================================================================== */
-const VERSION = 'gm-root-v2';
+const VERSION = 'gm-root-v3';
 const PAGES = VERSION + '-pages';
 const STATIC = VERSION + '-static';
 
@@ -24,6 +24,13 @@ const abs = (p) => new URL(p, self.location.href).href;
 
 /* 첫 설치 때 저장하는 앱 셸 — 실패해도 설치는 계속(allSettled). */
 const SHELL = [
+  /* 통합 홈페이지 허브(루트 PWA) — 주소창의 /homepage/ 그 화면 */
+  './',
+  './manifest.webmanifest',
+  './icons/hub-192.png',
+  './icons/hub-512.png',
+  './icons/hub-maskable-512.png',
+  './icons/hub-apple-touch-icon.png',
   './dues.html',
   './dues.webmanifest',
   './icons/dues-192.png',
@@ -73,7 +80,7 @@ async function precacheOne(cache, item) {
   for (const mode of crossOrigin ? ['cors', 'no-cors'] : ['same-origin']) {
     try {
       const res = await fetch(new Request(target, { mode, credentials: 'same-origin' }));
-      if (res && (res.ok || res.type === 'opaque')) {
+      if (res && (res.ok || res.type === 'opaque') && !res.redirected) {
         await cache.put(target, res);
         return;
       }
@@ -128,7 +135,8 @@ async function networkFirstPage(request) {
   try {
     /* 매번 서버에 최신본을 확인한다(GitHub Pages 의 10분 캐시에 기대지 않는다) */
     const res = await fetch(request, { cache: 'no-cache' });
-    if (res && res.ok) {
+    /* 301 리디렉트 응답은 화면 이동에 쓸 수 없어 캐시하지 않는다(Firebase Hosting 의 /index.html → /). */
+    if (res && res.ok && !res.redirected) {
       cache.put(key, res.clone()).catch(() => {});
     }
     return res;
