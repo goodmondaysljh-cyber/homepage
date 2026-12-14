@@ -450,3 +450,33 @@ python3 -m http.server 8765
 - **API 키** — 카카오 JavaScript 키는 공개 클라이언트 키라 페이지에 그대로 있고, 공공데이터포털 인증키는 Cloudflare Worker 시크릿(`DATA_GO_KR_KEY`)에만 있습니다. 홈페이지 공개 HTML에는 어느 쪽도 새로 들어가지 않습니다.
 - 재빌드: `python3 personal-homepage/build_single.py --password "$(cat secrets/homepage_vault_password.txt)"` → `verify_no_plaintext.py` → `homepage-repo`에 `index.html`·`assets/app-rideon.jpg` 복사 후 커밋·푸시 → 드라이브 `index.html`(`14KY-y0hh_TtPDxN5CXBwx81ih-1VeUaP`) 동기화.
 - 검증: `python3 personal-homepage/qa/test_rideon.py` — 390px·1280px 가로 넘침 0, 콘솔·페이지 오류 0, 5대 API 「실측 연결됨」, 지도 엔진 Kakao Map.
+
+## v6.3 — 1차 Firebase 독립 분리: 회비 정산기 · 강의 녹음기 (2026-12-14)
+
+정호 님 지시 `"전체 웹앱을 Firebase 독립 주소(*.web.app)로 분리하고 홈페이지에서 링크만 연결하게 진행해 줘"`의 1차 작업입니다.
+공개 웹앱 2개를 `vault-jh` Firebase Hosting의 **독립 사이트**로 옮기고, 홈페이지는 그 주소만 연결합니다.
+
+- **새 주소** — `https://dues-jh.web.app/`(회비·영수증 정산기) · `https://lecture-jh.web.app/`(강의 녹음기·보이스 노트).
+  `firebase hosting:sites:create dues-jh|lecture-jh --project vault-jh`로 만들고 멀티사이트 타깃으로 배포했습니다.
+- **배포 구조** — `personal-homepage/firebase-hosting/`
+  - `firebase.json`(타깃 `dues`·`lecture`, `cleanUrls`, 캐시 금지·nosniff·no-referrer 헤더) · `.firebaserc`(프로젝트 `vault-jh` + 타깃↔사이트 매핑)
+  - `sites/<site-id>/` = 실제 배포 폴더(`index.html`·`manifest.webmanifest`·`sw.js`·`icons/`·`favicon.ico`)
+  - `build_sites.py` — `dues-src.html`·`lecture-recorder/src.html`에서 각 사이트 `index.html`을 만들고(매니페스트 링크를 `./manifest.webmanifest`로, 회비 정산기는 `noindex`·`no-referrer` 메타 유지) 아이콘·파비콘(16·32·48 ICO + 32px PNG)을 복사한 뒤, 매니페스트(id·start_url·scope `/`, standalone)·서비스워커 등록·앱 코드·사적정보 0건을 검사합니다.
+- **PWA(루트 기준)** — 두 사이트 모두 `manifest.webmanifest`의 `id`·`start_url`·`scope`가 `/`이고 `sw.js`는 루트 scope로 등록됩니다.
+  화면은 **네트워크 우선**(`fetch(request, {cache:'no-cache'})` 후 캐시 폴백)이고, CDN 스크립트·스타일·폰트만 SWR하며
+  **Firestore(firestore.googleapis.com)·Gemini(generativelanguage) 등 API 요청은 가로채지 않습니다**(GET 외 요청도 손대지 않음).
+- **홈페이지 연결** — `app.js`의 `PUBLIC_APP_PAGES`/`PUBLIC_APP_LIVE`를 **`PUBLIC_APP_SITES`** 하나로 합쳐
+  `lecture: 'https://lecture-jh.web.app/'`, `dues: 'https://dues-jh.web.app/'`를 쓰게 했습니다. 어느 오리진(깃허브 페이지·드라이브 사본·로컬)에서 열어도 항상 독립 주소를 새 창으로 열고, 아카이브 카드 상세 모달의 「앱 열기」도 같습니다.
+  `data/pickle-office-private.json`의 `apps.links.lecture|dues.href`도 새 주소로 바꿨고, 아카이브 카드 라벨은 `dues-jh`·`lecture-jh`입니다.
+  기존 `homepage-repo/dues.html`·`lecture-recorder/`는 그대로 남겨 두어 예전 링크도 계속 열립니다(2차 때 `eunseong/` 링크를 새 주소로 갱신).
+- **검증(실서비스, 2026-12-14 23:4x)** — `python3 personal-homepage/qa/test_firebase_sites.py` → 확인 24건 · 문제 0건.
+  두 사이트 모두 HTTP 200 · 콘솔/페이지 오류 0 · SW scope `https://<site>/` · `Page.getInstallabilityErrors` 0건(`in-incognito`는 Playwright 사생활 보호 창 요인으로 `vault-jh.web.app`에서도 동일하게 1건) · 390px 가로 넘침 0 · 오프라인 새로고침 정상.
+  `dues-jh`는 Firestore 장부가 그대로 그려져 깃허브 페이지 판과 같은 금액(63,163원 · 76,673원 · 1,570,000원 · 1,583,510원 등 16건)이 나오고, 새 오리진에서 Firestore 쓰기 요청도 규칙까지 도달합니다(PERMISSION_DENIED = 키·CORS 차단 아님).
+  스크린샷 `downloads/fb_dues_online.png` · `downloads/fb_lecture_online.png`(오프라인 판 `fb_*_offline.png`).
+- **재배포 절차**
+  ```bash
+  python3 personal-homepage/firebase-hosting/build_sites.py        # dues / lecture (인자로 하나만: dues, lecture)
+  cd personal-homepage/firebase-hosting
+  firebase deploy --only hosting --project vault-jh                # 또는 hosting:dues / hosting:lecture
+  ```
+  홈페이지를 다시 올릴 때: `python3 personal-homepage/build_single.py --password "$(cat secrets/homepage_vault_password.txt)"` → `tmp/drive_homepage/index.html`을 `homepage-repo/index.html`로 복사 → `verify_no_plaintext.py` → 커밋·푸시.
