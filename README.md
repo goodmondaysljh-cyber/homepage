@@ -481,99 +481,61 @@ python3 -m http.server 8765
   ```
   홈페이지를 다시 올릴 때: `python3 personal-homepage/build_single.py --password "$(cat secrets/homepage_vault_password.txt)"` → `tmp/drive_homepage/index.html`을 `homepage-repo/index.html`로 복사 → `verify_no_plaintext.py` → 커밋·푸시.
 
-## v6.4 — 2차 Firebase 독립 분리: 은성 스터디 · 명함 스튜디오 (2026-12-14)
-
-1차(`dues-jh`·`lecture-jh`)에 이어 **은성 AI경매 스터디**와 **명함 스튜디오 CardCraft**를 독립 사이트로 옮겼습니다.
-
-- **새 주소** — `https://eunseong-jh.web.app/`(은성 AI경매 스터디, 회원 비밀번호 잠금 그대로) · `https://card-jh.web.app/`(명함 스튜디오, 잠금·Firebase 동기화 그대로).
-- **배포 구조** — 1차와 같은 `personal-homepage/firebase-hosting/`에 타깃 `eunseong`·`card`를 더했습니다.
-  `build_sites.py eunseong card`가 `homepage-repo/eunseong/index.html`과 `personal-homepage/card-studio/index.html`(잠금 껍데기 + AES-256-GCM 암호문 한 덩어리)을 **바이트 그대로** 복사하고 아이콘·파비콘만 만들며, 매니페스트(`id`·`start_url`·`scope` `/`, eunseong은 `manifest.webmanifest`, card는 `manifest.json`)·서비스워커 등록·암호문 존재를 검사합니다.
-- **PWA(루트 기준)** — 두 사이트 모두 화면 이동은 네트워크 우선, 스크립트·스타일·폰트만 SWR, Firebase(Firestore·인증)·Gemini 요청은 그대로 통과. `favicon.ico`·`icons/favicon-32.png`를 넣고 `<head>`에 파비콘 링크를 붙여 주소창 404를 없앴습니다.
-  - 주의: Firebase Hosting이 `/index.html`을 `/`로 301 넘기므로, SW는 리디렉트 응답을 캐시하지 않고 `/` 응답만 저장합니다(리디렉트 응답은 오프라인 화면 이동에 쓸 수 없음).
-- **상단 링크 갱신** — 은성 스터디의 회비 정산기·강의 녹음기 링크를 새 주소로 바꿨습니다.
-  암호문 안 기본값(`duesUrl`·`recorderUrl`, 각 3곳)을 복호화→문자열 교체→재암호화(같은 비밀번호·PBKDF2 310,000회·AES-256-GCM, salt/iv 새로)로 갱신했고,
-  실제 화면은 Firestore `eunseong-ai-auction-study` `settings/site_config`의 `duesUrl`·`recorderUrl` 두 필드도 같은 주소로 PATCH했습니다(다른 설정 18개 필드는 그대로).
-- **홈페이지 연결** — `data/pickle-office-private.json`의 `apps.links.card.href`를 `https://card-jh.web.app/`로 바꿔 비서실 「앱 열기」가 새 주소로 열립니다(은성 스터디는 홈페이지 아카이브에 카드가 없어 바꿀 링크가 없음). `index.html`은 암호문(pickle-vault) 한 줄만 바뀌었습니다.
-- **검증(실서비스)** — `python3 personal-homepage/qa/test_firebase_sites_2.py` → 확인 21건 · 문제 0건.
-  두 사이트 모두 HTTP 200 · 콘솔/페이지 오류 0 · 실패 요청 0 · SW scope `https://<site>/` · `Page.getInstallabilityErrors` 0건 · 390px 가로 넘침 0 · 오프라인 새로고침 정상.
-  은성 스터디는 잠금 해제까지 해서 상단 「회비 정산기」·「강의 녹음기」가 `dues-jh.web.app`·`lecture-jh.web.app`을 여는 것을 확인했습니다.
-  스크린샷 `downloads/fb_eunseong_online.png` · `downloads/fb_eunseong_unlocked.png` · `downloads/fb_card_online.png`.
-- **재배포**
-  ```bash
-  python3 personal-homepage/firebase-hosting/build_sites.py eunseong card
-  cd personal-homepage/firebase-hosting && firebase deploy --only hosting:eunseong,hosting:card --project vault-jh
-  ```
-
-## v6.5 — 3차 Firebase 독립 분리: 전자입찰 · 대항력 판별기 · 매도·세금 (2026-12-14)
-
-2차(`eunseong-jh`·`card-jh`)에 이어 **전자입찰**·**대항력 소멸 판별기**·**매도·세금 관리**를 독립 사이트로 옮겼습니다.
-
-- **새 주소** — `https://bid-jh.web.app/`(전자입찰) · `https://daehang-jh.web.app/`(대항력 소멸 판별기) · `https://saletax-jh.web.app/`(매도·세금 관리). 셋 다 비밀번호 잠금(AES-256-GCM) 그대로입니다.
-- **배포 구조** — 같은 `personal-homepage/firebase-hosting/`에 타깃 `bid`·`daehang`·`saletax`를 더했습니다.
-  `build_sites.py bid daehang saletax`가 `homepage-repo/bid.html`·`daehang.html`·`sale-tax.html`(잠금 껍데기 + 암호문 한 덩어리)의 **껍데기 `<head>`에만 PWA 링크**를, `</body>` 앞에 서비스 워커 등록을 넣고,
-  **암호문(payload)은 바이트 그대로** 둡니다(넣은 뒤 원본과 문자열 대조, 다르면 중단). 아이콘·파비콘은 `make_app_icons.py`가 잠금 화면 표식(📑·⚖️·🧾)과 같은 색으로 그립니다.
-- **PWA(루트 기준)** — 매니페스트는 셋 다 `manifest.webmanifest`(`id`·`start_url`·`scope` `/`), 화면 이동은 네트워크 우선, 스크립트·스타일·폰트만 SWR, Firestore·구글 API 요청은 그대로 통과. `favicon.ico`·`icons/favicon-32.png` 포함.
-  - 서비스 워커 등록은 `*.web.app` 호스트에서만 실행합니다 — 깃허브 페이지 사본(`/homepage/bid.html` 등)은 예전과 똑같이 동작합니다.
-- **홈페이지 연결** — `data/pickle-office-private.json`의 `apps.links.bidtracker`·`daehang`·`saletax`를 새 주소로 바꿨습니다. `app.js`의 `OFFICE_APP_PAGES`에서 이 셋을 빼서 비서실 「앱 열기」가 항상 독립 주소를 엽니다(오리진이 달라 세션은 넘어가지 않으므로 그 사이트에서 비밀번호를 한 번 넣습니다). 판별기의 「추천 리포트」는 새 주소 뒤에 `#daily`를 붙여 열면 잠금을 푼 뒤 그 탭으로 바로 갑니다.
-- **검증(실서비스)** — `python3 personal-homepage/qa/test_firebase_sites_3.py` → 확인 40건 · 문제 0건.
-  세 사이트 모두 HTTP 200 · 콘솔/페이지 오류 0 · 실패 요청 0 · SW scope `https://<site>/` · `Page.getInstallabilityErrors` 0건 · 390px 가로 넘침 0 · 오프라인 새로고침 잠금 화면 정상 · **배포된 암호문이 로컬 사본과 바이트 동일** · 잠금 해제 후 본문 복호화까지 확인.
-  스크린샷 `downloads/fb_bid_online.png` · `downloads/fb_daehang_online.png` · `downloads/fb_saletax_online.png`(+ `_unlocked`·`_offline`).
-- **재배포**
-  ```bash
-  python3 personal-homepage/firebase-hosting/build_sites.py bid daehang saletax
-  cd personal-homepage/firebase-hosting && firebase deploy --only hosting:bid,hosting:daehang,hosting:saletax --project vault-jh
-  ```
-
-## v6.6 — 4차 Firebase 독립 분리: 경매 낙찰가·세무손익 · 부동산 수익률 · 데이터 확인 (2026-12-15)
-
-3차(`bid-jh`·`daehang-jh`·`saletax-jh`)에 이어 **경매 낙찰가·세무손익 계산기**·**부동산 수익률 계산기**·**데이터 확인 프로그램**을 독립 사이트로 옮겼습니다.
-
-- **새 주소** — `https://bidtax-jh.web.app/`(경매 낙찰가·세무손익) · `https://estate-jh.web.app/`(부동산 수익률) · `https://tm10-jh.web.app/`(데이터 확인). 셋 다 비밀번호 잠금(AES-256-GCM) 그대로입니다.
-- **배포 구조** — `personal-homepage/firebase-hosting/`에 타깃 `bidtax`·`estate`·`tm10`을 더했습니다.
-  `build_sites.py bidtax estate tm10`이 `homepage-repo/bid-tax.html`·`estate.html`·`tm10.html`(잠금 껍데기 + 암호문 한 덩어리)의 **껍데기 `<head>`에만 PWA 링크**를, `</body>` 앞에 서비스 워커 등록을 넣고,
-  **암호문(payload)은 바이트 그대로** 둡니다(넣은 뒤 원본과 문자열 대조, 다르면 중단). 아이콘·파비콘은 `make_app_icons.py`가 잠금 화면 표식(🧮·📈·📏)과 같은 색으로 그립니다.
-  각 빌드 스크립트(`build_bid_tax_page.py`·`build_estate_page.py`·`build_tm10_page.py`)의 `SHELL`에도 같은 PWA 태그를 넣어, 다시 빌드해도 유지됩니다.
-- **PWA(루트 기준)** — 매니페스트는 셋 다 `manifest.webmanifest`(`id`·`start_url`·`scope` `/`), 화면 이동은 네트워크 우선, 스크립트·스타일·폰트만 SWR, Firestore·구글 API 요청은 그대로 통과. `favicon.ico`·`icons/favicon-32.png` 포함.
-  - 서비스 워커 등록은 `*.web.app` 호스트에서만 실행합니다 — 깃허브 페이지 사본(`/homepage/bid-tax.html` 등)은 예전과 똑같이 동작합니다.
-- **홈페이지 연결** — `data/pickle-office-private.json`의 `apps.links.bid`·`estate`·`tm10`을 새 주소로 바꿨습니다. `app.js`의 `OFFICE_APP_PAGES`가 비었으므로 비서실 「앱 열기」는 항상 독립 주소를 엽니다(오리진이 달라 세션은 넘어가지 않으니 그 사이트에서 비밀번호를 한 번 넣습니다).
-- **검증(실서비스)** — `python3 personal-homepage/qa/test_firebase_sites_4.py` → 확인 42건 · 문제 0건.
-  세 사이트 모두 HTTP 200 · 콘솔/페이지 오류 0 · 실패 요청 0 · SW scope `https://<site>/` · `Page.getInstallabilityErrors` 0건 · 390px 가로 넘침 0 · 오프라인 새로고침 잠금 화면 정상 · **배포된 암호문이 로컬 사본과 바이트 동일** · 잠금 해제 후 본문 복호화까지 확인.
-  `python3 personal-homepage/qa/test_office_links_4.py` → 비서실 잠금 해제 뒤 부동산·경매·데이터 세 행의 「앱 열기」가 새 주소를 새 창으로 엽니다(문제 0건).
-  스크린샷 `downloads/fb_bidtax_online.png` · `downloads/fb_estate_online.png` · `downloads/fb_tm10_online.png`(+ `_unlocked`·`_offline`).
-- **재배포**
-  ```bash
-  python3 personal-homepage/firebase-hosting/build_sites.py bidtax estate tm10
-  cd personal-homepage/firebase-hosting && firebase deploy --only hosting:bidtax,hosting:estate,hosting:tm10 --project vault-jh
-  ```
-
-## v6.7 — 5차(최종) Firebase 독립 분리: RideOn Korea · 홈페이지 허브 루트 PWA (2026-12-15)
-
-마지막 남은 **RideOn Korea**를 독립 사이트로 옮기고, 통합 홈페이지(`/homepage/`) 자체를 폰에 설치하는 루트 PWA로 만들었습니다.
-
-- **새 주소** — `https://rideon-jh.web.app/` (`site_id` `rideon-jh`, 타깃 `rideon`). 기존 `https://goodmondaysljh-cyber.github.io/homepage/rideon/`은 그대로 남습니다.
-- **허용 도메인 2곳** — Cloudflare Worker `rideon-api`의 `ALLOWED_ORIGINS`에 `https://rideon-jh.web.app`을 넣어 재배포했고(새 오리진 200 · 기존 오리진 200 · 그 밖 오리진 403), 카카오 디벨로퍼스 `RideOn Korea`(앱 ID 1692715) JavaScript 키의 **JavaScript SDK 도메인**에 `https://rideon-jh.web.app`을 추가했습니다.
-- **PWA(루트 기준)** — `build_sites.py rideon`이 `homepage-repo/rideon/`(하위 경로용 원본)을 사이트 루트 기준으로 옮깁니다.
-  매니페스트 `id`·`start_url`·`scope` `/`, 서비스 워커 앱 셸·캐시 키 `./index.html` → `/`, 301 리디렉트 응답은 캐시하지 않습니다(Firebase Hosting이 `/index.html`을 `/`로 넘김).
-  앱 안의 `WORKER_JS`(복사용 Worker 코드)도 같은 오리진 목록으로 맞췄습니다.
-- **홈페이지 허브 루트 PWA** — `homepage-repo/manifest.webmanifest`(`id`·`start_url`·`scope` `/homepage/`, 이름 `GoodMondays`) + `icons/hub-*.png`(192·512·maskable·apple-touch, `make_app_icons.py`가 🌐 표식으로 그림) + `sw.js`(v3, 앱 셸에 `/homepage/` 화면·매니페스트·허브 아이콘 추가, 네트워크 우선, 리디렉트 캐시 금지, Firestore·인증 요청은 그대로 통과).
-  `personal-homepage/index.html`(빌드 템플릿) `<head>`에 매니페스트·애플 터치 아이콘을, `</body>` 앞에 깃허브 페이지 `/homepage/`에서만 등록하는 서비스 워커 코드를 넣었습니다.
-- **홈페이지 연결** — `data/pickle-office-private.json`의 `apps.links.rideon`을 `https://rideon-jh.web.app/`로 바꿨습니다. 비서실 앱 11종(vault·dues·lecture·card·bid·daehang·saletax·bidtax·estate·tm10·rideon)이 모두 `*.web.app`을 가리킵니다.
-- **검증(실서비스)** — `python3 personal-homepage/qa/test_firebase_sites_5.py` → 확인 15건 · 문제 0건
-  (HTTP 200 · 콘솔/페이지 오류 0 · 실패 요청 0 · SW scope `https://rideon-jh.web.app/` · 설치 가능성 오류 0 · 390px 넘침 0 · manifest `/` · Worker API 200 · 카카오맵 SDK 로드 · 오프라인 새로고침 정상).
-  `python3 personal-homepage/qa/test_hub_pwa.py` → 통합 홈페이지 실서비스(HTTP 200 · 오류 0 · SW scope `/homepage/` · 설치 가능성 0 · 오프라인 정상 · 비서실 RideOn 행이 `rideon-jh.web.app`).
-  스크린샷 `downloads/fb_rideon_online.png`·`downloads/fb_rideon_offline.png`·`downloads/fb_hub_online.png`.
-- **재배포**
-  ```bash
-  python3 personal-homepage/firebase-hosting/build_sites.py rideon
-  cd personal-homepage/firebase-hosting && firebase deploy --only hosting:rideon --project vault-jh
-  # 홈페이지(허브): python3 personal-homepage/build_single.py --password "$(cat secrets/homepage_vault_password.txt)" \
-  #   && cp tmp/drive_homepage/index.html homepage-repo/index.html && git -C homepage-repo commit -am "..." && git -C homepage-repo push
-  ```
-
 ## Tailwind CDN → 프리빌드 CSS (2026-12-15)
 
-`bid-tax.html`·`dues.html`·`lecture-recorder/index.html` 세 앱은 `cdn.tailwindcss.com`(프로덕션 비권장·콘솔 경고)을 걷어내고, 필요한 클래스만 미리 만든 CSS를 원본 HTML의 `<style>`로 넣었습니다. 앱 코드·레이아웃은 그대로이고, 교체 전후 모바일 화면은 픽셀 차이 0.00%로 확인했습니다.
+`bidtax`·`dues`·`lecture` 세 앱은 `cdn.tailwindcss.com`(프로덕션 비권장, 콘솔 경고)을 걷어내고 **필요한 클래스만 미리 만든 CSS**를 각 원본 HTML의 `<style>`로 넣었습니다. 앱 코드(클래스 이름)·레이아웃은 그대로이고, 교체 전후 모바일 화면은 픽셀 차이 0.00%로 확인했습니다.
 
-- 원본은 `personal-homepage/bid-tax-src.html`, `personal-homepage/dues-src.html`, `personal-homepage/lecture-recorder/src.html`이며 절차는 `personal-homepage/README.md`의 같은 제목 항목에 적어 두었습니다.
-- **주의**: 코드에서 클래스 이름을 문자열로 조합하면(`'bg-' + color` 같은 방식) 프리빌드 CSS에서 그 클래스가 빠집니다. 지금 세 앱은 완전한 클래스 문자열만 씁니다.
+- 원본: `personal-homepage/bid-tax-src.html`, `personal-homepage/dues-src.html`, `personal-homepage/lecture-recorder/src.html`
+- 설정: `tmp/twbuild/cfg_dues.js`(`darkMode: 'class'`, Pretendard), `cfg_lecture.js`(Inter·Noto Sans KR, notion 색)
+- 다시 만들 때(클래스 추가·변경 시):
+  ```bash
+  cd tmp/twbuild
+  npx tailwindcss -c cfg_dues.js    -i input.css -o dues.css    --minify
+  npx tailwindcss -c cfg_lecture.js -i input.css -o lecture.css --minify
+  npx tailwindcss -i input.css -o bidtax.css --content /workspace/personal-homepage/bid-tax-src.html --minify
+  ```
+  만든 CSS를 해당 원본의 `<style>` 안에 다시 넣고 `build_dues_public.py`·`build_lecture_public.py`·`build_bid_tax_page.py` → `firebase-hosting/build_sites.py` → `firebase deploy` 순서로 배포합니다.
+- **주의**: 클래스 이름을 코드에서 문자열로 조합하면(`'bg-' + color` 같은 방식) 프리빌드 CSS에 그 클래스가 빠집니다. 지금 세 앱은 모두 완전한 클래스 문자열만 씁니다.
 - 남은 것: `dues`·`lecture`의 `@babel/standalone`(브라우저 JSX 변환) 경고 — JSX를 미리 컴파일해야 사라집니다.
+
+## v7.0 — 보안 강화: v2 봉투 암호화 · 연속 실패 차단 · 접속 로그 뷰어 (2026-12-16)
+
+정호 님 요청(`"로그 정보를 설정 메뉴에서 추가"`, `"3중 4중으로 암호화"`, `"유출 상황을 미리 시뮬레이션"`)으로
+비서실·잠금 웹앱 8곳의 잠금 구조를 바꿨습니다.
+
+- **암호화 v2 (모든 잠금 페이지 공통)** — `personal-homepage/hp_crypto.py`
+  - `PBKDF2-SHA256 600,000회 ×2`(salt 두 개) → ① KEK 로 **랜덤 데이터 키(DEK)를 래핑**, ② K2 로 **바깥 겹**,
+    ③ DEK 로 **안쪽 겹** AES-256-GCM. 비밀번호 1회 대입에 PBKDF2 합 1,200,000회 + AES-GCM 3단계가 필요합니다.
+  - AAD 는 페이지별 고정(`pickle-office-v1`·`bid-v1`·`eunseong-study-v3` …) — 다른 페이지 암호문을 붙여도 안 열립니다.
+  - payload 는 `{v:2, iter:600000, layers:2, salt, wiv, wk, salt2, iv2, iv, ct}`. **v1(310,000회 한 겹)도 계속 열립니다**(`decrypt_text`·`GMLock.decrypt` 가 두 형식 모두 처리).
+- **브라우저측 공용 코어** — `personal-homepage/security/gm_lock_core.js` → `window.GMLock`
+  - `GMLock.decrypt(blob, password)` · `GMLock.guard(key)` · `GMLock.autoLock(ms, fn)` · `GMLock.fmtWait(ms)`
+  - 빌드할 때 각 껍데기의 `<script>__LOCK_CORE__</script>` 자리에 인라인되고, `index.html`(개발용)은 `<script src="security/gm_lock_core.js">` 로 읽습니다(build_single 이 인라인).
+- **연속 실패 차단** — 1회 1.2초 · 2회 2초 · **3회 30초** · 4회 2분 · **5회 5분** · 8회부터 30분. 남은 시간을 1초마다 안내하고 버튼을 잠급니다. localStorage 에 남아 새로고침해도 유지됩니다(`gm_lock_guard_<페이지>`).
+- **자동 잠금** — 입력이 없으면 비서실 15분 · 잠금 웹앱 10분 · 은성 스터디 20분 뒤 다시 잠그고, sessionStorage 비밀번호와 `gm_cloud_auth_v1` 을 지웁니다.
+- **⚙️ 설정 → 🔐 보안 · 접속 로그** — `homepage_login_logs` 를 **소유자 Firebase 인증(identitytoolkit) 후**에만 읽어
+  시각(KST)·대상(한글 라벨)·성공/실패·기기(ua)·리퍼러를 표로 보여 줍니다. 요약(최근/성공/실패/24시간)과 `실패만 보기` 토글.
+  계정·API 키는 비서실 암호문 안(`security.logViewer`, `build_single.py` 가 `secrets/secure_vault_firebase.json` 에서 주입)에만 있습니다.
+  토큰은 이 탭의 sessionStorage(`gm_office_sec_v1`)에만 두고 잠글 때 지웁니다.
+- **설정 본문 HTML 소독 강화** — `cleanCustomHtml` 이 DOMParser 로 `script·svg·iframe·srcdoc·template` 을 지우고
+  따옴표 없는 `on*`·`javascript:`/`vbscript:`/`data:text/html` URL 을 제거합니다(남이 준 설정 JSON 을 불러오는 경우 대비).
+- **재빌드 순서**
+  ```bash
+  python3 personal-homepage/build_bid_page.py        # bid-tax / estate / tm10 / sale-tax 도 같은 방식
+  python3 programs/daehang_extinction/build_encrypted_page.py
+  python3 personal-homepage/build_card_studio_page.py
+  python3 work_eunseong/build_eunseong_study_v3.py && cp work_eunseong/index.html homepage-repo/eunseong/index.html
+  python3 personal-homepage/build_single.py --password "$(cat secrets/homepage_vault_password.txt)"
+  cp tmp/drive_homepage/index.html homepage-repo/index.html
+  python3 personal-homepage/verify_no_plaintext.py && python3 personal-homepage/verify_tm10_plaintext.py
+  cp personal-homepage/{bid,sale-tax,bid-tax,estate,tm10}.html homepage-repo/
+  cp programs/daehang_extinction/daehang.html homepage-repo/daehang.html
+  python3 personal-homepage/firebase-hosting/build_sites.py bid daehang saletax bidtax estate tm10 card eunseong
+  cd personal-homepage/firebase-hosting && firebase deploy --only hosting --project vault-jh
+  ```
+- **검증** — `qa/test_lock_core.py`(10/10) · `qa/test_security_lock.py`(로컬 8앱) · `qa/test_live_sites.py`(실서비스 7/7) ·
+  `qa/test_eunseong_lock.py` · `qa/test_office_security.py`(로그 뷰어 12/12) · `qa/test_bypass.py`(우회·XSS) ·
+  `scripts/security_pentest.py`(Firestore 15/15) · `scripts/security_static_scan.py`(평문 24개 대상).
+  침투·한계 정리: `downloads/homepage_security_audit_20261216.md`, 스크린샷 `downloads/security_settings_log_viewer.png`.
+- **주의** — 쿨다운은 localStorage 기반이라 지우면 풀립니다. 실제 방어선은 PBKDF2 반복 횟수(시도당 1,200,000회)이고,
+  정적 호스팅이라 방문자 IP·단순 열람 기록(페이지를 열어본 것)은 수집할 수 없습니다.
