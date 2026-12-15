@@ -39,21 +39,12 @@ button[type=submit]:disabled{opacity:.65;cursor:progress}
 .msg{min-height:18px;margin:9px 0 0;font-size:12.5px;color:#b3261e;font-weight:600}
 .msg.is-info{color:var(--green)}
 .hint{margin:10px 0 0;font-size:11px;color:#8494a3;line-height:1.5}
-.home{display:inline-flex;align-items:center;gap:6px;margin-top:18px;padding:8px 14px;
-border:1px solid var(--line);border-radius:999px;background:#f8fbfe;color:var(--brand2);
-font-size:12.5px;font-weight:700;text-decoration:none}
-.home:hover{background:#eef5fc;border-color:#b9d3ec}
-.lock-links{display:inline-flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:18px}
-.lock-links .home{margin-top:0}
 .meta{margin:14px 0 0;font-size:11px;color:#9aa9b7}
 .view{height:100%;height:100dvh;display:flex;flex-direction:column;background:#0b1120}
 .view[hidden]{display:none}
 .bar{display:flex;align-items:center;gap:8px;padding:8px 10px calc(8px);
 background:linear-gradient(135deg,#0b1120,#1e3a5f);color:#fff;
 padding-top:calc(8px + env(safe-area-inset-top));flex:none}
-.bar-home{flex:none;color:#fff;text-decoration:none;font-size:12.5px;font-weight:700;
-background:rgba(255,255,255,.16);border-radius:999px;padding:6px 11px;white-space:nowrap}
-.bar-home:hover{background:rgba(255,255,255,.28)}
 .bar-title{flex:1;min-width:0;font-size:12.5px;font-weight:700;text-align:center;
 overflow:hidden;text-overflow:ellipsis;white-space:nowrap;opacity:.95}
 .bar button{flex:none;padding:6px 11px;font-size:12px;font-weight:700;color:#fff;
@@ -62,7 +53,7 @@ background:rgba(255,255,255,.16);border:0;border-radius:999px;cursor:pointer;whi
 #frame{flex:1;width:100%;border:0;display:block;background:#0b1120}
 .noscript{max-width:420px;margin:40px auto;padding:18px;background:#fff;border-radius:14px;
 border:1px solid var(--line);font-size:13px;color:var(--sub)}
-@media(max-width:420px){.bar-title{display:none}.bar-home{order:1}.bar button{order:3;margin-left:auto}}
+@media(max-width:420px){.bar-title{display:none}.bar button{order:3;margin-left:auto}}
 </style>
 </head>
 <body>
@@ -84,17 +75,12 @@ border:1px solid var(--line);font-size:13px;color:var(--sub)}
       <p class="msg" id="msg" role="status" aria-live="polite"></p>
       <p class="hint" id="hint">AES-256-GCM · PBKDF2-SHA256 310,000회. 비밀번호는 전송되지도, 저장되지도 않습니다.</p>
     </form>
-    <div class="lock-links">
-      <a class="home" href="./">🏠 홈으로</a>
-      <a class="home" href="./#office">🔒 비서실</a>
-    </div>
     <p class="meta">데이터 확인 프로그램 · GoodMondays</p>
   </div>
 </div>
 
 <div class="view" id="view" hidden>
   <header class="bar">
-    <a class="bar-home" href="./#office">🔒 비서실</a>
     <span class="bar-title">데이터 확인 프로그램 · SLEEVE 859541 TM10</span>
     <button id="relock" type="button">다시 잠그기</button>
   </header>
