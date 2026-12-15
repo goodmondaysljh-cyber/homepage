@@ -1121,14 +1121,28 @@
         return members.filter((m) => m.status === memberFilter);
       }, [members, memberFilter]);
 
+      // 미납 집계가 가능한 마지막 월 (2026-12-15 QA)
+      //   · 올해면 오늘 월까지, 과거 연도면 12월까지, 미래 연도면 0(집계·표시 없음)
+      //   · 오지 않은 달을 '미납'으로 세면 오해를 부르므로 '예정'으로 뺀다.
+      const unpaidWindow = useMemo(() => {
+        const now = new Date();
+        const thisYear = now.getFullYear();
+        const thisMonth = now.getMonth() + 1;
+        if (selectedYear > thisYear) return { lastMonth: 0, futureYear: true };
+        if (selectedYear === thisYear) return { lastMonth: thisMonth, futureYear: false };
+        return { lastMonth: 12, futureYear: false };
+      }, [selectedYear]);
+
       const unpaidMembers = useMemo(() => {
+        // 오늘 이후 월(미래 연도 포함)은 아직 청구 전이므로 미납으로 세지 않는다.
+        if (selectedMonth > unpaidWindow.lastMonth) return [];
         return members.filter((m) => {
           if (m.hidden || m.status !== 'active') return false;
           if (isBeforeJoinMonth(m, selectedYear, selectedMonth)) return false; // 가입 전 달은 청구 대상 아님
           const paid = Number(currentLedger.depositsByMember?.[m.name]?.[selectedMonth] || 0);
           return paid === 0;
         });
-      }, [members, currentLedger, selectedYear, selectedMonth]);
+      }, [members, currentLedger, selectedYear, selectedMonth, unpaidWindow]);
 
       // 회원별 미납 개월·금액 (선택 연도의 1월 ~ 기준월, 가입 연·월 이전 달은 제외)
       const getMemberUnpaidInfo = useCallback(
@@ -1136,25 +1150,23 @@
           if (!member || member.status !== 'active') return { months: 0, amount: 0 };
           const fee = Number(settings.monthlyFee || 10000);
           let months = 0;
-          for (let m = 1; m <= selectedMonth; m += 1) {
+          const lastMonth = Math.min(selectedMonth, unpaidWindow.lastMonth);
+          for (let m = 1; m <= lastMonth; m += 1) {
             if (isBeforeJoinMonth(member, selectedYear, m)) continue;
             const paid = Number(currentLedger.depositsByMember?.[member.name]?.[m] || 0);
             if (paid <= 0) months += 1;
           }
           return { months, amount: months * fee };
         },
-        [currentLedger, selectedYear, selectedMonth, settings.monthlyFee]
+        [currentLedger, selectedYear, selectedMonth, settings.monthlyFee, unpaidWindow]
       );
 
       // 월별 미납 현향 (1월 ~ 기준월)
       //   · 올해면 오늘 월까지, 과거 연도면 12월까지, 미래 연도면 0건
       //   · 가입 연·월 이전 달은 미납 집계에서 제외(입금표·기준 월 미납과 같은 규칙)
       const monthlyUnpaidOverview = useMemo(() => {
-        const now = new Date();
-        const thisYear = now.getFullYear();
-        const thisMonth = now.getMonth() + 1;
-        const lastMonth = selectedYear === thisYear ? thisMonth : selectedYear < thisYear ? 12 : 0;
         const fee = Number(settings.monthlyFee || 10000);
+        const lastMonth = unpaidWindow.lastMonth;
         const rows = [];
         for (let m = 1; m <= lastMonth; m += 1) {
           const targets = members.filter(
@@ -1174,7 +1186,7 @@
         const totalCount = rows.reduce((sum, r) => sum + r.count, 0);
         const totalAmount = rows.reduce((sum, r) => sum + r.amount, 0);
         return { rows, lastMonth, totalCount, totalAmount };
-      }, [members, currentLedger, selectedYear, settings.monthlyFee]);
+      }, [members, currentLedger, selectedYear, settings.monthlyFee, unpaidWindow]);
 
       // 추가 입금 모달에서 쓰는 가입 연·월 (대상 회원 기준)
       const extraDepMember = useMemo(
@@ -2464,9 +2476,9 @@ ${recentExp || '- 내역 없음'}
             </div>
           )}
 
-          {/* 관리자 비밀번호 입력 모달 */}
+          {/* 관리자 비밀번호 입력 모달 — 2026-12-15 QA: 뒤로 회원 명단·지출 내역이 비치지 않게 블러 */}
           {pinModalOpen && (
-            <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
+            <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-md flex items-center justify-center p-4">
               <div className="bg-white dark:bg-[#181B20] rounded-xl border border-gray-200 dark:border-gray-700 max-w-xs w-full p-5 shadow-lg space-y-4">
                 <div>
                   <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100">관리자 인증</h3>
@@ -3328,8 +3340,8 @@ ${recentExp || '- 내역 없음'}
                       <h2 className="text-sm font-semibold text-gray-900">
                         {selectedYear}년 {selectedMonth}월 미납 현황
                       </h2>
-                      <span className="px-2 py-0.5 rounded-full bg-gray-100 text-gray-700 text-xs font-medium tnum">
-                        {unpaidMembers.length}명
+                      <span className={`px-2 py-0.5 rounded-full text-xs font-medium tnum ${selectedMonth > unpaidWindow.lastMonth ? 'bg-blue-50 text-blue-700' : 'bg-gray-100 text-gray-700'}`}>
+                        {selectedMonth > unpaidWindow.lastMonth ? '예정' : `${unpaidMembers.length}명`}
                       </span>
                       <span className="hidden sm:inline text-[11px] text-gray-400">가입 연·월 이전 달 제외</span>
                     </div>
@@ -3342,7 +3354,12 @@ ${recentExp || '- 내역 없음'}
                     </button>
                   </div>
 
-                  {unpaidMembers.length === 0 ? (
+                  {selectedMonth > unpaidWindow.lastMonth ? (
+                    <div className="py-2.5 px-3.5 rounded-lg bg-blue-50/60 border border-blue-100 text-xs text-blue-800 flex items-center gap-2">
+                      <Icon name="check" className="w-4 h-4 text-blue-600 shrink-0" />
+                      <span>아직 오지 않은 달입니다 — 미납으로 집계하지 않고 「예정」으로 둡니다.</span>
+                    </div>
+                  ) : unpaidMembers.length === 0 ? (
                     <div className="py-2.5 px-3.5 rounded-lg bg-gray-50 border border-gray-100 text-xs text-gray-600 flex items-center gap-2">
                       <Icon name="check" className="w-4 h-4 text-emerald-600 shrink-0" />
                       <span>{selectedMonth}월 납부 대상 회원이 모두 회비를 납부했습니다.</span>
