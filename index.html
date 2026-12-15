@@ -1299,6 +1299,47 @@ html[data-theme="dark"] .inq-kind { color: var(--green); }
 .inq-lock .vault-field .btn { padding-inline: 14px; min-width: 68px; white-space: nowrap; }
 .inq-private { display: flex; flex-direction: column; gap: 8px; }
 .inq-private[hidden], .inq-lock[hidden] { display: none; }
+
+/* 🔐 보안 · 접속 로그 뷰어 (비서실 ⚙️ 설정 안) */
+.seclog-bar { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.seclog-status { font-size: 0.72rem; color: var(--ink-mute); line-height: 1.4; }
+.seclog-status.is-ok { color: var(--green); }
+.seclog-summary {
+  font-size: 0.72rem; font-weight: 700; color: var(--ink-soft);
+  background: var(--surface-2, #f6f7f4); border: 1px solid var(--line-2);
+  border-radius: 8px; padding: 7px 9px;
+}
+.seclog-table { border: 1px solid var(--line-2); border-radius: 10px; overflow: hidden; }
+.seclog-head, .seclog-row {
+  display: grid; grid-template-columns: 108px 96px 52px minmax(0, 1.1fr) minmax(0, 1fr);
+  gap: 8px; align-items: center; padding: 7px 10px; font-size: 0.71rem;
+}
+.seclog-head {
+  background: var(--surface-2, #f6f7f4); color: var(--ink-mute);
+  font-weight: 700; border-bottom: 1px solid var(--line-2);
+}
+.seclog-rows { max-height: 320px; overflow-y: auto; }
+.seclog-row { border-top: 1px solid var(--line-2); color: var(--ink-soft); }
+.seclog-row:first-child { border-top: 0; }
+.seclog-when { font-variant-numeric: tabular-nums; color: var(--ink-soft); white-space: nowrap; }
+.seclog-page { font-weight: 700; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.seclog-result { font-weight: 700; }
+.seclog-row.is-ok .seclog-result { color: var(--green); }
+.seclog-row.is-fail .seclog-result { color: var(--clay); }
+.seclog-ua, .seclog-ref { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.seclog-empty { margin: 10px; font-size: 0.74rem; color: var(--ink-mute); }
+.seclog-note { margin: 2px 0 0; }
+#seclog-fail-only.is-on { border-color: var(--clay); color: var(--clay); }
+html[data-theme="dark"] .seclog-summary, html[data-theme="dark"] .seclog-head { background: #1d2422; }
+@media (max-width: 560px) {
+  .seclog-head { display: none; }
+  .seclog-row { grid-template-columns: 1fr auto; grid-auto-rows: min-content; gap: 2px 8px; padding: 9px 10px; }
+  .seclog-when { grid-column: 1; }
+  .seclog-page { grid-column: 1; }
+  .seclog-result { grid-column: 2; grid-row: 1; text-align: right; }
+  .seclog-ua { grid-column: 1 / -1; font-size: 0.68rem; }
+  .seclog-ref { grid-column: 1 / -1; font-size: 0.68rem; color: var(--ink-mute); }
+}
 </style>
 <script>
   // Apply the saved theme before first paint to avoid a flash.
@@ -2186,6 +2227,25 @@ html[data-theme="dark"] .inq-kind { color: var(--green); }
         </div>
         <p class="vsec-note" id="settings-saved" role="status" aria-live="polite"></p>
       </section>
+
+      <!-- 🔐 보안 · 접속 로그 — 소유자 Firebase 인증 후에만 읽힌다 -->
+      <section class="vsec-block" aria-labelledby="set-log-title" id="security-log-block">
+        <h4 id="set-log-title">🔐 보안 · 접속 로그</h4>
+        <p class="vsec-note">비서실과 잠금 웹앱(판별기 · 매도·세금 · 경매 손익 · 전자입찰 · 부동산 · 데이터 확인 · 명함 · 은성 스터디)에 누군가 <strong>비밀번호를 넣어 잠금을 시도한 기록</strong>입니다. 소유자 Firebase 계정으로 인증한 뒤에만 읽히고, 비밀번호 자체는 어디에도 남지 않습니다.</p>
+        <div class="seclog-bar">
+          <button class="btn btn-primary btn-sm" id="seclog-load" type="button">로그 불러오기</button>
+          <button class="btn btn-ghost btn-sm" id="seclog-fail-only" type="button" aria-pressed="false">실패만 보기</button>
+          <span class="seclog-status" id="seclog-status" role="status" aria-live="polite"></span>
+        </div>
+        <div class="seclog-summary" id="seclog-summary" hidden></div>
+        <div class="seclog-table" id="seclog-table" hidden>
+          <div class="seclog-head" aria-hidden="true">
+            <span>시각 (KST)</span><span>대상</span><span>결과</span><span>기기</span><span>리퍼러</span>
+          </div>
+          <div class="seclog-rows" id="seclog-rows"></div>
+        </div>
+        <p class="vsec-note seclog-note" id="seclog-note">정적 페이지(GitHub Pages · Firebase Hosting)라 <strong>방문자 IP</strong>와 <strong>단순 페이지 열람 기록</strong>은 서버 없이 수집할 수 없습니다. 기록되는 것은 비밀번호를 넣어 잠금을 시도한 순간의 시각 · 페이지 · 성공/실패 · 기기(브라우저 요약) · 리퍼러뿐입니다.</p>
+      </section>
     </div>
   </div>
 </div>
@@ -2222,8 +2282,179 @@ html[data-theme="dark"] .inq-kind { color: var(--green); }
   </div>
 </div>
 
-<!-- Encrypted private dashboard. Replaced by build_single.py with salt/iv/ciphertext. -->
-<script type="application/json" id="pickle-vault">{"v":1,"kdf":"PBKDF2-SHA256","iter":310000,"aad":"pickle-office-v1","salt":"48ETq39LzN9znnwe2e7cIw==","iv":"Q7EjsIiYCxGqnXz3","ct":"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"}</script>
+<!-- Encrypted private dashboard. Replaced by build_single.py with salts/ivs/ciphertext. -->
+<script type="application/json" id="pickle-vault">{"v":2,"kdf":"PBKDF2-SHA256","iter":600000,"layers":2,"aad":"pickle-office-v1","salt":"6FaVvNcWYl8nDriqXwrwHQ==","wiv":"+IAYYgVS4OSKL4de","wk":"z28VaPpCWekYJ9D3s0g8J+yEh/QOSp5dbRpxgD7FQKhX4CAsKWbCimGEQt3kF73w","salt2":"0OtPxW5RbabWxSUDqPrr4A==","iv2":"e4TKZO0Hca7qFIQs","iv":"4nH7+SQpEjB0iGZf","ct":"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","sha256":"e9d6a5c8ee5289ef7139d29a26f623bbb3c014a812a53260abd762ca5bc6deed","bytes":6018}</script>
+<!-- 잠금 코어(v1/v2 복호화 · 연속 실패 차단 · 자동 잠금) — 빌드할 때 인라인된다 -->
+<script>
+/*! GoodMondays 잠금 코어 (v2) — 홈페이지·잠금 웹앱이 함께 쓰는 복호화·차단 모듈
+ *
+ *  v1: PBKDF2-SHA256(310,000) → AES-256-GCM 한 겹        (예전 배포본 호환용)
+ *  v2: PBKDF2-SHA256(600,000) ×2 + 데이터 키 래핑 + AES-256-GCM 2겹
+ *
+ *  · GMLock.decrypt(blob, password)  → 복호화된 문자열(Promise)
+ *  · GMLock.guard(key)               → 연속 실패 쿨다운(3회 30초 · 5회 5분 · 8회 30분)
+ *  · GMLock.autoLock(ms, onLock)     → 자동 잠금(입력이 없으면 잠금)
+ *
+ *  비밀번호는 어디로도 전송·저장하지 않는다. 이 파일에는 비밀 값이 없다.
+ */
+(function (global) {
+  'use strict';
+
+  var SUBTLE = global.crypto && global.crypto.subtle;
+  var ITER_V1 = 310000;
+  var ITER_V2 = 600000;
+
+  function b64ToBytes(text) {
+    var bin = global.atob(text), out = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+    return out;
+  }
+
+  function enc(text) { return new TextEncoder().encode(text == null ? '' : String(text)); }
+
+  function derive(password, saltB64, iterations) {
+    return SUBTLE.importKey('raw', enc(password), 'PBKDF2', false, ['deriveKey'])
+      .then(function (base) {
+        return SUBTLE.deriveKey(
+          { name: 'PBKDF2', salt: b64ToBytes(saltB64), iterations: iterations || ITER_V2, hash: 'SHA-256' },
+          base, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
+      });
+  }
+
+  function openGcm(key, ivB64, data, aad) {
+    var text = (typeof data === 'string') ? b64ToBytes(data) : data;
+    return SUBTLE.decrypt(
+      { name: 'AES-GCM', iv: b64ToBytes(ivB64), additionalData: enc(aad), tagLength: 128 },
+      key, text);
+  }
+
+  function decrypt(blob, password) {
+    if (!blob || !blob.ct) return Promise.reject(new Error('no-payload'));
+    if (!SUBTLE) return Promise.reject(new Error('unsupported'));
+    var aad = blob.aad || '';
+    var iterations = blob.iter || ITER_V2;
+
+    if (!blob.wk || Number(blob.v || 1) < 2) {
+      return derive(password, blob.salt, iterations)
+        .then(function (key) { return openGcm(key, blob.iv, blob.ct, aad); })
+        .then(function (plain) { return new TextDecoder().decode(plain); });
+    }
+
+    /* v2: 두 개의 PBKDF2 를 함께 돌린 뒤, 바깥 겹 → 래핑된 데이터 키 → 안쪽 겹 순서로 푼다. */
+    return Promise.all([
+      derive(password, blob.salt2, iterations),
+      derive(password, blob.salt, iterations)
+    ]).then(function (keys) {
+      return openGcm(keys[0], blob.iv2, blob.ct, aad + '|outer').then(function (inner) {
+        return openGcm(keys[1], blob.wiv, blob.wk, aad + '|dek').then(function (dekRaw) {
+          return SUBTLE.importKey('raw', dekRaw, { name: 'AES-GCM' }, false, ['decrypt'])
+            .then(function (dek) { return openGcm(dek, blob.iv, inner, aad); });
+        });
+      });
+    }).then(function (plain) { return new TextDecoder().decode(plain); });
+  }
+
+  /* ---------------- 연속 실패 차단 ----------------
+     1~2회: 짧은 지연(1.2초·2.0초) / 3회: 30초 / 4회: 2분 / 5~7회: 5분 / 8회부터: 30분.
+     실패 횟수는 이 브라우저(localStorage)에 남아 새로고침해도 유지된다.
+     ※ 서버가 없는 정적 페이지라, 저장소를 지울 수 있는 공격자에게는 이 잠금이 아니라
+       PBKDF2 반복 횟수(오프라인 대입 비용)가 실제 방어선이다. 이 기능은 어깨너머·습득 기기 대응이다. */
+  var POLICY = [
+    { n: 3, ms: 30000 },
+    { n: 4, ms: 120000 },
+    { n: 5, ms: 300000 },
+    { n: 8, ms: 1800000 }
+  ];
+
+  function guard(key) {
+    var storeKey = key || 'gm_lock_guard_v1';
+
+    function read() {
+      try { return JSON.parse(global.localStorage.getItem(storeKey) || '{}') || {}; }
+      catch (e) { return {}; }
+    }
+    function write(state) {
+      try { global.localStorage.setItem(storeKey, JSON.stringify(state)); } catch (e) {}
+    }
+    function remaining() {
+      var state = read();
+      var left = Number(state.until || 0) - Date.now();
+      return left > 0 ? left : 0;
+    }
+    function count() { return Number(read().n || 0); }
+    function fail() {
+      var state = read();
+      var n = Number(state.n || 0) + 1;
+      var waitMs = n >= 3 ? 1200 : 0;
+      for (var i = 0; i < POLICY.length; i++) {
+        if (n >= POLICY[i].n) waitMs = POLICY[i].ms;
+      }
+      if (n === 1) waitMs = 1200;
+      if (n === 2) waitMs = 2000;
+      write({ n: n, until: Date.now() + waitMs, at: Date.now() });
+      return { count: n, waitMs: waitMs };
+    }
+    function reset() { write({ n: 0, until: 0 }); }
+    return { remaining: remaining, count: count, fail: fail, reset: reset };
+  }
+
+  function fmtWait(ms) {
+    var sec = Math.ceil(Math.max(0, ms) / 1000);
+    if (sec <= 60) return sec + '초';
+    var min = Math.ceil(sec / 60);
+    if (min < 60) return min + '분';
+    var hour = Math.floor(min / 60), rest = min % 60;
+    return hour + '시간' + (rest ? ' ' + rest + '분' : '');
+  }
+
+  /* ---------------- 자동 잠금 ----------------
+     idleMs 동안 입력(포인터·키·스크롤)이 없으면 onLock() 을 부른다.
+     탭이 가려진 동안 타이머가 느려져도, 다시 돌아온 첫 입력에서 경과를 계산해 바로 잠근다. */
+  function autoLock(idleMs, onLock) {
+    var events = ['pointerdown', 'keydown', 'touchstart', 'wheel', 'scroll', 'focus'];
+    var last = Date.now();
+    var timer = null;
+    var stopped = false;
+
+    function arm() {
+      if (stopped) return;
+      if (timer) global.clearTimeout(timer);
+      var left = Math.max(600, idleMs - (Date.now() - last));
+      timer = global.setTimeout(check, left);
+    }
+    function check() {
+      if (stopped) return;
+      if (Date.now() - last >= idleMs) { stopped = true; onLock(); return; }
+      arm();
+    }
+    function touch() {
+      if (stopped) return;
+      if (Date.now() - last >= idleMs) { stopped = true; onLock(); return; }
+      last = Date.now();
+      arm();
+    }
+    events.forEach(function (name) {
+      global.document.addEventListener(name, touch, { passive: true, capture: true });
+    });
+    arm();
+
+    return {
+      touch: function () { last = Date.now(); },
+      stop: function () { stopped = true; if (timer) global.clearTimeout(timer); }
+    };
+  }
+
+  global.GMLock = {
+    decrypt: decrypt,
+    guard: guard,
+    autoLock: autoLock,
+    fmtWait: fmtWait,
+    b64ToBytes: b64ToBytes,
+    supported: !!SUBTLE,
+    version: 2
+  };
+})(window);
+</script>
 <script>
 /* =========================================================
    GoodMondays · personal homepage (v3)
@@ -3335,6 +3566,9 @@ html[data-theme="dark"] .inq-kind { color: var(--green); }
   var vaultRelock = document.getElementById('vault-relock');
   var vaultData = null;
   var vaultAttempts = 0;
+  var vaultGuard = (window.GMLock ? GMLock.guard('gm_lock_guard_office') : null);
+  var vaultIdle = null;
+  var OFFICE_AUTO_LOCK_MS = 15 * 60 * 1000;   /* 15분 입력이 없으면 비서실을 다시 잠근다 */
   /* 아카이브 연결 잠금 상태를 비서실 잠금과 맞춰 주는 훅 (아래 연결 잠금 블록에서 채운다) */
   var gateSync = function () {};
   var linkGateOpen = false;
@@ -3406,6 +3640,30 @@ html[data-theme="dark"] .inq-kind { color: var(--green); }
     } catch (e) {}
   }
 
+  /* 연속 실패 쿨다운 — 남은 시간 동안 입력을 잠그고 1초마다 남은 시간을 보여 준다. */
+  var vaultCooldownTimer = null;
+  function showVaultCooldown() {
+    if (!vaultGuard) return false;
+    var left = vaultGuard.remaining();
+    if (left <= 0) return false;
+    vaultBusy(true);
+    if (vaultCooldownTimer) window.clearInterval(vaultCooldownTimer);
+    vaultSay('연속 실패로 잠시 잠겼습니다. ' + GMLock.fmtWait(left) + ' 뒤에 다시 시도할 수 있습니다.');
+    vaultCooldownTimer = window.setInterval(function () {
+      var rest = vaultGuard.remaining();
+      if (rest <= 0) {
+        window.clearInterval(vaultCooldownTimer);
+        vaultCooldownTimer = null;
+        vaultBusy(false);
+        vaultSay('다시 시도할 수 있습니다.', true);
+        if (vaultInput) vaultInput.focus();
+        return;
+      }
+      vaultSay('연속 실패로 잠시 잠겼습니다. ' + GMLock.fmtWait(rest) + ' 뒤에 다시 시도할 수 있습니다.');
+    }, 1000);
+    return true;
+  }
+
   function vaultSay(text, info) {
     if (!vaultMsg) return;
     vaultMsg.textContent = text || '';
@@ -3418,47 +3676,11 @@ html[data-theme="dark"] .inq-kind { color: var(--green); }
     vaultBtn.textContent = on ? '확인 중…' : '잠금 해제';
   }
 
-  function b64ToBytes(b64) {
-    var bin = window.atob(b64);
-    var out = new Uint8Array(bin.length);
-    for (var i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
-    return out;
-  }
-
-  function el(tag, cls, text) {
-    var node = document.createElement(tag);
-    if (cls) node.className = cls;
-    if (text !== undefined && text !== null) node.textContent = String(text);
-    return node;
-  }
-
-  async function deriveVaultKey(password, salt, iterations) {
-    var enc = new TextEncoder();
-    var base = await window.crypto.subtle.importKey('raw', enc.encode(password), 'PBKDF2', false, ['deriveKey']);
-    return window.crypto.subtle.deriveKey(
-      { name: 'PBKDF2', salt: salt, iterations: iterations || 310000, hash: 'SHA-256' },
-      base,
-      { name: 'AES-GCM', length: 256 },
-      false,
-      ['decrypt']
-    );
-  }
-
   async function decryptVault(password, blob) {
-    if (!window.crypto || !window.crypto.subtle || !blob || !blob.ct) throw new Error('unsupported');
-    var enc = new TextEncoder();
-    var key = await deriveVaultKey(password, b64ToBytes(blob.salt), blob.iter);
-    var plain = await window.crypto.subtle.decrypt(
-      {
-        name: 'AES-GCM',
-        iv: b64ToBytes(blob.iv),
-        additionalData: enc.encode(blob.aad || ''),
-        tagLength: 128
-      },
-      key,
-      b64ToBytes(blob.ct)
-    );
-    return JSON.parse(new TextDecoder().decode(plain));
+    if (!window.GMLock || !GMLock.supported || !blob || !blob.ct) throw new Error('unsupported');
+    /* v1(310,000회 한 겹)과 v2(600,000회 ×2 + 데이터 키 래핑 + 2겹)를 모두 읽는다. */
+    var text = await GMLock.decrypt(blob, password);
+    return JSON.parse(text);
   }
 
   function vaultItems(listEl, items, checkable) {
@@ -3564,6 +3786,8 @@ html[data-theme="dark"] .inq-kind { color: var(--green); }
   }
 
   function lockVault(message) {
+    if (vaultIdle) { vaultIdle.stop(); vaultIdle = null; }
+    stopSecurityToken();
     vaultData = null;
     forgetOfficeSession();
     clearVaultLinks();
@@ -3617,6 +3841,7 @@ html[data-theme="dark"] .inq-kind { color: var(--green); }
       vaultSay('암호화된 데이터를 찾지 못했습니다. 빌드된 단일 index.html로 열어 주세요.');
       return Promise.resolve(false);
     }
+    if (vaultGuard && vaultGuard.remaining() > 0) { showVaultCooldown(); return Promise.resolve(false); }
     vaultSay('');
     vaultBusy(true);
     var logPage = opts.logPage || 'office';
@@ -3634,15 +3859,16 @@ html[data-theme="dark"] .inq-kind { color: var(--green); }
         vaultSay('이 탭에 남아 있던 비서실 세션이 만료되었습니다. 비밀번호를 다시 넣어 주세요.');
         return false;
       }
-      vaultAttempts += 1;
-      var wait = Math.min(400 + vaultAttempts * 500, 2600);
+      var result = vaultGuard ? vaultGuard.fail() : { count: ++vaultAttempts, waitMs: 1500 };
       return new Promise(function (resolve) {
         window.setTimeout(function () {
+          if (vaultCooldownTimer) { resolve(false); return; }
           vaultBusy(false);
           if (vaultInput) { vaultInput.value = ''; vaultInput.focus(); }
-          vaultSay('비밀번호가 맞지 않습니다.' + (vaultAttempts > 2 ? ' (' + vaultAttempts + '회 실패)' : ''));
+          vaultSay('비밀번호가 맞지 않습니다.' + (result.count > 1 ? ' (' + result.count + '회 실패)' : ''));
           resolve(false);
-        }, wait);
+        }, Math.max(300, Math.min(result.waitMs, 2600)));
+        if (result.waitMs >= 30000) window.setTimeout(showVaultCooldown, 400);
       });
     });
   }
@@ -3654,7 +3880,18 @@ html[data-theme="dark"] .inq-kind { color: var(--green); }
     unlockVault(saved, { auto: true, silent: true });
   }
 
+  /* 자동 잠금 — 15분 동안 조작이 없으면 비서실을 다시 잠근다(탭을 닫으면 세션도 사라진다). */
+  function startVaultAutoLock() {
+    if (!window.GMLock) return;
+    if (vaultIdle) vaultIdle.stop();
+    vaultIdle = GMLock.autoLock(OFFICE_AUTO_LOCK_MS, function () {
+      vaultIdle = null;
+      lockVault('15분 동안 조작이 없어 비서실을 다시 잠갔습니다.');
+    });
+  }
+
   if (vaultForm && vaultLock && vaultPanel) {
+    showVaultCooldown();
     if (!window.crypto || !window.crypto.subtle) {
       vaultSay('이 브라우저에서는 암호화된 비서실을 열 수 없습니다. 최신 Chrome·Edge·Safari로 열어 주세요.');
     }
@@ -3982,6 +4219,278 @@ html[data-theme="dark"] .inq-kind { color: var(--green); }
         copyToClipboard(text, newPwCopy);
       });
     }
+  }
+
+  /* ---------------- 🔐 보안 · 접속 로그 뷰어 ----------------
+     비서실(⚙️ 설정) 안에서 Firestore `homepage_login_logs` 를 읽어 보여 준다.
+       · 읽기 전에 **소유자 Firebase 계정으로 로그인**한다(identitytoolkit 비밀번호 로그인).
+         계정·API 키는 암호화된 비서실 payload 안(security.logViewer)에만 있다.
+       · 받은 idToken 은 이 탭의 sessionStorage 에만 두고 55분 뒤 새로 받는다.
+       · 조회는 로그가 남긴 것과 같은 필드만 쓴다(ts·page·status·ua·ref).
+       · 비인증 읽기는 Firestore 규칙이 계속 403 으로 막는다 — 여기서도 인증 없이는 시도하지 않는다. */
+  var SEC_TOKEN_KEY = 'gm_office_sec_v1';
+  var SEC_COLLECTION = 'homepage_login_logs';
+  var SEC_PAGE_LABELS = {
+    office: '비서실',
+    daehang: '대항력 판별기',
+    'sale-tax': '매도·세금',
+    'bid-tax': '경매 손익 계산기',
+    bid: '전자입찰',
+    tm10: '데이터 확인',
+    estate: '부동산 계산기',
+    'archive-link': '아카이브 연결',
+    dues: '회비 정산기'
+  };
+  var secLogBtn = document.getElementById('seclog-load');
+  var secLogFailBtn = document.getElementById('seclog-fail-only');
+  var secLogStatus = document.getElementById('seclog-status');
+  var secLogSummary = document.getElementById('seclog-summary');
+  var secLogTable = document.getElementById('seclog-table');
+  var secLogRows = document.getElementById('seclog-rows');
+  var secToken = { idToken: '', refreshToken: '', exp: 0, uid: '' };
+  var secRows = [];
+  var secFailOnly = false;
+
+  function secConfig() {
+    var sec = (vaultData && vaultData.security) || {};
+    var cfg = sec.logViewer || null;
+    if (!cfg || !cfg.apiKey || !cfg.email || !cfg.password) return null;
+    return cfg;
+  }
+
+  function secSay(text, info) {
+    if (!secLogStatus) return;
+    secLogStatus.textContent = text || '';
+    secLogStatus.classList.toggle('is-ok', !!info);
+  }
+
+  function readSecToken() {
+    try { return JSON.parse(window.sessionStorage.getItem(SEC_TOKEN_KEY) || 'null'); }
+    catch (e) { return null; }
+  }
+
+  function writeSecToken(token) {
+    try {
+      if (!token || !token.idToken) window.sessionStorage.removeItem(SEC_TOKEN_KEY);
+      else window.sessionStorage.setItem(SEC_TOKEN_KEY, JSON.stringify(token));
+    } catch (e) {}
+  }
+
+  function stopSecurityToken() {
+    secToken = { idToken: '', refreshToken: '', exp: 0, uid: '' };
+    secRows = [];
+    writeSecToken(null);
+  }
+
+  /* 소유자 인증: 캐시된 토큰 → refresh token → 비밀번호 로그인 순서 */
+  function secAuthenticate(force) {
+    var cfg = secConfig();
+    if (!cfg) return Promise.reject(new Error('no-config'));
+    var now = Date.now();
+    if (!force) {
+      if (secToken.idToken && secToken.exp - 60000 > now) return Promise.resolve(secToken);
+      var saved = readSecToken();
+      if (saved && saved.idToken) secToken = saved;
+      if (secToken.idToken && secToken.exp - 60000 > now) return Promise.resolve(secToken);
+    }
+
+    var refresh = (!force && secToken.refreshToken) ? secToken.refreshToken : '';
+    var url = refresh
+      ? 'https://securetoken.googleapis.com/v1/token?key=' + encodeURIComponent(cfg.apiKey)
+      : 'https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=' + encodeURIComponent(cfg.apiKey);
+    var body = refresh
+      ? { grant_type: 'refresh_token', refresh_token: refresh }
+      : { email: cfg.email, password: cfg.password, returnSecureToken: true };
+
+    return fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body)
+    }).then(function (res) {
+      return res.json().catch(function () { return {}; }).then(function (data) {
+        if (!res.ok) {
+          var err = new Error('auth-' + res.status);
+          err.status = res.status;
+          err.code = (data && data.error && data.error.message) || '';
+          throw err;
+        }
+        return data;
+      });
+    }).then(function (data) {
+      var idToken = data.idToken || data.access_token || '';
+      var refreshToken = data.refreshToken || data.refresh_token || refresh;
+      var expires = Number(data.expiresIn || data.expires_in || 3600);
+      if (!idToken) throw new Error('auth-empty');
+      secToken = {
+        idToken: idToken,
+        refreshToken: refreshToken,
+        exp: Date.now() + expires * 1000,
+        uid: data.localId || data.user_id || cfg.uid || ''
+      };
+      writeSecToken(secToken);
+      return secToken;
+    });
+  }
+
+  function secQuery(token, cfg) {
+    var url = 'https://firestore.googleapis.com/v1/projects/' +
+      encodeURIComponent(cfg.project || 'vault-jh') +
+      '/databases/(default)/documents:runQuery';
+    var payload = {
+      structuredQuery: {
+        from: [{ collectionId: cfg.collection || SEC_COLLECTION }],
+        orderBy: [{ field: { fieldPath: 'ts' }, direction: 'DESCENDING' }],
+        limit: 200
+      }
+    };
+    return fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token.idToken },
+      body: JSON.stringify(payload)
+    }).then(function (res) {
+      return res.json().catch(function () { return []; }).then(function (data) {
+        if (!res.ok) {
+          var err = new Error('read-' + res.status);
+          err.status = res.status;
+          err.detail = data;
+          throw err;
+        }
+        return Array.isArray(data) ? data : [];
+      });
+    }).then(function (rows) {
+      return rows.filter(function (row) { return row && row.document; }).map(function (row) {
+        var f = row.document.fields || {};
+        var get = function (key) { return (f[key] && f[key].stringValue) || ''; };
+        return {
+          ts: get('ts'),
+          page: get('page'),
+          status: get('status'),
+          ua: get('ua'),
+          ref: get('ref'),
+          created: row.document.createTime || ''
+        };
+      });
+    });
+  }
+
+  function kst(iso) {
+    if (!iso) return '—';
+    var date = new Date(iso);
+    if (isNaN(date.getTime())) return iso;
+    try {
+      var parts = new Intl.DateTimeFormat('ko-KR', {
+        timeZone: 'Asia/Seoul', year: 'numeric', month: '2-digit', day: '2-digit',
+        hour: '2-digit', minute: '2-digit', hour12: false
+      }).formatToParts(date).reduce(function (acc, part) {
+        acc[part.type] = part.value;
+        return acc;
+      }, {});
+      return parts.year + '-' + parts.month + '-' + parts.day + ' ' + parts.hour + ':' + parts.minute;
+    } catch (e) {
+      return iso;
+    }
+  }
+
+  function refHost(ref) {
+    if (!ref) return '—';
+    try {
+      var url = new URL(ref);
+      return url.hostname + (url.pathname && url.pathname !== '/' ? url.pathname : '');
+    } catch (e) {
+      return String(ref).slice(0, 48);
+    }
+  }
+
+  function secRender() {
+    if (!secLogRows) return;
+    var shown = secFailOnly ? secRows.filter(function (r) { return r.status !== 'success'; }) : secRows;
+    secLogRows.textContent = '';
+    if (!shown.length) {
+      var empty = el('p', 'seclog-empty', secRows.length ? '조건에 맞는 기록이 없습니다.' : '아직 기록이 없습니다.');
+      secLogRows.appendChild(empty);
+    }
+    shown.slice(0, 100).forEach(function (row) {
+      var line = el('div', 'seclog-row' + (row.status === 'success' ? ' is-ok' : ' is-fail'));
+      line.appendChild(el('span', 'seclog-when', kst(row.ts || row.created)));
+      line.appendChild(el('span', 'seclog-page', SEC_PAGE_LABELS[row.page] || row.page || '—'));
+      line.appendChild(el('span', 'seclog-result', row.status === 'success' ? '성공' : (row.status === 'fail' ? '실패' : row.status || '—')));
+      line.appendChild(el('span', 'seclog-ua', row.ua || '—'));
+      line.appendChild(el('span', 'seclog-ref', refHost(row.ref)));
+      secLogRows.appendChild(line);
+    });
+
+    var ok = secRows.filter(function (r) { return r.status === 'success'; }).length;
+    var fail = secRows.filter(function (r) { return r.status === 'fail'; }).length;
+    var dayAgo = Date.now() - 24 * 3600 * 1000;
+    var recent = secRows.filter(function (r) {
+      var t = new Date(r.ts || r.created).getTime();
+      return !isNaN(t) && t >= dayAgo;
+    }).length;
+    if (secLogSummary) {
+      secLogSummary.hidden = false;
+      secLogSummary.textContent = '최근 ' + secRows.length + '건 · 성공 ' + ok + ' · 실패 ' + fail +
+        ' · 최근 24시간 ' + recent + '건' + (shown.length !== secRows.length ? ' (실패만 ' + shown.length + '건 표시)' : '');
+    }
+    if (secLogTable) secLogTable.hidden = false;
+  }
+
+  function secLoad() {
+    var cfg = secConfig();
+    if (!cfg) {
+      secSay('보안 설정을 찾지 못했습니다. 배포된 단일 index.html로 열어 주세요.');
+      return;
+    }
+    if (secLogBtn) { secLogBtn.disabled = true; secLogBtn.textContent = '불러오는 중…'; }
+    secSay('소유자 인증 → 로그 조회 중…');
+    secAuthenticate(false)
+      .then(function (token) { return secQuery(token, cfg); })
+      .catch(function (err) {
+        if (err && err.status === 401 && !err.__retried) {
+          var retry = new Error(err.message);
+          retry.__retried = true;
+          return secAuthenticate(true).then(function (token) { return secQuery(token, cfg); });
+        }
+        throw err;
+      })
+      .then(function (rows) {
+        secRows = rows;
+        secRender();
+        secSay('불러왔습니다 · ' + rows.length + '건' + (rows.length ? '' : ' (아직 기록 없음)'), true);
+      })
+      .catch(function (err) {
+        var code = (err && (err.code || '')) + '';
+        if (/EMAIL_NOT_FOUND|INVALID_PASSWORD|INVALID_LOGIN_CREDENTIALS/.test(code)) {
+          secSay('소유자 인증에 실패했습니다(Firebase 계정 정보 확인 필요).');
+        } else if (/QUOTA_EXCEEDED|TOO_MANY_ATTEMPTS/.test(code)) {
+          secSay('Firebase 로그인 시도가 잠시 제한되었습니다. 잠시 뒤 다시 눌러 주세요.');
+        } else if (err && err.status === 403) {
+          secSay('읽기가 거부되었습니다(소유자 UID 규칙 확인).');
+        } else if (err && err.status === 401) {
+          secSay('소유자 인증이 만료되었습니다. 다시 눌러 주세요.');
+        } else if (err && err.message === 'no-config') {
+          secSay('보안 설정을 찾지 못했습니다.');
+        } else if (err && err.message === 'auth-empty') {
+          secSay('인증 응답이 비어 있습니다. 다시 시도해 주세요.');
+        } else {
+          secSay('로그를 불러오지 못했습니다(' + ((err && err.message) || '알 수 없는 오류') + ').');
+        }
+      })
+      .then(function () {
+        if (secLogBtn) { secLogBtn.disabled = false; secLogBtn.textContent = '새로고침'; }
+      });
+  }
+
+  if (secLogBtn) {
+    secLogBtn.addEventListener('click', secLoad);
+  }
+  if (secLogFailBtn) {
+    secLogFailBtn.addEventListener('click', function () {
+      secFailOnly = !secFailOnly;
+      secLogFailBtn.setAttribute('aria-pressed', String(secFailOnly));
+      secLogFailBtn.classList.toggle('is-on', secFailOnly);
+      secLogFailBtn.textContent = secFailOnly ? '전체 보기' : '실패만 보기';
+      secRender();
+    });
   }
 
   /* ---------------- ⚙️ 홈페이지 설정 ----------------
