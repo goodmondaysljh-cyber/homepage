@@ -320,14 +320,11 @@
                 </div>
               </div>
 
-              <div id="bike-route-box" class="bg-slate-900/95 border border-emerald-500/60 rounded-xl px-2.5 py-2 shadow-lg pointer-events-auto space-y-1.5">
+              <div id="bike-route-box" class="bg-slate-900/95 border border-emerald-500/60 rounded-xl px-2.5 py-2 shadow-lg pointer-events-auto">
                 <div class="flex items-center gap-1.5">
-                  <select id="route-start" aria-label="출발지" class="flex-1 min-w-0 bg-slate-800 border border-slate-600 text-white text-[11px] font-bold rounded-lg px-1.5 py-1.5"></select>
-                  <span class="text-emerald-300 text-[11px] font-black shrink-0">→</span>
-                  <select id="route-end" aria-label="도착지" class="flex-1 min-w-0 bg-slate-800 border border-slate-600 text-white text-[11px] font-bold rounded-lg px-1.5 py-1.5"></select>
-                  <button id="btn-bike-route" type="button" class="shrink-0 bg-emerald-500 text-slate-950 text-[11px] font-black rounded-lg px-2.5 py-1.5 active:scale-95">자전거 경로 조회</button>
+                  <div id="bike-route-status" class="flex-1 min-w-0 text-[11px] font-bold text-slate-200 leading-snug">선택한 코스의 자전거도로를 불러오는 중입니다…</div>
+                  <button id="btn-course-route-refresh" type="button" class="shrink-0 bg-emerald-500 text-slate-950 text-[11px] font-black rounded-lg px-2.5 py-1.5 active:scale-95">다시 조회</button>
                 </div>
-                <div id="bike-route-status" class="text-[11px] font-bold text-slate-200">출발지와 도착지를 골라 실제 도로를 따르는 자전거 경로를 조회하세요.</div>
               </div>
               <!-- 코스 선택은 자유주행에서도 숨기지 않는다 -->
               <div class="flex items-center gap-1.5 pointer-events-auto">
@@ -1606,8 +1603,8 @@ export default {
       // API #5: KAKAO MAP SDK & PLACES CATEGORY SEARCH + LEAFLET FALLBACK
       // ===================================================================
       let leafletMap = null, darkTile = null, lightTile = null, vworldTile = null;
-      let leafletRouteLine = null, leafletLiveLine = null, leafletRiderMarker = null;
-      let kakaoMap = null, kakaoRouteLine = null, kakaoLiveLine = null, kakaoRiderOverlay = null;
+      let leafletCourseLines = [], leafletCourseMarkers = [], leafletLiveLine = null, leafletRiderMarker = null;
+      let kakaoMap = null, kakaoCourseLines = [], kakaoCourseMarkers = [], kakaoLiveLine = null, kakaoRiderOverlay = null;
       let kakaoMarkers = [];
       const leafletPoiLayers = { store: [], restroom: [], pump: [], stamp: [], shop: [] };
       const activePois = { store: true, restroom: true, pump: true, stamp: true, shop: true };
@@ -1710,6 +1707,7 @@ export default {
 
         drawActiveCourse();
         refreshAllMapPois();
+        loadCourseRoute({ fit: false });
       }
 
       function initLeafletMap() {
@@ -1749,6 +1747,7 @@ export default {
         leafletLiveLine = L.polyline([], { color: '#10B981', weight: 4, opacity: 0.95 }).addTo(leafletMap);
         drawActiveCourse();
         refreshAllMapPois();
+        loadCourseRoute({ fit: false });
 
         leafletMap.on('click', (e) => {
           fetchDemElevation(e.latlng.lat, e.latlng.lng, true);
@@ -1757,124 +1756,236 @@ export default {
       }
 
 
-      let kakaoBikeLine = null, leafletBikeLine = null;
-      function routePointOptions() {
-        const opts = [{ name: '내 위치', lat: state.lat, lon: state.lng }];
-        COURSES.forEach((c) => c.points.forEach((pt) => opts.push({ name: c.name + ' · ' + pt.road, lat: pt.lat, lon: pt.lon })));
-        NATIONAL_CERT_CENTERS.forEach((c) => opts.push({ name: c.name, lat: c.lat, lon: c.lon }));
-        return opts;
+      // ===================================================================
+      // 코스별 자전거도로 표시: 선택 코스의 연속 지점 구간을 조회해 이어진 실선으로
+      // 직선 점선(가짜 경로)은 그리지 않는다. 실패 구간은 비워 두고 문구로 알린다.
+      // ===================================================================
+      const COURSE_ROUTE_CACHE_PREFIX = 'rideon_course_route_v1_';
+      const COURSE_ROUTE_CACHE_MS = 7 * 24 * 3600 * 1000;
+      let courseRoute = null; // { key, segments:[{ok,points,distance,time,error}], totalDistance, totalTime, fromCache, cachedAt }
+      let courseRouteSeq = 0;
+
+      function courseRouteKey() {
+        const pts = state.activeRoute || [];
+        const raw = state.activeCourseName + '|' + pts.map((pt) => pt.lat.toFixed(5) + ',' + pt.lon.toFixed(5)).join(';');
+        let h = 5381;
+        for (let i = 0; i < raw.length; i++) h = ((h << 5) + h + raw.charCodeAt(i)) >>> 0;
+        return 'c' + h.toString(36) + '_' + pts.length;
       }
-      function fillRouteSelects() {
-        const opts = routePointOptions();
-        [['route-start', 1], ['route-end', 6]].forEach(([id, def]) => {
-          const sel = $(id); if (!sel) return;
-          const prev = sel.value;
-          sel.innerHTML = opts.map((o, i) => `<option value="${i}">${o.name}</option>`).join('');
-          sel.value = prev !== '' && opts[Number(prev)] ? prev : String(Math.min(def, opts.length - 1));
-        });
-        return opts;
+      function isFreeCourse() { return state.courseIdx === 5 || (state.activeRoute || []).length < 2; }
+      function isGpxCourse() { return state.courseIdx === -1 && (state.activeRoute || []).length >= 2; }
+      function fmtRouteDist(m) {
+        if (!m) return '거리 미상';
+        return m < 1000 ? Math.round(m) + 'm' : (m / 1000).toFixed(1) + 'km';
       }
-      function clearBikeRoute() {
-        if (kakaoBikeLine) { kakaoBikeLine.setMap(null); kakaoBikeLine = null; }
-        if (leafletBikeLine && leafletMap) { leafletMap.removeLayer(leafletBikeLine); leafletBikeLine = null; }
+      function fmtRouteTime(sec) {
+        if (!sec) return '시간 미상';
+        const min = Math.round(sec / 60);
+        return min < 60 ? '약 ' + min + '분' : '약 ' + Math.floor(min / 60) + '시간 ' + (min % 60) + '분';
       }
-      function drawBikeRoute(points) {
-        clearBikeRoute();
-        if (state.mapEngine === 'kakao' && kakaoMap) {
-          const path = points.map((p) => new kakao.maps.LatLng(p[0], p[1]));
-          kakaoBikeLine = new kakao.maps.Polyline({ path, strokeWeight: 6, strokeColor: '#10B981', strokeOpacity: 0.95, strokeStyle: 'solid' });
-          kakaoBikeLine.setMap(kakaoMap);
-          const bounds = new kakao.maps.LatLngBounds();
-          path.forEach((ll) => bounds.extend(ll));
-          kakaoMap.setBounds(bounds);
-          return;
+      function setCourseRouteStatus(text) {
+        const el = $('bike-route-status');
+        if (el) el.textContent = text;
+      }
+      function courseRouteStatusText() {
+        const name = state.activeCourseName;
+        if (isFreeCourse()) return '자유 주행 — 코스 경로선 없이 내 위치만 표시합니다. 코스를 고르면 그 코스의 자전거도로가 표시됩니다.';
+        if (isGpxCourse()) return name + ' — 불러온 GPX 궤적을 그대로 표시합니다.';
+        if (!courseRoute || courseRoute.key !== courseRouteKey()) return name + ' 자전거도로를 불러오는 중입니다…';
+        const segs = courseRoute.segments;
+        const failed = segs.map((seg, i) => seg.ok ? null : i).filter((i) => i !== null);
+        const pts = state.activeRoute;
+        if (failed.length === segs.length) {
+          return name + ' 자전거도로 조회 실패: ' + (segs[0].error || '조회 서버 응답 없음') + ' — 지점만 표시합니다. 가짜 경로는 그리지 않습니다.';
         }
-        if (!leafletMap) return;
-        leafletBikeLine = L.polyline(points, { color: '#10B981', weight: 6, opacity: 0.95 }).addTo(leafletMap);
-        leafletMap.fitBounds(leafletBikeLine.getBounds(), { padding: [45, 95] });
+        let text = name + ' 자전거도로 ' + fmtRouteDist(courseRoute.totalDistance) + ' · ' + fmtRouteTime(courseRoute.totalTime);
+        if (failed.length) {
+          const desc = failed.map((i) => (i + 1) + '구간(' + pts[i].road + '→' + pts[i + 1].road + ')').join(', ');
+          text += ' · ' + desc + ' 조회 실패로 그 구간은 선을 그리지 않았습니다.';
+        } else if (courseRoute.fromCache) {
+          const d = new Date(courseRoute.cachedAt);
+          text += ' (저장된 경로 · ' + d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0') + ' 조회)';
+        } else {
+          text += ' (카카오맵 조회)';
+        }
+        return text;
       }
-      async function queryBikeRoute() {
-        const statusEl = $('bike-route-status');
-        const opts = routePointOptions();
-        const a = opts[Number($('route-start').value)], b = opts[Number($('route-end').value)];
-        if (!a || !b) { statusEl.textContent = '출발지와 도착지를 먼저 골라 주세요.'; return; }
-        const worker = (state.settings.workerUrl || '').replace(/\/$/, '');
-        if (!worker) { clearBikeRoute(); statusEl.textContent = '경로 조회 서버 주소가 설정되지 않아 조회할 수 없습니다.'; return; }
-        statusEl.textContent = '실제 도로 경로를 조회 중입니다…';
-        $('btn-bike-route').disabled = true;
+      function readCourseRouteCache(key) {
+        try {
+          const raw = localStorage.getItem(COURSE_ROUTE_CACHE_PREFIX + key);
+          if (!raw) return null;
+          const data = JSON.parse(raw);
+          if (!data || !Array.isArray(data.segments) || !data.segments.length) return null;
+          if (Date.now() - Number(data.cachedAt || 0) > COURSE_ROUTE_CACHE_MS) return null;
+          if (!data.segments.every((seg) => seg.ok && Array.isArray(seg.points) && seg.points.length >= 2)) return null;
+          return data;
+        } catch (_) { return null; }
+      }
+      function writeCourseRouteCache(key, data) {
+        try { localStorage.setItem(COURSE_ROUTE_CACHE_PREFIX + key, JSON.stringify(data)); } catch (_) {}
+      }
+      async function fetchCourseSegment(worker, a, b) {
         try {
           const q = new URLSearchParams({ start_x: a.lon, start_y: a.lat, end_x: b.lon, end_y: b.lat, route_mode: 'BIKE_ONLY' });
           const res = await fetch(worker + '/api/bicycle-route?' + q.toString(), { headers: { Accept: 'application/json' } });
           const data = await res.json().catch(() => null);
           if (!res.ok || !data || !data.ok || !Array.isArray(data.points) || data.points.length < 2) {
-            clearBikeRoute();
-            statusEl.textContent = '경로 조회 실패: ' + ((data && data.message) || ('서버 응답 ' + res.status)) + ' 가짜 경로는 표시하지 않습니다.';
-            return;
+            return { ok: false, points: [], distance: 0, time: 0, error: (data && data.message) || ('서버 응답 ' + res.status) };
           }
-          drawBikeRoute(data.points);
-          const km = data.totalDistance ? (data.totalDistance / 1000).toFixed(1) + 'km' : '거리 미상';
-          const min = data.totalTime ? Math.round(data.totalTime / 60) + '분' : '시간 미상';
-          statusEl.textContent = `자전거 도로 경로 ${km} · 약 ${min} (카카오맵 조회)`;
-        } catch (e) {
-          clearBikeRoute();
-          statusEl.textContent = '경로 조회 실패: 조회 서버에 연결하지 못했습니다. 가짜 경로는 표시하지 않습니다.';
-        } finally {
-          $('btn-bike-route').disabled = false;
+          return { ok: true, points: data.points, distance: Number(data.totalDistance) || 0, time: Number(data.totalTime) || 0, error: '' };
+        } catch (_) {
+          return { ok: false, points: [], distance: 0, time: 0, error: '조회 서버에 연결하지 못했습니다' };
         }
       }
-
+      // 성공 구간들을 하나의 이어진 경로로 합친다(구간 경계 중복점 제거).
+      // 실패 구간이 있으면 성공 구간만 따로 반환해 끊긴 자리가 그대로 보이게 한다.
+      function courseRoutePaths() {
+        if (isGpxCourse()) return [(state.activeRoute || []).map((pt) => [pt.lat, pt.lon])];
+        if (isFreeCourse() || !courseRoute || courseRoute.key !== courseRouteKey()) return [];
+        const paths = [];
+        let current = null;
+        courseRoute.segments.forEach((seg) => {
+          if (!seg.ok) { current = null; return; }
+          if (!current) { current = seg.points.slice(); paths.push(current); return; }
+          const last = current[current.length - 1];
+          const first = seg.points[0];
+          const joinGapM = haversineKm(last[0], last[1], first[0], first[1]) * 1000;
+          current.push.apply(current, joinGapM < 1 ? seg.points.slice(1) : seg.points);
+        });
+        return paths.filter((path) => path.length >= 2);
+      }
+      async function loadCourseRoute(opts) {
+        const o = opts || {};
+        const seq = ++courseRouteSeq;
+        if (isFreeCourse() || isGpxCourse()) {
+          courseRoute = null;
+          drawActiveCourse(!!o.fit);
+          setCourseRouteStatus(courseRouteStatusText());
+          return;
+        }
+        const key = courseRouteKey();
+        if (!o.force && courseRoute && courseRoute.key === key && courseRoute.segments.some((seg) => seg.ok)) {
+          drawActiveCourse(!!o.fit);
+          setCourseRouteStatus(courseRouteStatusText());
+          return;
+        }
+        if (!o.force) {
+          const cached = readCourseRouteCache(key);
+          if (cached) {
+            courseRoute = Object.assign({}, cached, { key, fromCache: true });
+            drawActiveCourse(!!o.fit);
+            setCourseRouteStatus(courseRouteStatusText());
+            return;
+          }
+        }
+        courseRoute = null;
+        drawActiveCourse(!!o.fit); // 조회 전에는 지점 마커만
+        setCourseRouteStatus(state.activeCourseName + ' 자전거도로 조회 중… (' + (state.activeRoute.length - 1) + '구간)');
+        const btn = $('btn-course-route-refresh');
+        if (btn) btn.disabled = true;
+        const worker = (state.settings.workerUrl || '').replace(/\/$/, '');
+        let segments;
+        if (!worker) {
+          segments = state.activeRoute.slice(0, -1).map(() => ({ ok: false, points: [], distance: 0, time: 0, error: '경로 조회 서버 주소가 설정되지 않았습니다' }));
+        } else {
+          const jobs = [];
+          for (let i = 0; i < state.activeRoute.length - 1; i++) {
+            jobs.push(fetchCourseSegment(worker, state.activeRoute[i], state.activeRoute[i + 1]));
+          }
+          segments = await Promise.all(jobs);
+        }
+        if (seq !== courseRouteSeq || key !== courseRouteKey()) return; // 그 사이 코스가 바뀜
+        courseRoute = {
+          key, segments, fromCache: false, cachedAt: Date.now(),
+          totalDistance: segments.reduce((sum, seg) => sum + (seg.distance || 0), 0),
+          totalTime: segments.reduce((sum, seg) => sum + (seg.time || 0), 0)
+        };
+        if (segments.every((seg) => seg.ok)) writeCourseRouteCache(key, courseRoute);
+        if (btn) btn.disabled = false;
+        drawActiveCourse(!!o.fit);
+        setCourseRouteStatus(courseRouteStatusText());
+      }
+      function courseMarkerLabel(i, total) {
+        if (total < 2) return '●';
+        if (i === 0) return '출발';
+        if (i === total - 1) return '도착';
+        return String(i);
+      }
+      function courseMarkerHtml(i, total) {
+        const label = courseMarkerLabel(i, total);
+        const bg = i === 0 ? '#10B981' : (i === total - 1 && total > 1 ? '#F43F5E' : '#0B0F17');
+        const fg = (i === 0 || (i === total - 1 && total > 1)) ? '#fff' : '#6EE7B7';
+        return '<div style="transform:translate(-50%,-50%);display:inline-block;padding:2px 6px;border-radius:999px;background:' + bg + ';color:' + fg + ';border:2px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,.55);font-size:10px;font-weight:900;white-space:nowrap;">' + label + '</div>';
+      }
+      function fitCourseBounds() {
+        const paths = courseRoutePaths();
+        const coords = paths.length ? paths.flat() : (state.activeRoute || []).map((pt) => [pt.lat, pt.lon]);
+        if (coords.length < 2) return;
+        if (state.mapEngine === 'kakao' && kakaoMap) {
+          const bounds = new kakao.maps.LatLngBounds();
+          coords.forEach((c) => bounds.extend(new kakao.maps.LatLng(c[0], c[1])));
+          kakaoMap.setBounds(bounds);
+        } else if (leafletMap) {
+          leafletMap.fitBounds(coords, { padding: [45, 95] });
+        }
+      }
       function drawActiveCourse(fit = false) {
         const pts = state.activeRoute;
         if (!pts.length) return;
+        const paths = courseRoutePaths();
 
         if (state.mapEngine === 'kakao' && kakaoMap) {
-          if (kakaoRouteLine) kakaoRouteLine.setMap(null);
+          kakaoCourseLines.forEach((line) => line.setMap(null));
+          kakaoCourseLines = [];
+          kakaoCourseMarkers.forEach((m) => m.setMap(null));
+          kakaoCourseMarkers = [];
           if (kakaoRiderOverlay) kakaoRiderOverlay.setMap(null);
-
-          const path = pts.map((p) => new kakao.maps.LatLng(p.lat, p.lon));
-          kakaoRouteLine = new kakao.maps.Polyline({
-            path,
-            strokeWeight: 5,
-            strokeColor: '#06B6D4',
-            strokeOpacity: 0.9,
-            strokeStyle: 'shortdash'
+          paths.forEach((path) => {
+            const latlngs = path.map((c) => new kakao.maps.LatLng(c[0], c[1]));
+            const casing = new kakao.maps.Polyline({ path: latlngs, strokeWeight: 10, strokeColor: '#FFFFFF', strokeOpacity: 0.95, strokeStyle: 'solid' });
+            casing.setMap(kakaoMap); kakaoCourseLines.push(casing);
+            const line = new kakao.maps.Polyline({ path: latlngs, strokeWeight: 6, strokeColor: '#10B981', strokeOpacity: 0.98, strokeStyle: 'solid' });
+            line.setMap(kakaoMap); kakaoCourseLines.push(line);
           });
-          kakaoRouteLine.setMap(kakaoMap);
-
-          if (path.length > 1 && fit) {
-            const bounds = new kakao.maps.LatLngBounds();
-            path.forEach((ll) => bounds.extend(ll));
-            kakaoMap.setBounds(bounds);
-          } else if (path.length === 1) {
-            kakaoMap.setCenter(path[0]);
-          }
-
+          pts.forEach((pt, i) => {
+            const overlay = new kakao.maps.CustomOverlay({
+              position: new kakao.maps.LatLng(pt.lat, pt.lon),
+              content: courseMarkerHtml(i, pts.length),
+              yAnchor: 0.5, xAnchor: 0.5
+            });
+            overlay.setMap(kakaoMap);
+            kakaoCourseMarkers.push(overlay);
+          });
           kakaoRiderOverlay = new kakao.maps.CustomOverlay({
-            position: path[0],
+            position: new kakao.maps.LatLng(state.lat, state.lng),
             content: `<div style="width:18px;height:18px;border-radius:50%;background:#10B981;border:3px solid #fff;box-shadow:0 0 14px #10B981;"></div>`
           });
           kakaoRiderOverlay.setMap(kakaoMap);
+          if (fit) fitCourseBounds();
           return;
         }
 
         if (!leafletMap) return;
-        if (leafletRouteLine) leafletMap.removeLayer(leafletRouteLine);
+        leafletCourseLines.forEach((line) => leafletMap.removeLayer(line));
+        leafletCourseLines = [];
+        leafletCourseMarkers.forEach((m) => leafletMap.removeLayer(m));
+        leafletCourseMarkers = [];
         if (leafletRiderMarker) leafletMap.removeLayer(leafletRiderMarker);
-
-        const latlngs = pts.map((p) => [p.lat, p.lon]);
-        if (latlngs.length > 1) {
-          leafletRouteLine = L.polyline(latlngs, { color: '#06B6D4', weight: 4, opacity: 0.85, dashArray: '6 8' }).addTo(leafletMap);
-          if (fit) leafletMap.fitBounds(leafletRouteLine.getBounds(), { padding: [45, 95] });
-        } else {
-          leafletMap.setView(latlngs[0], 15);
-        }
-
+        paths.forEach((path) => {
+          leafletCourseLines.push(L.polyline(path, { color: '#FFFFFF', weight: 10, opacity: 0.95 }).addTo(leafletMap));
+          leafletCourseLines.push(L.polyline(path, { color: '#10B981', weight: 6, opacity: 0.98 }).addTo(leafletMap));
+        });
+        pts.forEach((pt, i) => {
+          const icon = L.divIcon({ className: '', html: courseMarkerHtml(i, pts.length), iconSize: [36, 20], iconAnchor: [18, 10] });
+          leafletCourseMarkers.push(L.marker([pt.lat, pt.lon], { icon, title: pt.road || '' }).addTo(leafletMap));
+        });
         const icon = L.divIcon({
           className: '',
           html: `<div style="width:18px;height:18px;border-radius:50%;background:#10B981;border:3px solid #fff;box-shadow:0 0 14px #10B981;"></div>`,
           iconSize: [18, 18], iconAnchor: [9, 9]
         });
-        leafletRiderMarker = L.marker(latlngs[0], { icon }).addTo(leafletMap);
+        leafletRiderMarker = L.marker([state.lat, state.lng], { icon }).addTo(leafletMap);
+        if (fit) fitCourseBounds();
       }
 
       function getCombinedPois() {
@@ -3168,7 +3279,7 @@ export default {
             state.elevNow = state.activeRoute[0].ele || 10;
           }
         }
-        drawActiveCourse(false); recenterMapOnMe();
+        loadCourseRoute({ fit: !duringRide });
         updateNavVisibility();
         if (state.settings.gpsMode === 'real') updateNavForPosition(state.lat, state.lng);
         updateGpsHud();
@@ -3276,7 +3387,7 @@ export default {
         $('course-select').value = String(idx);
         switchNav(VIEW.MAP);
         if (leafletLiveLine && leafletMap) leafletLiveLine.setLatLngs(state.trackLog.map((p) => [p.lat, p.lon]));
-        drawActiveCourse(false);
+        loadCourseRoute({ fit: false });
         updateNavVisibility();
         updateRiderPositionOnMap(state.lat, state.lng);
         setDockUI();
@@ -3384,8 +3495,7 @@ export default {
         showToast('미완료 주행을 폐기했습니다.', 'info');
       });
 
-      fillRouteSelects();
-      $('btn-bike-route').addEventListener('click', queryBikeRoute);
+      $('btn-course-route-refresh').addEventListener('click', () => loadCourseRoute({ force: true, fit: true }));
       $('course-select').addEventListener('change', (e) => {
         const idx = Number(e.target.value);
         const prev = state.courseIdx;
@@ -3480,7 +3590,9 @@ export default {
             state.courseIdx = -1;
             state.lat = enriched[0].lat;
             state.lng = enriched[0].lon;
+            courseRoute = null; courseRouteSeq++;
             drawActiveCourse(true);
+            setCourseRouteStatus(courseRouteStatusText());
             updateNavVisibility();
             showToast(`GPX 코스(${enriched.length}포인트) 로드 완료!`, 'success');
             await syncAllApisForCurrentLocation(false);
