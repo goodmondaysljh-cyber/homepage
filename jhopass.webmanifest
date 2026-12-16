@@ -1,0 +1,20 @@
+{
+  "name": "J_HO Pass",
+  "short_name": "J_HO Pass",
+  "description": "J_HO 통합 구독·크레딧·앱 권한 포털. 비밀번호로 잠긴 개인용 페이지입니다. (AES-256-GCM)",
+  "lang": "ko",
+  "dir": "ltr",
+  "start_url": "./jho-pass.html",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "any",
+  "background_color": "#070b12",
+  "theme_color": "#070b12",
+  "categories": ["business", "productivity", "finance"],
+  "icons": [
+    { "src": "./icons/jhopass-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "./icons/jhopass-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "./icons/jhopass-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
