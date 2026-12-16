@@ -320,7 +320,15 @@
                 </div>
               </div>
 
-              <div id="nav-straight-note" class="bg-slate-900/90 border border-amber-400 rounded-xl px-3 py-1.5 text-[11px] font-bold text-amber-100 shadow-lg pointer-events-auto">점선은 다음 지점까지의 직선 방향 안내입니다. 실제 도로 경로가 아니니 도로·자전거길을 따라 이동하세요.</div>
+              <div id="bike-route-box" class="bg-slate-900/95 border border-emerald-500/60 rounded-xl px-2.5 py-2 shadow-lg pointer-events-auto space-y-1.5">
+                <div class="flex items-center gap-1.5">
+                  <select id="route-start" aria-label="출발지" class="flex-1 min-w-0 bg-slate-800 border border-slate-600 text-white text-[11px] font-bold rounded-lg px-1.5 py-1.5"></select>
+                  <span class="text-emerald-300 text-[11px] font-black shrink-0">→</span>
+                  <select id="route-end" aria-label="도착지" class="flex-1 min-w-0 bg-slate-800 border border-slate-600 text-white text-[11px] font-bold rounded-lg px-1.5 py-1.5"></select>
+                  <button id="btn-bike-route" type="button" class="shrink-0 bg-emerald-500 text-slate-950 text-[11px] font-black rounded-lg px-2.5 py-1.5 active:scale-95">자전거 경로 조회</button>
+                </div>
+                <div id="bike-route-status" class="text-[11px] font-bold text-slate-200">출발지와 도착지를 골라 실제 도로를 따르는 자전거 경로를 조회하세요.</div>
+              </div>
               <!-- 코스 선택은 자유주행에서도 숨기지 않는다 -->
               <div class="flex items-center gap-1.5 pointer-events-auto">
                 <select id="course-select" class="flex-1 min-w-0 bg-slate-900/95 backdrop-blur border border-slate-700 text-emerald-400 text-[11px] font-bold rounded-xl px-2 py-1.5 shadow-lg focus:outline-none">
@@ -907,13 +915,12 @@
       ];
 
       const WORKER_JS = `// RideOn Korea — Cloudflare Worker API 프록시
-// Environment / Secret: DATA_GO_KR_KEY = 공공데이터포털 일반 인증키(Decoding)
-// Routes: GET /api/kma · /api/weather ?nx=&ny=   |   GET /api/bicycle ?region=&pages=
+// Environment / Secret: DATA_GO_KR_KEY = 공공데이터포털 일반 인증키(Decoding)\n//                       KAKAO_REST_API_KEY = 카카오맵 REST API 키 (서버 시크릿 전용, 화면 노출 금지)
+// Routes: GET /api/kma · /api/weather ?nx=&ny=   |   GET /api/bicycle ?region=&pages=\n//         GET /api/bicycle-route ?start_x=&start_y=&end_x=&end_y=&route_mode=BIKE_ONLY
 //         GET / (health)
 
 const ALLOWED_ORIGINS = [
   'https://goodmondaysljh-cyber.github.io',
-  'https://rideon-jh.web.app',
   'http://localhost:8080',
   'http://127.0.0.1:8080',
   'http://localhost:3000',
@@ -1063,6 +1070,59 @@ async function fetchBicycle(key, region, pages) {
   return { ok: true, region: region || '전국', totalRows: total, count: items.length, items: items };
 }
 
+
+async function fetchBicycleRoute(env, params) {
+  const key = (env.KAKAO_REST_API_KEY || '').trim();
+  if (!key) return { ok: false, code: 'NO_KEY', message: '서버에 카카오맵 키가 아직 등록되지 않았습니다' };
+  const num = (v) => { const n = Number(v); return Number.isFinite(n) ? n : null; };
+  const sx = num(params.get('start_x')), sy = num(params.get('start_y'));
+  const ex = num(params.get('end_x')), ey = num(params.get('end_y'));
+  if (sx === null || sy === null || ex === null || ey === null ||
+      Math.abs(sx) > 180 || Math.abs(ex) > 180 || Math.abs(sy) > 90 || Math.abs(ey) > 90) {
+    return { ok: false, code: 'BAD_COORD', message: '출발지·도착지 좌표가 올바르지 않습니다' };
+  }
+  const modes = ['BIKE_ONLY', 'SHORTEST', 'ACCESSIBLE'];
+  const mode = modes.includes(params.get('route_mode')) ? params.get('route_mode') : 'BIKE_ONLY';
+  const q = new URLSearchParams({ start_x: String(sx), start_y: String(sy), end_x: String(ex), end_y: String(ey), route_mode: mode });
+  let res;
+  try {
+    res = await fetch('https://dapi.kakao.com/v2/routing/bicycle?' + q.toString(), {
+      headers: { Authorization: 'KakaoAK ' + key.replace(/^KakaoAK\s+/i, ''), Accept: 'application/json' }
+    });
+  } catch (e) {
+    return { ok: false, code: 'NETWORK', message: '카카오맵 경로 서버에 연결하지 못했습니다' };
+  }
+  let data = null;
+  try { data = await res.json(); } catch (e) { data = null; }
+  if (!res.ok || !data) {
+    const code = data && data.code !== undefined ? String(data.code) : String(res.status);
+    const quota = code === '-10' || res.status === 429;
+    return { ok: false, code: quota ? 'QUOTA' : code,
+             message: quota ? '오늘 무료 조회 한도를 다 썼습니다. 내일 다시 조회해 주세요'
+                            : '경로 조회에 실패했습니다 (카카오맵 응답 ' + res.status + ')' };
+  }
+  if (data.status !== 'OK' || !data.route) {
+    const msgs = { SAME_POINT: '출발지와 도착지가 같습니다', START_LINK_NOT_FOUND: '출발지 주변 도로를 찾지 못했습니다',
+      END_LINK_NOT_FOUND: '도착지 주변 도로를 찾지 못했습니다', TOO_FAR_AWAY: '출발지와 도착지가 너무 멀리 떨어져 있습니다',
+      ROUTE_RESULT_NOT_FOUND: '자전거 경로를 찾지 못했습니다', TOO_MANY_SEARCH_LINK: '경로 탐색 범위가 너무 넓습니다' };
+    return { ok: false, code: data.status || 'NO_ROUTE', message: msgs[data.status] || '자전거 경로를 찾지 못했습니다' };
+  }
+  const points = [];
+  const guidances = [];
+  for (const leg of data.route.legs || []) {
+    for (const step of leg.steps || []) {
+      for (const pt of (step.path && step.path.points) || []) {
+        if (Array.isArray(pt) && pt.length >= 2) points.push([Number(pt[1]), Number(pt[0])]);
+      }
+      if (step.properties && step.properties.guidance) guidances.push(step.properties.guidance);
+    }
+  }
+  if (points.length < 2) return { ok: false, code: 'NO_POINTS', message: '경로 좌표를 받지 못했습니다' };
+  const props = data.route.properties || {};
+  return { ok: true, source: '카카오맵 자전거 경로 조회', totalDistance: props.totalDistance || null,
+           totalTime: props.totalTime || null, points: points, guidances: guidances.slice(0, 30) };
+}
+
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
@@ -1078,7 +1138,7 @@ export default {
       return jsonResponse({
         ok: true,
         service: 'rideon-korea-api',
-        routes: ['/api/kma?nx=102&ny=95', '/api/weather?nx=102&ny=95', '/api/bicycle?region=포항시&pages=2'],
+        routes: ['/api/kma?nx=102&ny=95', '/api/weather?nx=102&ny=95', '/api/bicycle?region=포항시&pages=2', '/api/bicycle-route?start_x=129.3782&start_y=36.0562&end_x=129.3668&end_y=36.0315'],
         time: new Date().toISOString()
       }, 200, headers);
     }
@@ -1087,6 +1147,11 @@ export default {
     // 공공데이터 하루 500건 한도를 남이 소진하지 못하게 한다. (Origin 없는 curl·서버 호출은 통과)
     if (origin && origin !== 'null' && !ALLOWED_ORIGINS.includes(origin)) {
       return jsonResponse({ ok: false, error: 'Forbidden origin' }, 403, headers);
+    }
+
+    if (url.pathname === '/api/bicycle-route') {
+      const result = await fetchBicycleRoute(env, url.searchParams);
+      return jsonResponse(result, result.ok ? 200 : 502, headers);
     }
 
     const key = env.DATA_GO_KR_KEY;
@@ -1689,6 +1754,73 @@ export default {
           fetchDemElevation(e.latlng.lat, e.latlng.lng, true);
           showToast(`터치 지점 고도 조회 (${e.latlng.lat.toFixed(4)}, ${e.latlng.lng.toFixed(4)})`, 'info');
         });
+      }
+
+
+      let kakaoBikeLine = null, leafletBikeLine = null;
+      function routePointOptions() {
+        const opts = [{ name: '내 위치', lat: state.lat, lon: state.lng }];
+        COURSES.forEach((c) => c.points.forEach((pt) => opts.push({ name: c.name + ' · ' + pt.road, lat: pt.lat, lon: pt.lon })));
+        NATIONAL_CERT_CENTERS.forEach((c) => opts.push({ name: c.name, lat: c.lat, lon: c.lon }));
+        return opts;
+      }
+      function fillRouteSelects() {
+        const opts = routePointOptions();
+        [['route-start', 1], ['route-end', 6]].forEach(([id, def]) => {
+          const sel = $(id); if (!sel) return;
+          const prev = sel.value;
+          sel.innerHTML = opts.map((o, i) => `<option value="${i}">${o.name}</option>`).join('');
+          sel.value = prev !== '' && opts[Number(prev)] ? prev : String(Math.min(def, opts.length - 1));
+        });
+        return opts;
+      }
+      function clearBikeRoute() {
+        if (kakaoBikeLine) { kakaoBikeLine.setMap(null); kakaoBikeLine = null; }
+        if (leafletBikeLine && leafletMap) { leafletMap.removeLayer(leafletBikeLine); leafletBikeLine = null; }
+      }
+      function drawBikeRoute(points) {
+        clearBikeRoute();
+        if (state.mapEngine === 'kakao' && kakaoMap) {
+          const path = points.map((p) => new kakao.maps.LatLng(p[0], p[1]));
+          kakaoBikeLine = new kakao.maps.Polyline({ path, strokeWeight: 6, strokeColor: '#10B981', strokeOpacity: 0.95, strokeStyle: 'solid' });
+          kakaoBikeLine.setMap(kakaoMap);
+          const bounds = new kakao.maps.LatLngBounds();
+          path.forEach((ll) => bounds.extend(ll));
+          kakaoMap.setBounds(bounds);
+          return;
+        }
+        if (!leafletMap) return;
+        leafletBikeLine = L.polyline(points, { color: '#10B981', weight: 6, opacity: 0.95 }).addTo(leafletMap);
+        leafletMap.fitBounds(leafletBikeLine.getBounds(), { padding: [45, 95] });
+      }
+      async function queryBikeRoute() {
+        const statusEl = $('bike-route-status');
+        const opts = routePointOptions();
+        const a = opts[Number($('route-start').value)], b = opts[Number($('route-end').value)];
+        if (!a || !b) { statusEl.textContent = '출발지와 도착지를 먼저 골라 주세요.'; return; }
+        const worker = (state.settings.workerUrl || '').replace(/\/$/, '');
+        if (!worker) { clearBikeRoute(); statusEl.textContent = '경로 조회 서버 주소가 설정되지 않아 조회할 수 없습니다.'; return; }
+        statusEl.textContent = '실제 도로 경로를 조회 중입니다…';
+        $('btn-bike-route').disabled = true;
+        try {
+          const q = new URLSearchParams({ start_x: a.lon, start_y: a.lat, end_x: b.lon, end_y: b.lat, route_mode: 'BIKE_ONLY' });
+          const res = await fetch(worker + '/api/bicycle-route?' + q.toString(), { headers: { Accept: 'application/json' } });
+          const data = await res.json().catch(() => null);
+          if (!res.ok || !data || !data.ok || !Array.isArray(data.points) || data.points.length < 2) {
+            clearBikeRoute();
+            statusEl.textContent = '경로 조회 실패: ' + ((data && data.message) || ('서버 응답 ' + res.status)) + ' 가짜 경로는 표시하지 않습니다.';
+            return;
+          }
+          drawBikeRoute(data.points);
+          const km = data.totalDistance ? (data.totalDistance / 1000).toFixed(1) + 'km' : '거리 미상';
+          const min = data.totalTime ? Math.round(data.totalTime / 60) + '분' : '시간 미상';
+          statusEl.textContent = `자전거 도로 경로 ${km} · 약 ${min} (카카오맵 조회)`;
+        } catch (e) {
+          clearBikeRoute();
+          statusEl.textContent = '경로 조회 실패: 조회 서버에 연결하지 못했습니다. 가짜 경로는 표시하지 않습니다.';
+        } finally {
+          $('btn-bike-route').disabled = false;
+        }
       }
 
       function drawActiveCourse(fit = false) {
@@ -2435,8 +2567,8 @@ export default {
         const dNext = haversineKm(lat, lng, np.lat, np.lon) * 1000;
         const turnIcons = { '직진': '⬆️', '우회전': '↗️', '좌회전': '↖️', '도착': '🏁' };
         $('nav-turn-icon').textContent = turnIcons[np.turn] || '⬆️';
-        $('nav-turn-dist').textContent = `다음 지점까지 직선 ${Math.round(dNext)}m · ${np.turn} 방향`;
-        $('nav-road-name').textContent = (np.road || state.activeCourseName) + ' (직선 안내)';
+        $('nav-turn-dist').textContent = `다음 코스 지점까지 ${Math.round(dNext)}m · ${np.turn} 방향`;
+        $('nav-road-name').textContent = np.road || state.activeCourseName;
       }
 
       function tickSimulator() {
@@ -2478,7 +2610,7 @@ export default {
 
           const turnIcons = { '직진': '⬆️', '우회전': '↗️', '좌회전': '↖️', '도착': '🏁' };
           $('nav-turn-icon').textContent = turnIcons[p2.turn] || '⬆️';
-          $('nav-turn-dist').textContent = `다음 지점까지 직선 ${Math.round(haversineKm(state.lat, state.lng, p2.lat, p2.lon) * 1000)}m · ${p2.turn} 방향`;
+          $('nav-turn-dist').textContent = `다음 코스 지점까지 ${Math.round(haversineKm(state.lat, state.lng, p2.lat, p2.lon) * 1000)}m · ${p2.turn} 방향`;
           $('nav-road-name').textContent = p1.road || state.activeCourseName;
         }
 
@@ -3252,6 +3384,8 @@ export default {
         showToast('미완료 주행을 폐기했습니다.', 'info');
       });
 
+      fillRouteSelects();
+      $('btn-bike-route').addEventListener('click', queryBikeRoute);
       $('course-select').addEventListener('change', (e) => {
         const idx = Number(e.target.value);
         const prev = state.courseIdx;
