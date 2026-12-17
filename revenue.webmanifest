@@ -1,0 +1,20 @@
+{
+  "name": "수익 대시보드 · 6대 파이프라인",
+  "short_name": "수익 대시보드",
+  "description": "지원금·2027 캘린더·AI 전자책·LINE 이모티콘·영상편집 외주·카카오 사주의 진행 단계와 실측·예상 수익을 한 화면에 모은 개인용 대시보드. 비밀번호로 잠긴 페이지입니다. (AES-256-GCM)",
+  "lang": "ko",
+  "dir": "ltr",
+  "start_url": ".",
+  "scope": ".",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "any",
+  "background_color": "#f3f6fa",
+  "theme_color": "#17324d",
+  "categories": ["business", "finance", "productivity"],
+  "icons": [
+    { "src": "./icons/revenue-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "./icons/revenue-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "./icons/revenue-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
