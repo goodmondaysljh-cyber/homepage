@@ -1,0 +1,20 @@
+{
+  "name": "보유 부동산·월세 통합관리",
+  "short_name": "부동산 월세",
+  "description": "입금만 기록하면 수납현황·미납·수익률이 자동 계산되는 개인용 장부. 비밀번호로 잠긴 개인 페이지입니다. (AES-256-GCM)",
+  "lang": "ko",
+  "dir": "ltr",
+  "start_url": "./rental-ledger.html",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "any",
+  "background_color": "#eef3f9",
+  "theme_color": "#1f4e79",
+  "categories": ["finance", "business", "productivity"],
+  "icons": [
+    { "src": "./icons/rental-ledger-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "./icons/rental-ledger-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "./icons/rental-ledger-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
