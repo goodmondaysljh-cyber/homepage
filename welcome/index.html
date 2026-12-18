@@ -1,0 +1,741 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>포항 대도동 스테이 · 게스트 웰컴북</title>
+<meta name="description" content="포항 대도동 스테이 게스트 웰컴북 — 체크인·체크아웃, 주차, 객실 이용, 분리수거, 화재 안전, 추가 옵션, 주변 안내">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#0f3340">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230f3340'/%3E%3Cpath d='M10 40c8-6 14-6 22 0s14 6 22 0M10 48c8-6 14-6 22 0s14 6 22 0' fill='none' stroke='%23e9d8bd' stroke-width='4' stroke-linecap='round'/%3E%3Cpath d='M22 30l10-10 10 10' fill='none' stroke='%23fff' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M26 30v8h12v-8' fill='none' stroke='%23fff' stroke-width='4' stroke-linejoin='round'/%3E%3C/svg%3E">
+<style>
+:root{
+  --ink:#16282f; --muted:#5b6d73; --line:#e3e2d9; --bg:#f4f1e9; --card:#fffdf9;
+  --sea:#0f3340; --sea-2:#174c58; --teal:#1c6f72; --sand:#e9d8bd; --accent:#b95f2e;
+  --radius:18px; --shadow:0 1px 2px rgba(15,51,64,.05), 0 10px 24px -18px rgba(15,51,64,.35);
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);
+  font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic","Segoe UI",Roboto,sans-serif;
+  font-size:15.5px;line-height:1.62;
+  word-break:keep-all;overflow-wrap:anywhere}
+button{font:inherit;color:inherit}
+a{color:inherit}
+img,svg{display:block}
+.wrap{width:100%;max-width:900px;margin:0 auto;padding:0 16px}
+.topbar{position:sticky;top:0;z-index:20;background:rgba(15,51,64,.96);color:#fff;
+  -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+.topbar-in{max-width:900px;margin:0 auto;height:54px;padding:0 16px;display:flex;align-items:center;justify-content:space-between;gap:10px}
+.brand{display:flex;align-items:center;gap:9px;font-weight:700;letter-spacing:-.01em;font-size:15px;white-space:nowrap}
+.brand-mark{width:22px;height:22px;border-radius:7px;background:var(--sand);position:relative;flex:none}
+.brand-mark::after{content:"";position:absolute;left:5px;right:5px;bottom:6px;height:2px;border-radius:2px;background:var(--sea);
+  box-shadow:0 -4px 0 -0.3px var(--sea)}
+.top-actions{display:flex;align-items:center;gap:8px}
+.chip-btn{appearance:none;border:1px solid rgba(255,255,255,.28);background:rgba(255,255,255,.08);color:#fff;
+  border-radius:999px;padding:6px 13px;font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap;
+  transition:background .15s ease,border-color .15s ease}
+.chip-btn:hover{background:rgba(255,255,255,.16)}
+.chip-btn:focus-visible,a:focus-visible,button:focus-visible{outline:2px solid #f4c27a;outline-offset:2px}
+.chip-btn[hidden]{display:none}
+body:not(.in-hero) .chip-btn#roomPill{color:var(--ink);border-color:var(--line);background:#fff}
+
+.hero{background:linear-gradient(155deg,#0f3340 0%,#154754 58%,#1b6068 100%);color:#fff;
+  padding:30px 0 66px;position:relative;overflow:hidden}
+.hero::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:34px;
+  background:var(--bg);
+  -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 60' preserveAspectRatio='none'%3E%3Cpath d='M0 60V28c60-18 120-18 180 0s120 18 180 0 120-18 180 0 120 18 180 0 120-18 180 0 120 18 180 0 120-18 180 0v32z' fill='%23000'/%3E%3C/svg%3E") center/100% 100% no-repeat;
+  mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 60' preserveAspectRatio='none'%3E%3Cpath d='M0 60V28c60-18 120-18 180 0s120 18 180 0 120-18 180 0 120 18 180 0 120-18 180 0 120 18 180 0 120-18 180 0v32z' fill='%23000'/%3E%3C/svg%3E") center/100% 100% no-repeat}
+.hero .wrap{position:relative;z-index:1}
+.eyebrow{margin:0 0 10px;font-size:11.5px;font-weight:700;letter-spacing:.18em;color:#b9d8d6;text-transform:uppercase}
+.hero h1{margin:0;font-size:clamp(28px,7vw,42px);line-height:1.18;letter-spacing:-.03em;font-weight:800}
+.hero-sub{margin:6px 0 0;font-size:clamp(15px,3.6vw,18px);color:#d7e8e6;font-weight:500}
+.hero-badge{display:inline-block;margin-top:18px;border:1px solid rgba(255,255,255,.32);background:rgba(255,255,255,.08);
+  border-radius:999px;padding:7px 14px;font-size:13.5px;font-weight:600;letter-spacing:.01em}
+
+main{padding-bottom:10px}
+.section-nav{position:sticky;top:54px;z-index:15;background:rgba(244,241,233,.94);
+  -webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);border-bottom:1px solid rgba(22,40,47,.07)}
+.section-nav .wrap{display:flex;gap:6px;overflow-x:auto;padding:9px 16px;scrollbar-width:none}
+.section-nav .wrap::-webkit-scrollbar{display:none}
+.section-nav a{flex:none;text-decoration:none;font-size:13px;font-weight:600;color:var(--sea);
+  padding:6px 12px;border-radius:999px;background:#fff;border:1px solid var(--line);white-space:nowrap}
+.section-nav a:hover{border-color:var(--sea-2);color:var(--teal)}
+
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:20px;box-shadow:var(--shadow)}
+.card h2{margin:0;font-size:19.5px;line-height:1.3;letter-spacing:-.02em}
+.muted{color:var(--muted)}
+.small{font-size:13px}
+.kicker{margin:0 0 6px;font-size:11.5px;font-weight:800;letter-spacing:.14em;color:var(--teal)}
+section[id]{scroll-margin-top:112px}
+
+.room-pick,.room-now{margin-top:16px}
+.room-pick h2,.room-now h2{margin:0}
+.room-pick p{margin:6px 0 0}
+.room-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:14px}
+.room-btn{appearance:none;cursor:pointer;text-align:left;border:1px solid var(--line);background:#fff;border-radius:14px;
+  padding:14px 14px 13px;display:flex;flex-direction:column;gap:3px;transition:border-color .15s ease,transform .15s ease,box-shadow .15s ease}
+.room-btn:hover{border-color:var(--teal);transform:translateY(-1px);box-shadow:0 8px 18px -14px rgba(15,51,64,.45)}
+.room-btn strong{font-size:22px;letter-spacing:-.02em;line-height:1.2}
+.room-btn span{font-size:12.5px;color:var(--muted);line-height:1.35}
+.room-btn[aria-pressed="true"]{border-color:var(--teal);background:#f2faf9}
+.room-now{display:flex;align-items:center;justify-content:space-between;gap:14px}
+.room-now[hidden]{display:none}
+.room-now .eyebrow-sm{margin:0;font-size:11.5px;font-weight:800;letter-spacing:.14em;color:var(--teal)}
+.room-now h2{margin:2px 0 0;font-size:22px}
+.room-now p.muted{margin:2px 0 0;font-size:13.5px}
+.room-now .chip-btn{color:var(--ink);border-color:var(--line);background:#fff;flex:none}
+
+.notice{display:flex;gap:10px;align-items:flex-start;margin-top:16px;padding:13px 16px;border-radius:14px;
+  background:#fbf5e8;border:1px solid #eadfc5;color:#5b4622;font-size:13.8px;line-height:1.55}
+.notice svg{flex:none;width:18px;height:18px;margin-top:2px}
+
+.block{margin-top:16px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.facts{margin:14px 0 0;display:grid;gap:10px}
+.facts>div{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:11px 0;border-top:1px solid var(--line)}
+.facts>div:first-child{border-top:0;padding-top:0}
+.facts dt{font-size:13px;color:var(--muted);font-weight:600}
+.facts dd{margin:0;font-size:16px;font-weight:700;text-align:right}
+.card p{margin:10px 0 0}
+.card p:first-of-type{margin-top:10px}
+.lead{margin:8px 0 0;color:var(--muted);font-size:14px}
+
+.bullets{list-style:none;margin:14px 0 0;padding:0;display:grid;gap:9px}
+.bullets li{position:relative;padding-left:17px;font-size:14.8px}
+.bullets li::before{content:"";position:absolute;left:0;top:.62em;width:6px;height:6px;border-radius:50%;background:var(--teal)}
+
+.opt-head{display:flex;flex-direction:column;gap:3px}
+.opt-price{font-size:17px;font-weight:800;letter-spacing:-.01em;color:var(--teal);line-height:1.3}
+.opt-desc{margin-top:8px;color:var(--muted);font-size:13.8px;line-height:1.55}
+.opt-copy{margin-top:14px;appearance:none;cursor:pointer;border:1px solid var(--line);background:#fff;border-radius:10px;
+  padding:8px 12px;font-size:13px;font-weight:700;color:var(--sea);width:100%;transition:border-color .15s ease,background .15s ease}
+.opt-copy:hover{border-color:var(--teal);background:#f2faf9}
+.upsell-note{margin-top:14px;padding:13px 15px;border-radius:12px;background:#eef5f4;border:1px solid #d6e6e3;color:#224a4c;font-size:13.8px}
+
+.place-group{margin-top:16px}
+.place-group:first-child{margin-top:8px}
+.place-cat{margin:0 0 2px;font-size:11.5px;font-weight:800;letter-spacing:.12em;color:var(--accent);text-transform:uppercase}
+.place{display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--line)}
+.place:first-of-type{border-top:0}
+.place-main{flex:1;min-width:0}
+.place-name{margin:0;font-size:15.5px;font-weight:700;letter-spacing:-.01em}
+.place-desc{margin:2px 0 0;font-size:13.5px;color:var(--muted)}
+.place-meta{margin:3px 0 0;font-size:12.5px;color:#42585e;display:flex;flex-wrap:wrap;gap:4px 10px}
+.map-link{flex:none;text-decoration:none;border:1px solid var(--line);background:#fff;border-radius:10px;
+  padding:7px 11px;font-size:12.5px;font-weight:700;color:var(--sea);white-space:nowrap}
+.map-link:hover{border-color:var(--teal);background:#f2faf9}
+.place-foot{margin:12px 0 0;font-size:12.5px;color:var(--muted)}
+
+footer{padding:28px 0 42px;text-align:center;color:var(--muted);font-size:13px}
+footer p{margin:0}
+footer p+p{margin-top:5px}
+
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translate(-50%,18px);
+  background:var(--sea);color:#fff;padding:11px 16px;border-radius:12px;font-size:13.5px;font-weight:600;
+  box-shadow:0 12px 30px -10px rgba(15,51,64,.55);opacity:0;pointer-events:none;transition:opacity .2s ease,transform .2s ease;
+  max-width:calc(100% - 32px);text-align:center;z-index:40}
+.toast.is-on{opacity:1;transform:translate(-50%,0)}
+
+@media (max-width:680px){
+  .grid2,.grid3{grid-template-columns:1fr}
+  .card{padding:17px;border-radius:16px}
+  .hero{padding:24px 0 56px}
+  .room-now{flex-direction:column;align-items:flex-start;gap:10px}
+  .place{align-items:flex-start}
+}
+@media (max-width:400px){
+  .room-grid{grid-template-columns:1fr}
+  .room-btn{flex-direction:row;align-items:baseline;justify-content:space-between}
+}
+@media (prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  *{transition:none!important}
+}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-in">
+    <div class="brand"><span class="brand-mark" aria-hidden="true"></span><span data-i18n="brand">대도동 스테이</span></div>
+    <div class="top-actions">
+      <button class="chip-btn" id="roomPill" type="button" hidden><span id="roomPillText"></span></button>
+      <button class="chip-btn" id="langBtn" type="button" aria-label="Language">EN</button>
+    </div>
+  </div>
+</header>
+
+<main>
+  <section class="hero" id="top">
+    <div class="wrap">
+      <p class="eyebrow">POHANG · DAEDO-DONG STAY</p>
+      <h1 data-i18n="title">포항 대도동 스테이</h1>
+      <p class="hero-sub" data-i18n="subtitle">게스트 웰컴북</p>
+      <span class="hero-badge" data-i18n="heroBadge">체크인 15:00~ · 체크아웃 ~11:00</span>
+    </div>
+  </section>
+
+  <nav class="section-nav" aria-label="Page sections">
+    <div class="wrap">
+      <a href="#checkin" data-i18n="nav1">체크인</a>
+      <a href="#parking" data-i18n="nav2">주차</a>
+      <a href="#room" data-i18n="nav3">객실 이용</a>
+      <a href="#waste" data-i18n="nav4">분리수거</a>
+      <a href="#fire" data-i18n="nav5">화재 안전</a>
+      <a href="#addons" data-i18n="nav6">추가 옵션</a>
+      <a href="#nearby" data-i18n="nav7">주변 안내</a>
+    </div>
+  </nav>
+
+  <div class="wrap">
+    <section class="card room-pick" id="roomChooser" aria-live="polite">
+      <h2 data-i18n="chooseRoom">숙박하실 호실을 선택해 주세요</h2>
+      <p class="muted" data-i18n="chooseRoomDesc">호실을 선택하시면 그에 맞는 안내를 보여 드립니다.</p>
+      <div class="room-grid" id="roomGrid"></div>
+    </section>
+
+    <section class="card room-now" id="roomNow" hidden>
+      <div>
+        <p class="eyebrow-sm" data-i18n="yourRoom">이용하실 호실</p>
+        <h2 id="roomNowTitle"></h2>
+        <p class="muted" id="roomNowDesc"></p>
+      </div>
+      <button class="chip-btn" id="changeRoom" type="button" data-i18n="changeRoom">호실 변경</button>
+    </section>
+
+    <div class="notice">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><path d="M12 8h.01"/></svg>
+      <span data-i18n="notice">도어락 비밀번호와 와이파이 정보는 입실 당일 오전에 예약하신 플랫폼 채팅으로 안내드립니다.</span>
+    </div>
+
+    <section class="block grid2" aria-label="Check-in and parking">
+      <article class="card" id="checkin">
+        <p class="kicker">01</p>
+        <h2 data-i18n="s1t">체크인 · 체크아웃</h2>
+        <dl class="facts">
+          <div><dt data-i18n="checkinLabel">체크인</dt><dd data-i18n="checkinValue">오후 3시 이후</dd></div>
+          <div><dt data-i18n="checkoutLabel">체크아웃</dt><dd data-i18n="checkoutValue">오전 11시 이전</dd></div>
+        </dl>
+        <p class="note muted small" data-i18n="checkinNote">도어락 비밀번호와 와이파이 정보는 입실 당일 오전에 다시 안내드립니다.</p>
+      </article>
+
+      <article class="card" id="parking">
+        <p class="kicker">02</p>
+        <h2 data-i18n="s2t">주차 안내</h2>
+        <p data-i18n="s2b">건물 내 주차공간이 협소합니다. 주변 골목에 주차하시면 편리합니다.</p>
+        <p class="muted small" data-i18n="s2note">주차 관련 문의는 예약하신 플랫폼의 호스트 채팅으로 보내 주세요.</p>
+      </article>
+    </section>
+
+    <section class="block" aria-label="House rules">
+      <div class="grid3">
+        <article class="card" id="room">
+          <p class="kicker">03</p>
+          <h2 data-i18n="s3t">객실 이용 안내</h2>
+          <ul class="bullets">
+            <li data-i18n="s3b1">외출 시 조명은 모두 꺼 주세요.</li>
+            <li data-i18n="s3b2">보일러는 ‘외출’ 모드 또는 최저 온도로 맞춰 주세요.</li>
+            <li data-i18n="s3b3">에어컨은 반드시 전원을 꺼 주세요.</li>
+            <li data-i18n="s3b4">인덕션 사용 후에는 전원을 반드시 꺼 주세요.</li>
+            <li data-i18n="s3b5">실내는 절대 금연입니다.</li>
+          </ul>
+        </article>
+
+        <article class="card" id="waste">
+          <p class="kicker">04</p>
+          <h2 data-i18n="s4t">분리수거 · 쓰레기</h2>
+          <ul class="bullets">
+            <li data-i18n="s4b1">일반쓰레기와 재활용을 분리해 건물 1층 분리수거함에 배출해 주세요.</li>
+            <li data-i18n="s4b2">음식물쓰레기는 물기를 빼서 따로 버려 주세요.</li>
+            <li data-i18n="s4b3">퇴실 시 실내에 쓰레기를 남기지 말아 주세요.</li>
+          </ul>
+        </article>
+
+        <article class="card" id="fire">
+          <p class="kicker">05</p>
+          <h2 data-i18n="s5t">화재 안전</h2>
+          <ul class="bullets">
+            <li data-i18n="s5b1">실내는 절대 금연입니다.</li>
+            <li data-i18n="s5b2">멀티탭에 여러 제품을 꽂아 쓰거나 전기장판·히터를 켠 채 자리를 비우지 마세요.</li>
+            <li data-i18n="s5b3">인덕션 사용 후 전원은 반드시 끄고, 전열기 전원도 확인해 주세요.</li>
+            <li data-i18n="s5b4">불이 났을 때는 119 신고 후 계단으로 대피해 주세요.</li>
+          </ul>
+        </article>
+      </div>
+    </section>
+
+    <section class="block card" id="addons" aria-labelledby="addons-title">
+      <p class="kicker">06</p>
+      <h2 id="addons-title" data-i18n="s6t">유료 추가 옵션</h2>
+      <p class="lead" data-i18n="s6sub">체류를 조금 더 편하게 — 원하시는 옵션을 예약 플랫폼 호스트 채팅으로 신청해 주세요.</p>
+      <div class="grid3" style="margin-top:14px" id="optionGrid"></div>
+      <p class="upsell-note" data-i18n="upsellNote">신청 방법: 예약하신 플랫폼(리브애니웨어 · 삼삼엠투 · 자리톡 · 직방)의 호스트 채팅으로 원하시는 옵션과 날짜를 보내 주세요. 가능 여부와 입금 방법을 안내드립니다.</p>
+    </section>
+
+    <section class="block card" id="nearby" aria-labelledby="nearby-title">
+      <p class="kicker">07</p>
+      <h2 id="nearby-title" data-i18n="s7t">주변 안내</h2>
+      <p class="lead" data-i18n="s7sub">숙소에서 가까운 편의시설과 포항 대도동·송도 주변 장소입니다. 거리와 도보 시간은 대략적인 값이며 영업시간은 바뀔 수 있습니다.</p>
+      <div id="places"></div>
+      <p class="place-foot" data-i18n="s7foot">지도 링크를 누르면 Google Maps에서 위치와 최신 영업시간을 확인하실 수 있습니다.</p>
+    </section>
+
+    <footer>
+      <p data-i18n="footer1">포항 대도동 스테이 · 게스트 웰컴북</p>
+      <p data-i18n="footer2">이 페이지는 게스트 안내용이며 도어락·와이파이 비밀번호, 계좌번호, 개인 연락처를 표시하지 않습니다.</p>
+    </footer>
+  </div>
+</main>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function () {
+  'use strict';
+
+  var ROOMS = {
+    '102': { ko: { label: '102호', sub: '퀸베드 객실' }, en: { label: 'Room 102', sub: 'Queen bed' } },
+    '103': { ko: { label: '103호', sub: '1층 · 11평형' }, en: { label: 'Room 103', sub: '1st floor · 11 pyeong' } },
+    '202': { ko: { label: '202호', sub: '2층 · 홈카페형' }, en: { label: 'Room 202', sub: '2nd floor · home cafe style' } }
+  };
+
+  var STRINGS = {
+    ko: {
+      docTitle: '포항 대도동 스테이 · 게스트 웰컴북',
+      brand: '대도동 스테이',
+      title: '포항 대도동 스테이',
+      subtitle: '게스트 웰컴북',
+      heroBadge: '체크인 15:00~ · 체크아웃 ~11:00',
+      langBtn: 'EN',
+      chooseRoom: '숙박하실 호실을 선택해 주세요',
+      chooseRoomDesc: '호실을 선택하시면 그에 맞는 안내를 보여 드립니다.',
+      yourRoom: '이용하실 호실',
+      changeRoom: '호실 변경',
+      roomNowDesc: '{label} 기준 안내입니다.',
+      nav1: '체크인', nav2: '주차', nav3: '객실 이용', nav4: '분리수거', nav5: '화재 안전', nav6: '추가 옵션', nav7: '주변 안내',
+      notice: '도어락 비밀번호와 와이파이 정보는 입실 당일 오전에 예약하신 플랫폼 채팅으로 안내드립니다.',
+      s1t: '체크인 · 체크아웃',
+      checkinLabel: '체크인', checkinValue: '오후 3시 이후 (15:00~)',
+      checkoutLabel: '체크아웃', checkoutValue: '오전 11시 이전 (~11:00)',
+      checkinNote: '도어락 비밀번호와 와이파이 정보는 입실 당일 오전에 다시 안내드립니다.',
+      s2t: '주차 안내',
+      s2b: '건물 내 주차공간이 협소합니다. 주변 골목에 주차하시면 편리합니다.',
+      s2note: '주차 관련 문의는 예약하신 플랫폼의 호스트 채팅으로 보내 주세요.',
+      s3t: '객실 이용 안내',
+      s3b1: '외출 시 조명은 모두 꺼 주세요.',
+      s3b2: '보일러는 ‘외출’ 모드 또는 최저 온도로 맞춰 주세요.',
+      s3b3: '에어컨은 반드시 전원을 꺼 주세요.',
+      s3b4: '인덕션 사용 후에는 전원을 반드시 꺼 주세요.',
+      s3b5: '실내는 절대 금연입니다.',
+      s4t: '분리수거 · 쓰레기',
+      s4b1: '일반쓰레기와 재활용을 분리해 건물 1층 분리수거함에 배출해 주세요.',
+      s4b2: '음식물쓰레기는 물기를 빼서 따로 버려 주세요.',
+      s4b3: '퇴실 시 실내에 쓰레기를 남기지 말아 주세요.',
+      s5t: '화재 안전',
+      s5b1: '실내는 절대 금연입니다.',
+      s5b2: '멀티탭에 여러 제품을 꽂아 쓰거나 전기장판·히터를 켠 채 자리를 비우지 마세요.',
+      s5b3: '인덕션 사용 후 전원은 반드시 끄고, 전열기 전원도 확인해 주세요.',
+      s5b4: '불이 났을 때는 119 신고 후 계단으로 대피해 주세요.',
+      s6t: '유료 추가 옵션',
+      s6sub: '체류를 조금 더 편하게 — 원하시는 옵션을 예약 플랫폼 호스트 채팅으로 신청해 주세요.',
+      upsellNote: '신청 방법: 예약하신 플랫폼(리브애니웨어 · 삼삼엠투 · 자리톡 · 직방)의 호스트 채팅으로 원하시는 옵션과 날짜를 보내 주세요. 가능 여부와 입금 방법을 안내드립니다.',
+      copyBtn: '신청 문구 복사',
+      copiedToast: '신청 문구를 복사했습니다. 예약하신 플랫폼의 호스트 채팅에 붙여넣어 주세요.',
+      copyFailToast: '복사에 실패했습니다. 채팅에 옵션 이름과 호실을 적어 보내 주세요.',
+      optReq: '안녕하세요, {room} {name} 신청하고 싶습니다. 가능 여부와 입금 방법을 알려주세요.',
+      optReqNoRoom: '안녕하세요, {name} 신청하고 싶습니다. 가능 여부와 입금 방법을 알려주세요.',
+      roomPrefix: '',
+      s7t: '주변 안내',
+      s7sub: '숙소에서 가까운 편의시설과 포항 대도동·송도 주변 장소입니다. 거리와 도보 시간은 대략적인 값이며 영업시간은 바뀔 수 있습니다.',
+      s7foot: '지도 링크를 누르면 Google Maps에서 위치와 최신 영업시간을 확인하실 수 있습니다.',
+      mapLink: '지도 보기',
+      footer1: '포항 대도동 스테이 · 게스트 웰컴북',
+      footer2: '이 페이지는 게스트 안내용이며 도어락·와이파이 비밀번호, 계좌번호, 개인 연락처를 표시하지 않습니다.',
+      cat_store: '편의점', cat_pharm: '약국', cat_market: '시장', cat_beach: '해변', cat_food: '먹거리', cat_cafe: '카페'
+    },
+    en: {
+      docTitle: 'Pohang Daedo-dong Stay · Guest Welcome Book',
+      brand: 'Daedo-dong Stay',
+      title: 'Pohang Daedo-dong Stay',
+      subtitle: 'Guest Welcome Book',
+      heroBadge: 'Check-in 15:00 · Check-out 11:00',
+      langBtn: '한국어',
+      chooseRoom: 'Choose your room',
+      chooseRoomDesc: 'Select the room you are staying in to see the details for your stay.',
+      yourRoom: 'Your room',
+      changeRoom: 'Change room',
+      roomNowDesc: 'This guide is for {label}.',
+      nav1: 'Check-in', nav2: 'Parking', nav3: 'In the room', nav4: 'Recycling', nav5: 'Fire safety', nav6: 'Add-ons', nav7: 'Nearby',
+      notice: 'Door-lock and Wi-Fi details are sent on the morning of your check-in through your booking platform chat.',
+      s1t: 'Check-in & Check-out',
+      checkinLabel: 'Check-in', checkinValue: 'From 15:00 (3:00 PM)',
+      checkoutLabel: 'Check-out', checkoutValue: 'Until 11:00 (11:00 AM)',
+      checkinNote: 'Door-lock code and Wi-Fi details are sent again on the morning of check-in.',
+      s2t: 'Parking',
+      s2b: 'On-site parking is limited. Parking on the nearby alleys is more convenient.',
+      s2note: 'For parking questions, please message us in your booking platform host chat.',
+      s3t: 'In the room',
+      s3b1: 'Turn off all lights when you go out.',
+      s3b2: 'Set the boiler to "Away" mode or the lowest temperature.',
+      s3b3: 'Always turn off the air conditioner.',
+      s3b4: 'Turn off the induction cooktop after use.',
+      s3b5: 'No smoking indoors.',
+      s4t: 'Recycling & waste',
+      s4b1: 'Separate general waste and recyclables and put them in the bins on the 1st floor.',
+      s4b2: 'Drain food waste and dispose of it separately.',
+      s4b3: 'Do not leave any trash inside at check-out.',
+      s5t: 'Fire safety',
+      s5b1: 'No smoking indoors.',
+      s5b2: 'Do not overload power strips or leave electric blankets or heaters on when you leave.',
+      s5b3: 'Turn off the induction cooktop and other appliances after use.',
+      s5b4: 'In case of fire, call 119 and evacuate via the stairs.',
+      s6t: 'Optional add-ons',
+      s6sub: 'Make your stay a little easier — request an option through your booking platform host chat.',
+      upsellNote: 'How to request: send the option and date in the host chat of the platform you booked on (LiveAnywhere · 33m2 · JariTalk · Zigbang). We will let you know availability and how to pay.',
+      copyBtn: 'Copy request message',
+      copiedToast: 'Request copied. Paste it into the host chat of the platform you booked on.',
+      copyFailToast: 'Copy failed. Please send the option name and room number in the chat.',
+      optReq: 'Hello, I would like to request {name} for {room}. Could you let me know if it is available and how to pay?',
+      optReqNoRoom: 'Hello, I would like to request {name}. Could you let me know if it is available and how to pay?',
+      roomPrefix: '',
+      s7t: 'Nearby',
+      s7sub: 'Convenience and places around Daedo-dong and Songdo in Pohang. Distances and walking times are approximate; opening hours may change.',
+      s7foot: 'Tap a map link to see the location and current opening hours on Google Maps.',
+      mapLink: 'Map',
+      footer1: 'Pohang Daedo-dong Stay · Guest Welcome Book',
+      footer2: 'Guest guide only — no door-lock or Wi-Fi codes, bank details or personal phone numbers are shown on this page.',
+      cat_store: 'Convenience store', cat_pharm: 'Pharmacy', cat_market: 'Market', cat_beach: 'Beach', cat_food: 'Food', cat_cafe: 'Cafe'
+    }
+  };
+
+  var OPTIONS = [
+    {
+      id: 'early', ko: { name: '얼리 체크인', price: '15,000원', desc: '오후 1시(13:00)부터 입실할 수 있습니다.' },
+      en: { name: 'Early check-in', price: 'KRW 15,000', desc: 'Check in from 13:00 (1:00 PM).' }
+    },
+    {
+      id: 'late', ko: { name: '레이트 체크아웃', price: '15,000원', desc: '오후 1시(13:00)까지 퇴실할 수 있습니다.' },
+      en: { name: 'Late check-out', price: 'KRW 15,000', desc: 'Check out until 13:00 (1:00 PM).' }
+    },
+    {
+      id: 'clean', ko: { name: '중간 청소 + 침구·수건 교체', price: '30,000원', desc: '숙박 중간에 객실을 청소하고 침구와 수건을 새것으로 교체해 드립니다.' },
+      en: { name: 'Mid-stay cleaning + fresh bedding & towels', price: 'KRW 30,000', desc: 'We clean the room and replace bedding and towels during your stay.' }
+    }
+  ];
+
+  /* 주변 장소: 이름·지도 URL은 2026-12-18 Google Maps / Kakao Map 조회값. 거리·도보 시간은 숙소 기준 대략치. */
+  var PLACES = [
+    {
+      cat: 'store', url: 'https://maps.google.com/?cid=18110945041510377105',
+      ko: { name: 'GS25 포항현대점', desc: '가장 가까운 24시간 편의점', meta: '약 170m · 도보 3분 · 24시간 영업' },
+      en: { name: 'GS25 Pohang Hyeondae', desc: 'Closest 24-hour convenience store', meta: '~170 m · 3 min walk · Open 24 hours' }
+    },
+    {
+      cat: 'store', url: 'https://maps.google.com/?cid=8577310220176749788',
+      ko: { name: 'CU 포항대도점', desc: '대도동 24시간 편의점', meta: '약 1.0km · 도보 14분 · 24시간 영업' },
+      en: { name: 'CU Pohang Daedo', desc: '24-hour convenience store in Daedo-dong', meta: '~1.0 km · 14 min walk · Open 24 hours' }
+    },
+    {
+      cat: 'pharm', url: 'https://maps.google.com/?cid=2796627894303450389',
+      ko: { name: '이화약국', desc: '가까운 약국 · 영업시간은 지도에서 확인', meta: '약 870m · 도보 12분' },
+      en: { name: 'Ihwa Pharmacy', desc: 'Nearest pharmacy · check hours on the map', meta: '~870 m · 12 min walk' }
+    },
+    {
+      cat: 'market', url: 'https://maps.google.com/?cid=9937871082809605082',
+      ko: { name: '죽도시장', desc: '포항 대표 재래시장 — 수산물·건어물·먹거리', meta: '약 1.2km · 도보 16분 · 08:00–22:00' },
+      en: { name: 'Jukdo Market', desc: "Pohang's classic market for seafood, dried fish and snacks", meta: '~1.2 km · 16 min walk · 08:00–22:00' }
+    },
+    {
+      cat: 'market', url: 'https://maps.google.com/?cid=11945219480676326127',
+      ko: { name: '죽도시장 수제비골목', desc: '칼국수·수제비 식당 골목', meta: '약 1.25km · 도보 17분 · 08:00–20:30' },
+      en: { name: 'Jukdo Market Sujebi Alley', desc: 'Alley of kalguksu and sujebi noodle restaurants', meta: '~1.25 km · 17 min walk · 08:00–20:30' }
+    },
+    {
+      cat: 'beach', url: 'https://maps.google.com/?cid=6601705743467528208',
+      ko: { name: '포항송도해수욕장', desc: '포항 남구의 대표 해수욕장', meta: '약 2.0km · 도보 26분' },
+      en: { name: 'Pohang Songdo Beach', desc: 'The main beach in southern Pohang', meta: '~2.0 km · 26 min walk' }
+    },
+    {
+      cat: 'food', url: 'https://maps.google.com/?cid=1032247903988861605',
+      ko: { name: '송도회집', desc: '송도 바다 인근 회 전문점', meta: '약 1.7km · 도보 22분 · 11:00–15:00, 17:00–20:00' },
+      en: { name: 'Songdo Hoijip', desc: 'Raw-fish restaurant near Songdo Beach', meta: '~1.7 km · 22 min walk · 11:00–15:00, 17:00–20:00' }
+    },
+    {
+      cat: 'food', url: 'https://maps.google.com/?cid=15294718399195427338',
+      ko: { name: '송도밀면', desc: '밀면 전문점', meta: '약 1.45km · 도보 19분 · 11:00–17:00' },
+      en: { name: 'Songdo Milmyeon', desc: 'Milmyeon (wheat noodle) restaurant', meta: '~1.45 km · 19 min walk · 11:00–17:00' }
+    },
+    {
+      cat: 'cafe', url: 'https://maps.google.com/?cid=12654496651149470082',
+      ko: { name: '샬로우커피 포항송도점', desc: '송도 해변 가까운 카페', meta: '약 2.2km · 도보 29분 · 11:00–22:00' },
+      en: { name: 'Shallow Coffee Pohang Songdo', desc: 'Cafe near Songdo Beach', meta: '~2.2 km · 29 min walk · 11:00–22:00' }
+    }
+  ];
+
+  var CAT_ORDER = ['store', 'pharm', 'market', 'beach', 'food', 'cafe'];
+
+  var state = { lang: 'ko', room: null };
+  var toastTimer = null;
+
+  function $(id) { return document.getElementById(id); }
+
+  function normalizeRoom(v) {
+    if (!v) return null;
+    var digits = String(v).replace(/[^0-9]/g, '');
+    return ROOMS[digits] ? digits : null;
+  }
+
+  function isEnglishBrowser() {
+    var lang = (navigator.language || navigator.userLanguage || '').toLowerCase();
+    return lang !== '' && lang.indexOf('ko') !== 0;
+  }
+
+  function readUrl() {
+    var q = new URLSearchParams(location.search);
+    var lang = (q.get('lang') || '').toLowerCase();
+    if (lang === 'ko' || lang === 'en') state.lang = lang;
+    else state.lang = isEnglishBrowser() ? 'en' : 'ko';
+    state.room = normalizeRoom(q.get('room'));
+  }
+
+  function writeUrl() {
+    var q = new URLSearchParams(location.search);
+    if (state.room) q.set('room', state.room); else q.delete('room');
+    if (state.lang === 'en') q.set('lang', 'en'); else q.delete('lang');
+    var qs = q.toString();
+    try {
+      history.replaceState(null, '', location.pathname + (qs ? '?' + qs : '') + location.hash);
+    } catch (e) { /* ignore */ }
+  }
+
+  function t(key) { return STRINGS[state.lang][key]; }
+
+  function applyStaticText() {
+    var d = STRINGS[state.lang];
+    document.documentElement.lang = state.lang;
+    document.title = d.docTitle;
+    document.querySelectorAll('[data-i18n]').forEach(function (el) {
+      var v = d[el.getAttribute('data-i18n')];
+      if (typeof v === 'string') el.textContent = v;
+    });
+    $('langBtn').textContent = d.langBtn;
+    $('langBtn').setAttribute('aria-label', state.lang === 'ko' ? 'Switch to English' : '한국어로 보기');
+  }
+
+  function renderRoomChooser() {
+    var grid = $('roomGrid');
+    grid.textContent = '';
+    Object.keys(ROOMS).forEach(function (id) {
+      var info = ROOMS[id][state.lang];
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'room-btn';
+      btn.setAttribute('data-room', id);
+      btn.setAttribute('aria-pressed', state.room === id ? 'true' : 'false');
+      var strong = document.createElement('strong');
+      strong.textContent = info.label;
+      var span = document.createElement('span');
+      span.textContent = info.sub;
+      btn.appendChild(strong);
+      btn.appendChild(span);
+      btn.addEventListener('click', function () { selectRoom(id); });
+      grid.appendChild(btn);
+    });
+  }
+
+  function renderRoomState() {
+    var chooser = $('roomChooser');
+    var now = $('roomNow');
+    var pill = $('roomPill');
+    if (state.room) {
+      var info = ROOMS[state.room][state.lang];
+      chooser.hidden = true;
+      now.hidden = false;
+      $('roomNowTitle').textContent = info.label + ' · ' + info.sub;
+      $('roomNowDesc').textContent = t('roomNowDesc').replace('{label}', info.label);
+      pill.hidden = false;
+      $('roomPillText').textContent = info.label;
+      pill.setAttribute('aria-label', (state.lang === 'ko' ? '선택된 호실: ' : 'Selected room: ') + info.label);
+    } else {
+      chooser.hidden = false;
+      now.hidden = true;
+      pill.hidden = true;
+    }
+    renderRoomChooser();
+  }
+
+  function selectRoom(id) {
+    state.room = normalizeRoom(id);
+    writeUrl();
+    renderRoomState();
+    renderOptions();
+  }
+
+  function renderOptions() {
+    var grid = $('optionGrid');
+    grid.textContent = '';
+    OPTIONS.forEach(function (opt) {
+      var o = opt[state.lang];
+      var card = document.createElement('article');
+      card.className = 'card';
+      card.style.boxShadow = 'none';
+      card.style.background = '#fff';
+      card.style.padding = '15px';
+      card.style.borderRadius = '14px';
+      var head = document.createElement('div');
+      head.className = 'opt-head';
+      var name = document.createElement('h3');
+      name.style.margin = '0';
+      name.style.fontSize = '15.5px';
+      name.style.lineHeight = '1.35';
+      name.style.letterSpacing = '-.01em';
+      name.textContent = o.name;
+      var price = document.createElement('span');
+      price.className = 'opt-price';
+      price.textContent = o.price;
+      head.appendChild(name);
+      head.appendChild(price);
+      var desc = document.createElement('p');
+      desc.className = 'opt-desc';
+      desc.textContent = o.desc;
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'opt-copy';
+      btn.textContent = t('copyBtn');
+      btn.addEventListener('click', function () { copyRequest(opt); });
+      card.appendChild(head);
+      card.appendChild(desc);
+      card.appendChild(btn);
+      grid.appendChild(card);
+    });
+  }
+
+  function requestText(opt) {
+    var o = opt[state.lang];
+    if (state.room) {
+      var roomLabel = ROOMS[state.room][state.lang].label;
+      return t('optReq').replace('{room}', state.lang === 'ko' ? roomLabel : roomLabel.indexOf('Room') === 0 ? roomLabel : 'Room ' + roomLabel).replace('{name}', o.name);
+    }
+    return t('optReqNoRoom').replace('{name}', o.name);
+  }
+
+  function copyRequest(opt) {
+    var text = requestText(opt);
+    var done = function (ok) { showToast(ok ? t('copiedToast') : t('copyFailToast')); };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function () { done(true); }, function () { done(fallbackCopy(text)); });
+    } else {
+      done(fallbackCopy(text));
+    }
+  }
+
+  function fallbackCopy(text) {
+    try {
+      var ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.top = '-1000px';
+      document.body.appendChild(ta);
+      ta.select();
+      var ok = document.execCommand('copy');
+      document.body.removeChild(ta);
+      return ok;
+    } catch (e) { return false; }
+  }
+
+  function showToast(msg) {
+    var el = $('toast');
+    el.textContent = msg;
+    el.classList.add('is-on');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { el.classList.remove('is-on'); }, 2600);
+  }
+
+  function renderPlaces() {
+    var box = $('places');
+    box.textContent = '';
+    CAT_ORDER.forEach(function (cat) {
+      var list = PLACES.filter(function (p) { return p.cat === cat; });
+      if (!list.length) return;
+      var group = document.createElement('div');
+      group.className = 'place-group';
+      var catEl = document.createElement('p');
+      catEl.className = 'place-cat';
+      catEl.textContent = t('cat_' + cat);
+      group.appendChild(catEl);
+      list.forEach(function (p) {
+        var info = p[state.lang];
+        var row = document.createElement('div');
+        row.className = 'place';
+        var main = document.createElement('div');
+        main.className = 'place-main';
+        var name = document.createElement('p');
+        name.className = 'place-name';
+        name.textContent = info.name;
+        var desc = document.createElement('p');
+        desc.className = 'place-desc';
+        desc.textContent = info.desc;
+        var meta = document.createElement('p');
+        meta.className = 'place-meta';
+        meta.textContent = info.meta;
+        main.appendChild(name);
+        main.appendChild(desc);
+        main.appendChild(meta);
+        var link = document.createElement('a');
+        link.className = 'map-link';
+        link.href = p.url;
+        link.target = '_blank';
+        link.rel = 'noopener noreferrer';
+        link.textContent = t('mapLink') + ' ↗';
+        link.setAttribute('aria-label', info.name + ' — ' + t('mapLink'));
+        row.appendChild(main);
+        row.appendChild(link);
+        group.appendChild(row);
+      });
+      box.appendChild(group);
+    });
+  }
+
+  function renderAll() {
+    applyStaticText();
+    renderRoomState();
+    renderOptions();
+    renderPlaces();
+  }
+
+  function onLangToggle() {
+    state.lang = state.lang === 'ko' ? 'en' : 'ko';
+    writeUrl();
+    renderAll();
+  }
+
+  function init() {
+    readUrl();
+    $('langBtn').addEventListener('click', onLangToggle);
+    $('changeRoom').addEventListener('click', function () {
+      $('roomChooser').hidden = false;
+      $('roomNow').hidden = true;
+      $('roomPill').hidden = true;
+      window.scrollTo({ top: $('roomChooser').offsetTop - 120, behavior: 'smooth' });
+    });
+    if ($('roomPill')) {
+      $('roomPill').addEventListener('click', function () {
+        $('roomChooser').hidden = false;
+        $('roomNow').hidden = true;
+        $('roomPill').hidden = true;
+        window.scrollTo({ top: $('roomChooser').offsetTop - 120, behavior: 'smooth' });
+      });
+    }
+    renderAll();
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+  else init();
+})();
+</script>
+</body>
+</html>
