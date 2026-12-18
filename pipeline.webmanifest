@@ -1,0 +1,20 @@
+{
+  "name": "현금 파이프라인 아이디어 허브 · 💡",
+  "short_name": "파이프라인 허브",
+  "description": "매주 월요일 08:00 현금 파이프라인 브리핑 아이디어를 실제 사례 링크·수익 모델·구축 절차와 함께 카드로 쌓고 상태·메모를 관리하는 개인용 아이디어 허브. 비밀번호로 잠긴 페이지입니다. (AES-256-GCM)",
+  "lang": "ko",
+  "dir": "ltr",
+  "start_url": ".",
+  "scope": ".",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "any",
+  "background_color": "#f3f5f8",
+  "theme_color": "#17324d",
+  "categories": ["business", "finance", "productivity"],
+  "icons": [
+    { "src": "./icons/pipeline-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "./icons/pipeline-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "./icons/pipeline-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
