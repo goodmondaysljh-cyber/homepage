@@ -552,3 +552,23 @@ python3 -m http.server 8765
 - **홈페이지 등록**: 아카이브 카드(`data-app-id="welcome"`, 썸네일 `assets/app-welcome.jpg`) + `app.js` `webApps.welcome`·`PUBLIC_APP_SITES.welcome`(게스트 공개 · 비서실 잠금 없이 새 창) + `data/pickle-office-private.json` `apps.links.welcome`.
 - **검증**: `personal-homepage/qa/welcome_live_verify.py --shots` (실서비스 39/39 — HTTP 200·콘솔 오류 0·호실 3종·국/영문·옵션 3종·지도 9곳·민감정보 0·모바일 넘침 0). 스크린샷 `downloads/welcome_*.png`.
 - **Firebase**: `firebase` CLI는 설치돼 있으나 로그인 계정이 없어(`firebase login:list` → No authorized accounts) Firebase Hosting에는 올리지 못했고, GitHub Pages 주소를 주 배포 주소로 확정했습니다.
+
+
+## 웹앱 제작 프롬프트 모음 (2026-12-18 · 24종 · 잠금 웹앱)
+
+정호 님 요청으로 기존 `웹앱_제작프롬프트_모음.html`(14종)에 새 주제·아이디어 10종을 더해 **24종**으로 확장하고, GoodMondays 표준(v2 봉투 암호화·PWA·Firebase 독립 주소)으로 잠금 웹앱을 배포했습니다.
+- **구성(24종 = 배포 19 · 새 아이디어 5)**: 기존 14종 + ① J_HO Pass ② 보유 부동산·월세 통합관리 ③ 수익 대시보드 ④ 단기임대 디지털 웰컴북 ⑤ 현금 파이프라인 아이디어 허브(이상 배포 중) ⑥ 경매 현장 임장 체크리스트 ⑦ 세입자 미납·명도 타임라인 관리 ⑧ 다가구 시설·수리 이력 장부 ⑨ 공공입찰 적격심사·증명서 만료 알리미 ⑩ 디지털 상품·크몽 수익 손익 계산기(이상 '제작 예정 · 프롬프트만' — 앱 열기 링크 대신 배지). 카테고리 6개(경매·부동산·세무 / 입찰·임대 운영 / 스터디·기록 / 생활·연습·라이딩 / AI·제작·현장 / 수익·구독 운영). 모든 프롬프트에 공통 보안·배포 규칙 v2 자동 포함(프롬프트 3,086~3,495자).
+- **원본·배포**: `downloads/webapp-prompt-review/build24.py` → `downloads/웹앱_제작프롬프트_모음.html`(비잠금 24종 원문 · Google Drive `1R3dSVxV8MA74pLtdQdxwngjN4FjjH0g4` 덮어쓰기, 57,168 bytes, sha256 `68eefae2…`) · `prompts-src.html`(평문 원본) → `build_prompts_page.py` → `prompts.html`(잠금 껍데기 + `homepage-repo/prompts.html` 사본). AAD `prompts-collection-v1`, v2 봉투(PBKDF2-SHA256 600,000회×2 + 데이터 키 래핑 + AES-256-GCM 2겹), 실패 쿨다운 3회 30초·5회 5분·8회 30분, 자동 잠금 15분, `sessionStorage(gm_office_session_pw)` 자동 해제. 잠금 화면에 `홈으로`·`비서실` 버튼 없음.
+- **PWA**: `firebase-hosting/sites/prompts-jh/`(manifest·`sw.js`·아이콘 4종 `prompts-*`) → **https://prompts-jh.web.app** (Firebase 사이트 `prompts-jh` 신규 생성·배포 완료, `firebase.json`·`.firebaserc`·`build_sites.py`·`make_app_icons.py` 등록). `homepage-repo/prompts.webmanifest`·`homepage-repo/icons/prompts-*.png`.
+- **로그인 알림**: `homepage_login_logs`의 `page: prompts` → `secure-vault-repo/firestore.rules` 허용 목록에 추가·배포(커밋 `fe85e7a`), `scheduled-actions/🔐-홈페이지-비서실-로그인-알림/check.sh`의 `PAGE_NAMES`에 `prompts → 프롬프트 모음`, `action.md` 대상 목록에 추가(커서는 미변경).
+- **홈페이지 등록**: 아카이브 첫 카드(`data-app-id="prompts"`, 썸네일 `assets/app-prompts.jpg`) + `app.js` `webApps.prompts` 장점 4개 · `SEC_PAGE_LABELS.prompts` + `data/pickle-office-private.json` `apps.links.prompts`(비서실 「앱 열기」 → `https://prompts-jh.web.app/` 새 탭). 카드 수는 웹앱 21개 · 완료 20 · 진행 중 1. 커밋 `6f065e9`.
+- **재빌드·배포**
+  ```bash
+  python3 downloads/webapp-prompt-review/build24.py
+  python3 personal-homepage/build_prompts_page.py
+  python3 personal-homepage/firebase-hosting/make_app_icons.py
+  python3 personal-homepage/firebase-hosting/build_sites.py prompts
+  cd personal-homepage/firebase-hosting && firebase deploy --only hosting:prompts --project vault-jh
+  python3 personal-homepage/qa/prompts_live_verify.py --shots
+  ```
+- **검증**: `qa/test_prompts_app.py`(로컬 11시나리오 39/39) · `qa/prompts_live_verify.py --shots`(실서비스 68/68) · `qa/prompts_live_verify.py --url …/prompts.html`(깃허브 페이지 54/54) · `qa/test_prompts_homepage.py`(허브 등록 로컬+라이브 39/39). 스크린샷은 `downloads/prompts_webapp_locked.png`·`prompts_webapp_desktop.png`·`prompts_webapp_mobile.png`.
