@@ -539,3 +539,16 @@ python3 -m http.server 8765
   침투·한계 정리: `downloads/homepage_security_audit_20261216.md`, 스크린샷 `downloads/security_settings_log_viewer.png`.
 - **주의** — 쿨다운은 localStorage 기반이라 지우면 풀립니다. 실제 방어선은 PBKDF2 반복 횟수(시도당 1,200,000회)이고,
   정적 호스팅이라 방문자 IP·단순 열람 기록(페이지를 열어본 것)은 수집할 수 없습니다.
+
+
+## 대도동 스테이 디지털 웰컴북 (2026-12-18 · 게스트 공개)
+
+정호 님이 승인한 카드(2026-12-18 13:09)대로 포항 대도동 스테이 102·103·202호 **게스트 공개용 웰컴북**을 만들었습니다.
+- **원본·배포**: `personal-homepage/stay-welcome-src.html` → `homepage-repo/welcome/index.html` (단일 HTML, 외부 요청 0) → https://goodmondaysljh-cyber.github.io/homepage/welcome/
+- **주소**: `?room=102`·`?room=103`·`?room=202` 호실별 표시(미지정 시 호실 선택), `?lang=en` 또는 오른쪽 위 버튼으로 국문/영문 전환(브라우저 언어 자동 감지). 선택한 호실·언어는 URL에 남습니다.
+- **내용**: 체크인(15:00~)·체크아웃(~11:00), 골목 주차, 객실 이용(외출 시 조명·보일러·에어컨), 분리수거·쓰레기, 화재 안전, 유료 추가 옵션 3종(얼리 체크인 15,000원·레이트 체크아웃 15,000원·중간 청소+침구·수건 교체 30,000원 — 예약 플랫폼 호스트 채팅으로 신청, 신청 문구 복사 버튼), 주변 장소 9곳(편의점·약국·죽도시장·송도 해변·맛집·카페)과 Google Maps 링크(2026-12-18 maps 조회값).
+- **보안**: 도어락·와이파이 비밀번호, 상세 주소, 계좌번호, 개인 연락처는 넣지 않았습니다. 입실 당일 오전 별도 안내 원칙 유지.
+- **자동 안내 연동**: `scheduled-actions/💬-단기임대-예약자-안내-자동-발송/action.md`의 `pre_checkin` 국문·영문 예시와 `JH-web-project/index.html`의 `DEFAULT_SMS_TEMPLATES.pre_checkin` 맨 아래에 `📖 입실 전 웰컴북 … https://goodmondaysljh-cyber.github.io/homepage/welcome/?room={호실}` 링크를 추가했습니다(필수 3항목·기존 문구 유지).
+- **홈페이지 등록**: 아카이브 카드(`data-app-id="welcome"`, 썸네일 `assets/app-welcome.jpg`) + `app.js` `webApps.welcome`·`PUBLIC_APP_SITES.welcome`(게스트 공개 · 비서실 잠금 없이 새 창) + `data/pickle-office-private.json` `apps.links.welcome`.
+- **검증**: `personal-homepage/qa/welcome_live_verify.py --shots` (실서비스 39/39 — HTTP 200·콘솔 오류 0·호실 3종·국/영문·옵션 3종·지도 9곳·민감정보 0·모바일 넘침 0). 스크린샷 `downloads/welcome_*.png`.
+- **Firebase**: `firebase` CLI는 설치돼 있으나 로그인 계정이 없어(`firebase login:list` → No authorized accounts) Firebase Hosting에는 올리지 못했고, GitHub Pages 주소를 주 배포 주소로 확정했습니다.
