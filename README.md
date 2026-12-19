@@ -572,3 +572,37 @@ python3 -m http.server 8765
   python3 personal-homepage/qa/prompts_live_verify.py --shots
   ```
 - **검증**: `qa/test_prompts_app.py`(로컬 11시나리오 39/39) · `qa/prompts_live_verify.py --shots`(실서비스 68/68) · `qa/prompts_live_verify.py --url …/prompts.html`(깃허브 페이지 54/54) · `qa/test_prompts_homepage.py`(허브 등록 로컬+라이브 39/39). 스크린샷은 `downloads/prompts_webapp_locked.png`·`prompts_webapp_desktop.png`·`prompts_webapp_mobile.png`.
+
+
+## 실시간 로그인 알림 — Cloudflare Worker → 뮤제 회의실 (2026-12-19)
+
+정호 님 승인("1번 Cloudflare Worker 직통 웹훅으로 하고 뮤제 회의실로 하자")으로, 잠금 페이지의
+비밀번호 입력 시도(성공/실패)를 **1초 내** 뮤제 회의실에 알린다. 기존 Firestore
+`homepage_login_logs` 기록과 1시간 스케줄 알림은 **백업으로 그대로 유지**한다.
+
+- **Worker**: `https://login-notify.goodmondaysljh.workers.dev` — `POST /notify`
+  `{page, status, ua, ref?, ts?}`. 코드 `work/login-notify/worker.js`·`metadata.json`
+  (계정 `fdb0b1fe26580c2ef24b419cdf53e0e9`, 서브도메인 `goodmondaysljh`).
+  - 시크릿 `MUSE_ROOM_TOKEN`은 Worker Secret에만 저장(코드·Git 평문 없음).
+  - 같은 `workers.dev` 구역 워커는 일반 `fetch`가 Cloudflare 1042로 막혀 **서비스 바인딩
+    `MUSE_ROOM → muse-room`** 으로 `muse-room`의 `/api/send`를 부른다.
+  - 발신 이름 `보안알림`, 본문 `🔐 [실시간 로그인] 페이지 · 성공/실패 · 기기 · YYYY-MM-DD HH:MM:SS KST · ref: …`.
+    `@`·`(다음:` 표기는 중화하고 멘션을 넣지 않아 다른 AI가 깨지 않는다(`called: []`).
+  - 보호: Origin 허용 = `https://goodmondaysljh-cyber.github.io` 와 `https://*-jh.web.app`(그 외 403),
+    JSON 스키마 고정 — `page`·`status`·`ua`·`ref`·`ts` 외 키(비밀번호 포함)는 400 거부, `page`는 16종 허용 목록만.
+- **클라이언트**: 각 잠금 껍질의 `logLoginAttempt()`가 Firestore 기록을 보낸 뒤
+  `notifyLoginRealtime(page, status)`를 `fetch(..., {keepalive:true})`로 응답 없이(fire-and-forget)
+  호출한다. 실패해도 잠금 해제에는 아무 영향이 없다. 비밀번호는 어디로도 보내지 않는다.
+  반영 위치: `personal-homepage/build_*_page.py`, `personal-homepage/lock_page.py`(card-studio·bijutalk 공용),
+  `programs/daehang_extinction/build_encrypted_page.py`, `work_eunseong/build_eunseong_study_v3.py`, `personal-homepage/app.js`(office·archive-link).
+- **대상 16종**: `office`, `archive-link`, `daehang`, `sale-tax`, `bid-tax`, `estate`, `tm10`, `bid`,
+  `jho-pass`, `rental-ledger`, `revenue`, `pipeline`, `prompts`, `card-studio`, `eunseong`, `bijutalk`.
+- **E2E**: Worker로 `[테스트]` 알림 1건을 전송해 뮤제 회의실 메시지 id **142**(`보안알림`, `called: []`) 확인
+  (2026-12-19 20:24 KST). 허용 외 Origin 403 · OPTIONS 204 CORS · 비밀번호 필드 400 확인.
+- **다시 배포**
+  ```bash
+  curl -s -X PUT "https://api.cloudflare.com/client/v4/accounts/fdb0b1fe26580c2ef24b419cdf53e0e9/workers/scripts/login-notify" \
+    -H "Authorization: Bearer $CF_API_TOKEN" \
+    -F "metadata=@work/login-notify/metadata.json;type=application/json" \
+    -F "worker.js=@work/login-notify/worker.js;type=application/javascript+module"
+  ```
