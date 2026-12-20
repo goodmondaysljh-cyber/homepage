@@ -12,7 +12,7 @@
    오프라인에서 안 되는 것: 지도 타일·날씨·공공데이터(네트워크 필요).
    화면 배너에도 "지도·날씨는 온라인 시 갱신"으로 안내한다.
    ========================================================================== */
-const VERSION = 'rideon-v3-3';
+const VERSION = 'rideon-v3-5-nationwide';
 const STATIC_CACHE = VERSION + '-static';
 const RUNTIME_CACHE = VERSION + '-runtime';
 
@@ -20,8 +20,7 @@ const abs = (p) => new URL(p, self.location.href).href;
 
 /* 앱 셸: 없으면 앱이 뜨지 않는 것들. 실패해도 설치는 계속 진행(allSettled). */
 const SHELL = [
-  './',
-  './index.html',
+  '/',
   './manifest.webmanifest',
   './icons/icon-192.png',
   './icons/icon-512.png',
@@ -86,10 +85,10 @@ async function networkFirstShell(request) {
   const cache = await caches.open(STATIC_CACHE);
   try {
     const res = await fetch(request);
-    if (res && res.ok) cache.put(abs('./index.html'), res.clone());
+    if (res && res.ok && !res.redirected) cache.put(abs('/'), res.clone());
     return res;
   } catch (_) {
-    const cached = (await cache.match(request, { ignoreSearch: true })) || (await cache.match(abs('./index.html')));
+    const cached = (await cache.match(request, { ignoreSearch: true })) || (await cache.match(abs('/')));
     if (cached) return cached;
     return new Response(
       '<!doctype html><meta charset="utf-8"><title>RideOn Korea</title>' +

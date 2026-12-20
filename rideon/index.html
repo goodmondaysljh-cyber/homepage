@@ -4,6 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>RideOn Korea PRO — 자전거 라이딩 웹앱</title>
+  <link rel="icon" href="./favicon.ico" sizes="any" />
+  <link rel="icon" href="./icons/favicon-32.png" sizes="32x32" type="image/png" />
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230B0F17'/%3E%3Ccircle cx='18' cy='42' r='11' fill='none' stroke='%2322D3EE' stroke-width='4'/%3E%3Ccircle cx='46' cy='42' r='11' fill='none' stroke='%2322D3EE' stroke-width='4'/%3E%3Cpath d='M18 42 L30 24 L40 24 L46 42 M30 24 L34 42' fill='none' stroke='%2310B981' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
 
   <!-- Pretendard Font (unicode-range 동적 서브셋: 굵기 9종 중 실제 쓰는 글자만 내려받음) -->
@@ -328,14 +330,8 @@
               </div>
               <!-- 코스 선택은 자유주행에서도 숨기지 않는다 -->
               <div class="flex items-center gap-1.5 pointer-events-auto">
-                <select id="course-select" class="flex-1 min-w-0 bg-slate-900/95 backdrop-blur border border-slate-700 text-emerald-400 text-[11px] font-bold rounded-xl px-2 py-1.5 shadow-lg focus:outline-none">
-                  <option value="0">영일대 해안길</option>
-                  <option value="1">형산강 자전거길</option>
-                  <option value="2">동해안 종주(칠포)</option>
-                  <option value="3">낙동강 종주(달성보)</option>
-                  <option value="4">한강 종주(여의도)</option>
-                  <option value="5">자유 주행</option>
-                </select>
+                <select id="course-select" aria-label="도시별 자전거 코스 선택" class="flex-1 min-w-0 bg-slate-900/95 backdrop-blur border border-slate-700 text-emerald-400 text-[11px] font-bold rounded-xl px-2 py-1.5 shadow-lg focus:outline-none"></select>
+                <button id="btn-course-list" type="button" class="shrink-0 bg-emerald-500 text-slate-950 text-[11px] font-black rounded-xl px-2.5 py-1.5 shadow-lg active:scale-95">🚲 전국 코스</button>
                 <span id="map-engine-pill" class="px-1.5 py-0.5 rounded-lg bg-oled/90 border border-slate-700 text-cyan-300 text-[9px] font-bold shrink-0">Leaflet</span>
               </div>
 
@@ -510,19 +506,42 @@
           <div id="api-status-list" class="space-y-1.5 text-[11px]"></div>
         </div>
 
+        <!-- 다중 사용자 준비: 프로필 분리 + 기록 백업/이전 + 대표 주소 안내 -->
+        <div class="bg-surface border border-slate-800 rounded-3xl p-4 space-y-3">
+          <h3 class="text-sm font-black text-white">👤 프로필 · 기록 백업</h3>
+          <div id="canonical-notice" class="hidden bg-amber-500/10 border border-amber-500/40 rounded-xl px-3 py-2.5">
+            <p class="text-[11px] text-amber-200 leading-relaxed">이 주소의 기록은 대표 주소와 따로 저장됩니다. 아래에서 기록을 내보낸 뒤 대표 주소에서 가져오면 하나로 합칠 수 있어요.</p>
+            <a href="https://rideon-jh.web.app/" class="inline-block mt-1.5 text-[11px] font-extrabold text-amber-300 underline">대표 주소 rideon-jh.web.app 열기</a>
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-slate-400 mb-1">사용자 프로필 (기록·스탬프·설정이 프로필별로 분리됩니다)</label>
+            <div class="flex gap-2">
+              <select id="profile-select" class="flex-1 px-3 py-2.5 rounded-xl bg-oled border border-slate-700 text-xs font-bold text-white focus:outline-none focus:border-cyan-500"></select>
+              <button id="btn-profile-add" type="button" class="px-3 py-2.5 rounded-xl bg-slate-800 border border-slate-700 text-xs font-bold text-slate-200 active:scale-95 shrink-0">＋ 프로필 추가</button>
+            </div>
+            <p class="text-[10px] text-slate-500 mt-1">프로필을 바꾸면 앱이 새로고침됩니다. 프로필 분리는 같은 기기 안에서의 분리이며, 계정 동기화가 아닙니다.</p>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <button id="btn-backup-export" type="button" class="py-2.5 rounded-xl bg-cyan-500/20 border border-cyan-500/40 text-cyan-300 text-xs font-extrabold active:scale-95">⬇ 기록 내보내기 (JSON)</button>
+            <button id="btn-backup-import" type="button" class="py-2.5 rounded-xl bg-slate-800 border border-slate-700 text-xs font-bold text-slate-200 active:scale-95">⬆ 기록 가져오기</button>
+          </div>
+          <input id="backup-file" type="file" accept="application/json,.json" class="hidden" />
+          <p class="text-[10px] text-slate-500 leading-relaxed">내보내기 파일에는 주행 기록·스탬프·설정이 들어가며, 지도 키 같은 비밀값은 제외됩니다. 다른 주소·다른 기기에서 가져오면 기존 기록과 합쳐지고 중복은 건너뜁니다. 파일에는 위치 기록이 들어 있으니 보관에 주의하세요.</p>
+        </div>
+
         <!-- Riding Preferences -->
         <div class="bg-surface border border-slate-800 rounded-3xl p-4 space-y-3">
           <h3 class="text-sm font-black text-white">⚙️ 주행 설정</h3>
 
           <label class="flex items-center justify-between gap-2 bg-oled border border-slate-700 rounded-xl px-3 py-2.5 cursor-pointer">
-            <span class="text-[11px] font-bold text-slate-200">자동정지 (기준 속도 미만 3초 지속 시 일시정지 · 이동하면 자동 재개)</span>
+            <span class="text-[11px] font-bold text-slate-200">자동정지 (기준 속도 미만 8초 지속 시 일시정지 · 걷는 속도도 이동으로 인식 · 이동하면 자동 재개)</span>
             <input id="toggle-autopause-setting" type="checkbox" checked class="accent-cyan-500 w-4 h-4 shrink-0" />
           </label>
 
           <div class="grid grid-cols-2 gap-2">
             <div>
               <label class="block text-[11px] font-bold text-slate-400 mb-1">자동정지 기준 (km/h)</label>
-              <input id="set-autopause-kmh" type="number" step="0.5" min="0" max="10" value="2.0" class="w-full px-3 py-2 rounded-xl bg-oled border border-slate-700 text-xs font-bold text-white tabular focus:outline-none focus:border-cyan-500" />
+              <input id="set-autopause-kmh" type="number" step="0.5" min="0" max="10" value="1.0" class="w-full px-3 py-2 rounded-xl bg-oled border border-slate-700 text-xs font-bold text-white tabular focus:outline-none focus:border-cyan-500" />
             </div>
             <div class="flex flex-col justify-end">
               <button id="btn-wakelock-toggle" type="button" class="w-full py-2 px-3 rounded-xl bg-slate-800 border border-slate-700 text-xs font-bold text-slate-200 active:scale-95">
@@ -539,6 +558,41 @@
           <button id="btn-save-settings" type="button" class="w-full py-2.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-black text-xs font-black active:scale-95 transition">
             💾 설정 저장
           </button>
+        </div>
+
+        <!-- 음성 안내 설정 -->
+        <div class="bg-surface border border-slate-800 rounded-3xl p-4 space-y-3">
+          <h3 class="text-sm font-black text-white">🔊 음성 안내</h3>
+          <label class="flex items-center justify-between gap-2 bg-oled border border-slate-700 rounded-xl px-3 py-2.5 cursor-pointer">
+            <span class="text-[11px] font-bold text-slate-200">음성 안내 켜기 (시작·정지·거리 안내)</span>
+            <input id="toggle-voice" type="checkbox" checked class="accent-cyan-500 w-4 h-4 shrink-0" />
+          </label>
+          <div>
+            <label class="block text-[11px] font-bold text-slate-400 mb-1">목소리 (한국어 음성 · 부드러운 여성 음성 우선)</label>
+            <select id="voice-select" class="w-full px-3 py-2.5 rounded-xl bg-oled border border-slate-700 text-xs font-bold text-white focus:outline-none focus:border-cyan-500"></select>
+            <p id="voice-status" class="text-[10px] text-slate-500 mt-1 leading-relaxed">기기 음성 목록을 확인하는 중입니다.</p>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block text-[11px] font-bold text-slate-400 mb-1">말 속도 <span id="voice-rate-val" class="text-cyan-300 tabular">0.95</span></label>
+              <input id="voice-rate" type="range" min="0.7" max="1.3" step="0.05" value="0.95" class="w-full accent-cyan-500" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-400 mb-1">높낮이 <span id="voice-pitch-val" class="text-cyan-300 tabular">1.05</span></label>
+              <input id="voice-pitch" type="range" min="0.8" max="1.4" step="0.05" value="1.05" class="w-full accent-cyan-500" />
+            </div>
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-slate-400 mb-1">거리 안내 간격</label>
+            <select id="voice-interval" class="w-full px-3 py-2.5 rounded-xl bg-oled border border-slate-700 text-xs font-bold text-white focus:outline-none focus:border-cyan-500">
+              <option value="500">500m마다</option>
+              <option value="1000" selected>1km마다</option>
+              <option value="2000">2km마다</option>
+              <option value="0">거리 안내 끄기</option>
+            </select>
+          </div>
+          <button id="btn-voice-preview" type="button" class="w-full py-2.5 rounded-xl bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 text-xs font-extrabold active:scale-95">▶ 미리 듣기</button>
+          <p class="text-[10px] text-slate-500 leading-relaxed">음성은 브라우저 정책상 시작 버튼 등 화면을 누른 뒤에만 재생됩니다. 설정은 현재 프로필에 저장됩니다.</p>
         </div>
 
         <!-- Developer / Advanced Options (folded) -->
@@ -758,6 +812,21 @@
       </div>
     </div>
 
+    <!-- 전국 자전거 코스 목록 (국토종주 + 도시별) -->
+    <div id="modal-course-list" class="hidden fixed inset-0 z-[1150] bg-black/85 backdrop-blur-sm flex items-center justify-center p-4">
+      <div class="w-full max-w-sm bg-surface border border-emerald-500/50 rounded-3xl p-4 space-y-3 shadow-2xl">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <h3 class="text-sm font-black text-white">🚲 전국 자전거 코스</h3>
+            <p class="text-[10px] text-slate-400 mt-0.5">국토종주와 도시별 코스를 골라 지도에 자전거도로를 표시합니다. 거리는 카카오 자전거 경로 조회 기준입니다.</p>
+          </div>
+          <button id="btn-close-course-list" type="button" class="px-2.5 py-1.5 rounded-xl bg-slate-800 text-xs font-bold text-slate-200 shrink-0">닫기</button>
+        </div>
+        <button id="btn-nationwide-view" type="button" class="w-full py-2.5 rounded-xl bg-cyan-500/20 border border-cyan-500/40 text-cyan-300 text-xs font-extrabold active:scale-95">🗺️ 전국 지도 보기 (인증센터 32곳)</button>
+        <div id="course-list-body" class="overflow-y-auto no-scrollbar space-y-3" style="max-height:55dvh"></div>
+      </div>
+    </div>
+
     <!-- 4. Confirm Modal (기록 삭제·코스 변경 등 확인) -->
     <div id="modal-confirm" class="hidden fixed inset-0 z-[1150] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
       <div class="w-full max-w-xs bg-surface border border-slate-700 rounded-3xl p-5 space-y-3.5 shadow-2xl">
@@ -790,22 +859,42 @@
   <!-- ===================================================================== -->
   <!-- VANILLA JAVASCRIPT CORE ENGINE — ALL 5 APIS INTEGRATED -->
   <!-- ===================================================================== -->
+  <!-- 다중 사용자 준비: 로컬 프로필 레지스트리 (기본 프로필은 기존 키/DB 그대로 승계) -->
+  <script>
+    (function () {
+      var KEY = 'rideon_profiles_v1';
+      var reg = null;
+      try { reg = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (_) {}
+      if (!reg || !Array.isArray(reg.list) || !reg.list.length) {
+        reg = { current: 'default', list: [{ id: 'default', name: '기본' }] };
+      }
+      if (!reg.list.some(function (p) { return p && p.id === reg.current; })) reg.current = 'default';
+      window.__RIDEON_PROFILE__ = {
+        registryKey: KEY,
+        current: reg.current,
+        list: reg.list,
+        // 기본 프로필은 접미사 없음 → 기존 기록·설정·스탬프·IndexedDB를 그대로 승계
+        suffix: reg.current === 'default' ? '' : '__' + reg.current
+      };
+    })();
+  </script>
   <script>
     (function () {
       'use strict';
 
-      const SETTINGS_KEY = 'rideon_pro_settings_v3';
-      const LEGACY_SETTINGS_KEY = 'rideon_pro_settings_v2';
-      const HISTORY_KEY = 'rideon_pro_history_v2';
-      const STAMPS_KEY = 'rideon_pro_stamps_v2';
-      const DRAFT_KEY = 'rideon_pro_draft_v1';
+      const PROFILE_SUFFIX = (window.__RIDEON_PROFILE__ && window.__RIDEON_PROFILE__.suffix) || '';
+      const SETTINGS_KEY = 'rideon_pro_settings_v3' + PROFILE_SUFFIX;
+      const LEGACY_SETTINGS_KEY = 'rideon_pro_settings_v2' + PROFILE_SUFFIX;
+      const HISTORY_KEY = 'rideon_pro_history_v2' + PROFILE_SUFFIX;
+      const STAMPS_KEY = 'rideon_pro_stamps_v2' + PROFILE_SUFFIX;
+      const DRAFT_KEY = 'rideon_pro_draft_v1' + PROFILE_SUFFIX;
 
       // ===================================================================
       // API #2: 국토종주 자전거길 프리셋 코스 + 전국 32개 무인 인증센터 DB
       // ===================================================================
       const COURSES = [
         {
-          name: '영일대 해안길',
+          name: '영일대 해안길', city: '경북 포항',
           points: [
             { lat: 36.0562, lon: 129.3782, ele: 6, road: '영일대해수욕장 자전거길', turn: '직진' },
             { lat: 36.0528, lon: 129.3770, ele: 7, road: '두호동 해안 자전거도로', turn: '직진' },
@@ -816,7 +905,7 @@
           ]
         },
         {
-          name: '형산강 자전거길',
+          name: '형산강 자전거길', city: '경북 포항',
           points: [
             { lat: 36.0280, lon: 129.3640, ele: 9, road: '형산강 하구 제방길', turn: '직진' },
             { lat: 36.0232, lon: 129.3595, ele: 11, road: '형산강 에코생태탐방로', turn: '좌회전' },
@@ -825,7 +914,7 @@
           ]
         },
         {
-          name: '동해안 종주(칠포)',
+          name: '동해안 종주(칠포)', city: '경북 포항',
           points: [
             { lat: 36.0562, lon: 129.3782, ele: 6, road: '영일대 북부해변 출발', turn: '직진' },
             { lat: 36.0795, lon: 129.3990, ele: 18, road: '환호해맞이공원 해안길', turn: '직진' },
@@ -834,7 +923,7 @@
           ]
         },
         {
-          name: '낙동강 종주(달성보)',
+          name: '낙동강 종주(달성보)', city: '대구',
           points: [
             { lat: 35.8428, lon: 128.4614, ele: 26, road: '강정고령보 디아크 인증센터', turn: '직진' },
             { lat: 35.8050, lon: 128.4360, ele: 22, road: '사문진 나루터 강변길', turn: '우회전' },
@@ -843,7 +932,7 @@
           ]
         },
         {
-          name: '한강 종주(여의도)',
+          name: '한강 종주(여의도)', city: '서울',
           points: [
             { lat: 37.5284, lon: 126.9330, ele: 11, road: '여의도 한강공원 인증센터', turn: '직진' },
             { lat: 37.5162, lon: 126.9765, ele: 12, road: '동작대교 구름카페 구간', turn: '직진' },
@@ -852,11 +941,197 @@
           ]
         },
         {
-          name: '자유 주행',
+          name: '자유 주행', city: '자유',
           points: [
             { lat: 36.0562, lon: 129.3782, ele: 6, road: '자유 주행 모드', turn: '직진' }
           ]
-        }
+        },
+        { name: '아라자전거길 (인천→서울)', city: '국토종주', distKm: 36.8, points: [
+            { lat: 37.5594, lon: 126.6022, road: '아라서해갑문 인증센터', turn: '직진' },
+            { lat: 37.572, lon: 126.705, road: '아라뱃길 계양 구간', turn: '직진' },
+            { lat: 37.592, lon: 126.792, road: '김포아라마리나', turn: '직진' },
+            { lat: 37.5284, lon: 126.933, road: '여의도 한강공원 인증센터', turn: '도착' }
+          ] },
+        { name: '한강종주 서울 구간 (여의도→광나루)', city: '국토종주', distKm: 22.7, points: [
+            { lat: 37.5284, lon: 126.933, road: '여의도 한강공원 인증센터', turn: '직진' },
+            { lat: 37.5178, lon: 127.0815, road: '잠실 한강공원', turn: '직진' },
+            { lat: 37.5492, lon: 127.1198, road: '광나루 자전거공원 인증센터', turn: '도착' }
+          ] },
+        { name: '남한강종주 (능내역→충주)', city: '국토종주', distKm: 122.5, points: [
+            { lat: 37.5398, lon: 127.2842, road: '능내역 인증센터', turn: '직진' },
+            { lat: 37.4922, lon: 127.4855, road: '양평군립미술관 인증센터', turn: '직진' },
+            { lat: 37.297, lon: 127.612, road: '여주보', turn: '직진' },
+            { lat: 36.9815, lon: 127.8962, road: '충주 탄금대 인증센터', turn: '도착' }
+          ] },
+        { name: '새재종주 (충주→상주)', city: '국토종주', distKm: 107.4, points: [
+            { lat: 36.9815, lon: 127.8962, road: '충주 탄금대 인증센터', turn: '직진' },
+            { lat: 36.7582, lon: 128.0345, road: '이화령 휴게소 인증센터', turn: '직진' },
+            { lat: 36.4632, lon: 128.257, road: '상주 상풍교 인증센터', turn: '도착' }
+          ] },
+        { name: '낙동강종주 북부 (안동→칠곡)', city: '국토종주', distKm: 162.9, points: [
+            { lat: 36.5824, lon: 128.7658, road: '안동댐 물문화관 인증센터', turn: '직진' },
+            { lat: 36.4632, lon: 128.257, road: '상주 상풍교 인증센터', turn: '직진' },
+            { lat: 36.4278, lon: 128.2542, road: '상주보 인증센터', turn: '직진' },
+            { lat: 36.3575, lon: 128.3135, road: '낙단보 인증센터', turn: '직진' },
+            { lat: 36.2286, lon: 128.3484, road: '구미보 인증센터', turn: '직진' },
+            { lat: 35.9835, lon: 128.3965, road: '칠곡보 인증센터', turn: '도착' }
+          ] },
+        { name: '낙동강종주 남부 (대구→부산)', city: '국토종주', distKm: 196.8, points: [
+            { lat: 35.8428, lon: 128.4614, road: '강정고령보 디아크 인증센터', turn: '직진' },
+            { lat: 35.7364, lon: 128.4108, road: '달성보 인증센터', turn: '직진' },
+            { lat: 35.5952, lon: 128.3568, road: '합천창녕보 인증센터', turn: '직진' },
+            { lat: 35.3785, lon: 128.5542, road: '창녕함안보 인증센터', turn: '직진' },
+            { lat: 35.3082, lon: 128.983, road: '양산 물문화관 인증센터', turn: '직진' },
+            { lat: 35.1072, lon: 128.9478, road: '낙동강 하구둑 인증센터', turn: '도착' }
+          ] },
+        { name: '금강종주 (대청댐→군산)', city: '국토종주', distKm: 165.9, points: [
+            { lat: 36.4782, lon: 127.481, road: '대청댐 인증센터', turn: '직진' },
+            { lat: 36.498, lon: 127.263, road: '세종보', turn: '직진' },
+            { lat: 36.468, lon: 127.148, road: '공주보', turn: '직진' },
+            { lat: 36.318, lon: 126.917, road: '백제보', turn: '직진' },
+            { lat: 36.0205, lon: 126.7435, road: '금강 하구둑 인증센터', turn: '도착' }
+          ] },
+        { name: '영산강종주 (담양→목포)', city: '국토종주', distKm: 137.1, points: [
+            { lat: 35.3672, lon: 127.0085, road: '담양댐 인증센터', turn: '직진' },
+            { lat: 35.066, lon: 126.772, road: '광주 승촌보', turn: '직진' },
+            { lat: 35.021, lon: 126.714, road: '나주 죽산보', turn: '직진' },
+            { lat: 34.819, lon: 126.371, road: '영산강 하구둑', turn: '도착' }
+          ] },
+        { name: '섬진강종주 (곡성→광양)', city: '국토종주', distKm: 93.6, points: [
+            { lat: 35.28, lon: 127.302, road: '곡성 기차마을', turn: '직진' },
+            { lat: 35.212, lon: 127.438, road: '구례구역', turn: '직진' },
+            { lat: 35.067, lon: 127.752, road: '하동 송림공원', turn: '직진' },
+            { lat: 34.9565, lon: 127.7685, road: '배알도 수변공원 인증센터', turn: '도착' }
+          ] },
+        { name: '동해안종주 (포항→강릉)', city: '국토종주', distKm: 276.2, points: [
+            { lat: 36.0562, lon: 129.3782, road: '포항 영일대 인증센터', turn: '직진' },
+            { lat: 36.4385, lon: 129.4392, road: '영덕 해맞이공원 인증센터', turn: '직진' },
+            { lat: 36.6012, lon: 129.4128, road: '영덕 고래불해변 인증센터', turn: '직진' },
+            { lat: 36.9665, lon: 129.415, road: '울진 망양정 인증센터', turn: '직진' },
+            { lat: 37.4321, lon: 129.1845, road: '삼척 한재공원 인증센터', turn: '직진' },
+            { lat: 37.8056, lon: 128.9078, road: '강릉 경포해변 인증센터', turn: '도착' }
+          ] },
+        { name: '제주환상종주 (용두암 순환)', city: '국토종주', distKm: 227.8, points: [
+            { lat: 33.5158, lon: 126.5118, road: '제주 용두암 인증센터', turn: '직진' },
+            { lat: 33.462, lon: 126.31, road: '애월 해안도로', turn: '직진' },
+            { lat: 33.394, lon: 126.24, road: '협재해수욕장', turn: '직진' },
+            { lat: 33.214, lon: 126.251, road: '모슬포항', turn: '직진' },
+            { lat: 33.244, lon: 126.412, road: '중문관광단지', turn: '직진' },
+            { lat: 33.326, lon: 126.843, road: '표선해수욕장', turn: '직진' },
+            { lat: 33.462, lon: 126.934, road: '성산일출봉', turn: '직진' },
+            { lat: 33.558, lon: 126.759, road: '김녕해수욕장', turn: '직진' },
+            { lat: 33.5158, lon: 126.5118, road: '제주 용두암 인증센터', turn: '도착' }
+          ] },
+        { name: '안양천 자전거길 (여의도→구일)', city: '서울', distKm: 18.6, points: [
+            { lat: 37.5284, lon: 126.933, road: '여의도 한강공원', turn: '직진' },
+            { lat: 37.542, lon: 126.875, road: '안양천 합수부', turn: '직진' },
+            { lat: 37.499, lon: 126.854, road: '구일역 안양천', turn: '도착' }
+          ] },
+        { name: '아라뱃길 인천 구간', city: '인천', distKm: 19.8, points: [
+            { lat: 37.5594, lon: 126.6022, road: '아라서해갑문 인증센터', turn: '직진' },
+            { lat: 37.572, lon: 126.705, road: '아라뱃길 계양 구간', turn: '직진' },
+            { lat: 37.592, lon: 126.792, road: '김포아라마리나', turn: '도착' }
+          ] },
+        { name: '행주산성→임진각 평화누리', city: '경기 고양·파주', distKm: 55.2, points: [
+            { lat: 37.598, lon: 126.813, road: '행주산성', turn: '직진' },
+            { lat: 37.75, lon: 126.77, road: '파주 오두산 전망대 방면', turn: '직진' },
+            { lat: 37.889, lon: 126.74, road: '임진각 평화누리', turn: '도착' }
+          ] },
+        { name: '광교호수공원 순환', city: '경기 수원', distKm: 3.7, points: [
+            { lat: 37.283, lon: 127.065, road: '광교호수공원 원천호수', turn: '직진' },
+            { lat: 37.29, lon: 127.075, road: '광교호수공원 신대호수', turn: '직진' },
+            { lat: 37.283, lon: 127.065, road: '광교호수공원 원천호수', turn: '도착' }
+          ] },
+        { name: '의암호 순환', city: '강원 춘천', distKm: 21.0, points: [
+            { lat: 37.885, lon: 127.718, road: '춘천역', turn: '직진' },
+            { lat: 37.894, lon: 127.728, road: '소양강처녀상', turn: '직진' },
+            { lat: 37.908, lon: 127.697, road: '의암댐', turn: '직진' },
+            { lat: 37.885, lon: 127.718, road: '춘천역', turn: '도착' }
+          ] },
+        { name: '경포호 순환', city: '강원 강릉', distKm: 7.5, points: [
+            { lat: 37.8056, lon: 128.9078, road: '강릉 경포해변 인증센터', turn: '직진' },
+            { lat: 37.795, lon: 128.89, road: '경포호', turn: '직진' },
+            { lat: 37.8056, lon: 128.9078, road: '강릉 경포해변 인증센터', turn: '도착' }
+          ] },
+        { name: '영랑호 순환', city: '강원 속초', distKm: 3.9, points: [
+            { lat: 38.215, lon: 128.595, road: '영랑호 남측', turn: '직진' },
+            { lat: 38.222, lon: 128.585, road: '영랑호 북측', turn: '직진' },
+            { lat: 38.215, lon: 128.595, road: '영랑호 남측', turn: '도착' }
+          ] },
+        { name: '갑천 자전거길 (엑스포→신탄진)', city: '대전', distKm: 18.6, points: [
+            { lat: 36.375, lon: 127.389, road: '대전 엑스포과학공원', turn: '직진' },
+            { lat: 36.41, lon: 127.41, road: '갑천 둔산 구간', turn: '직진' },
+            { lat: 36.437, lon: 127.433, road: '신탄진 갑천 합수부', turn: '도착' }
+          ] },
+        { name: '세종호수공원·금강 구간', city: '세종', distKm: 2.4, points: [
+            { lat: 36.498, lon: 127.263, road: '세종보', turn: '직진' },
+            { lat: 36.497, lon: 127.256, road: '세종호수공원', turn: '직진' },
+            { lat: 36.498, lon: 127.263, road: '세종보', turn: '도착' }
+          ] },
+        { name: '곡교천 자전거길', city: '충남 천안·아산', distKm: 6.2, points: [
+            { lat: 36.82, lon: 127.01, road: '아산 곡교천 은행나무길', turn: '직진' },
+            { lat: 36.795, lon: 126.978, road: '현충사 방면 곡교천', turn: '도착' }
+          ] },
+        { name: '전주천 자전거길', city: '전북 전주', distKm: 10.0, points: [
+            { lat: 35.815, lon: 127.153, road: '전주 한옥마을', turn: '직진' },
+            { lat: 35.83, lon: 127.13, road: '전주천 서신 구간', turn: '직진' },
+            { lat: 35.845, lon: 127.105, road: '전주천 합수부', turn: '도착' }
+          ] },
+        { name: '영산강 광주·나주 구간', city: '광주·전남 나주', distKm: 10.7, points: [
+            { lat: 35.066, lon: 126.772, road: '광주 승촌보', turn: '직진' },
+            { lat: 35.021, lon: 126.714, road: '나주 죽산보', turn: '도착' }
+          ] },
+        { name: '신천 자전거길', city: '대구', distKm: 10.4, points: [
+            { lat: 35.845, lon: 128.615, road: '신천 수성교', turn: '직진' },
+            { lat: 35.875, lon: 128.612, road: '신천 동촌 구간', turn: '직진' },
+            { lat: 35.905, lon: 128.615, road: '신천 금호강 합수부', turn: '도착' }
+          ] },
+        { name: '수영강·광안리 해안길', city: '부산', distKm: 8.5, points: [
+            { lat: 35.153, lon: 129.118, road: '광안리해수욕장', turn: '직진' },
+            { lat: 35.17, lon: 129.125, road: '수영강 자전거길', turn: '직진' },
+            { lat: 35.158, lon: 129.16, road: '해운대해수욕장', turn: '도착' }
+          ] },
+        { name: '태화강 십리대밭길', city: '울산', distKm: 8.5, points: [
+            { lat: 35.551, lon: 129.293, road: '태화강 십리대밭', turn: '직진' },
+            { lat: 35.551, lon: 129.3, road: '태화강국가정원', turn: '직진' },
+            { lat: 35.557, lon: 129.36, road: '태화강 명촌교 방면', turn: '도착' }
+          ] },
+        { name: '창원천 자전거길', city: '경남 창원', distKm: 7.5, points: [
+            { lat: 35.228, lon: 128.681, road: '창원 용지호수', turn: '직진' },
+            { lat: 35.205, lon: 128.69, road: '창원천 가음 구간', turn: '직진' },
+            { lat: 35.185, lon: 128.7, road: '창원천 합수부', turn: '도착' }
+          ] },
+        { name: '보문호 순환', city: '경북 경주', distKm: 7.9, points: [
+            { lat: 35.848, lon: 129.284, road: '보문호 남측', turn: '직진' },
+            { lat: 35.856, lon: 129.294, road: '보문호 북측', turn: '직진' },
+            { lat: 35.848, lon: 129.284, road: '보문호 남측', turn: '도착' }
+          ] },
+        { name: '여수 해안길 (오동도→돌산)', city: '전남 여수', distKm: 7.0, points: [
+            { lat: 34.745, lon: 127.766, road: '오동도 입구', turn: '직진' },
+            { lat: 34.752, lon: 127.748, road: '여수엑스포역', turn: '직진' },
+            { lat: 34.732, lon: 127.744, road: '돌산대교', turn: '도착' }
+          ] },
+        { name: '용두암→애월 해안길', city: '제주', distKm: 24.7, points: [
+            { lat: 33.5158, lon: 126.5118, road: '제주 용두암 인증센터', turn: '직진' },
+            { lat: 33.497, lon: 126.453, road: '이호테우해수욕장', turn: '직진' },
+            { lat: 33.462, lon: 126.31, road: '애월 해안도로', turn: '도착' }
+          ] },
+        { name: '안동 낙동강·월영교 구간', city: '경북 안동', distKm: 5.6, points: [
+            { lat: 36.5824, lon: 128.7658, road: '안동댐 물문화관 인증센터', turn: '직진' },
+            { lat: 36.577, lon: 128.729, road: '월영교', turn: '도착' }
+          ] },
+        { name: '구미 낙동강·동락공원 구간', city: '경북 구미', distKm: 19.7, points: [
+            { lat: 36.2286, lon: 128.3484, road: '구미보 인증센터', turn: '직진' },
+            { lat: 36.119, lon: 128.374, road: '동락공원', turn: '도착' }
+          ] },
+        { name: '남한강 양평 구간 (능내역→양평)', city: '경기 양평', distKm: 27.1, points: [
+            { lat: 37.5398, lon: 127.2842, road: '능내역 인증센터', turn: '직진' },
+            { lat: 37.4922, lon: 127.4855, road: '양평군립미술관 인증센터', turn: '도착' }
+          ] },
+        { name: '탄금대→중앙탑 구간', city: '충북 충주', distKm: 11.9, points: [
+            { lat: 36.9815, lon: 127.8962, road: '충주 탄금대 인증센터', turn: '직진' },
+            { lat: 36.925, lon: 127.877, road: '중앙탑공원', turn: '도착' }
+          ] }
       ];
 
       const NATIONAL_CERT_CENTERS = [
@@ -917,6 +1192,8 @@
 //         GET / (health)
 
 const ALLOWED_ORIGINS = [
+  'https://rideon-jh.web.app',
+  'https://rideon-jh.firebaseapp.com',
   'https://goodmondaysljh-cyber.github.io',
   'http://localhost:8080',
   'http://127.0.0.1:8080',
@@ -1225,7 +1502,12 @@ export default {
           gpsMode: 'real', // 'real' | 'sim' — 기본은 실제 GPS, 데모는 개발자 옵션에서만
           regionName: '',
           autoPauseEnabled: true,
-          autoPauseKmh: 2.0,
+          autoPauseKmh: 1.0,
+          voiceEnabled: true,
+          voiceName: '',
+          voiceRate: 0.95,
+          voicePitch: 1.05,
+          voiceIntervalM: 1000,
           kakaoKey: '721cbb75b99a20d87bb1fd0894cead06',
           workerUrl: 'https://rideon-api.goodmondaysljh.workers.dev',
           vworldKey: ''
@@ -2146,7 +2428,7 @@ export default {
       // RIDE STORE — IndexedDB (localStorage 5MB 한도·조용한 실패 해결)
       // ===================================================================
       const RideStore = (function () {
-        const DB_NAME = 'rideon_pro_db';
+        const DB_NAME = 'rideon_pro_db' + PROFILE_SUFFIX;
         const DB_VER = 1;
         const RIDES = 'rides';
         const KV = 'kv';
@@ -2366,6 +2648,148 @@ export default {
         updateWakeButton();
       }
 
+
+      // ===================================================================
+      // 걷는 속도 인식 속도 트래커
+      // 기존 방식은 매 GPS 수신(보통 1초)마다 이동거리가 노이즈 바닥(정확도 비례
+      // 수 m)보다 작으면 속도를 0으로 만들었다. 걷는 속도(초속 1m 안팎)는
+      // 1초에 1m밖에 못 가서 항상 0이 되고 거리도 쌓이지 않았다.
+      // 새 방식: 기준점(앵커)에서 바닥 거리 이상 벗어날 때까지 기다렸다가
+      // 그 구간 거리÷시간으로 속도를 구하고 거리를 누적한다. 기기가 주는
+      // 속도(coords.speed)가 있으면 함께 쓴다. 멈추면 서서히 0으로 줄인다.
+      // ===================================================================
+      function createSpeedTracker() {
+        let anchor = null;      // {lat, lon, t}
+        let kmh = 0;
+        let lastMoveAt = 0;
+        function floorM(acc) {
+          const a = Number(acc) || 10;
+          return Math.max(4, Math.min(15, a * 0.6));
+        }
+        function reset() { anchor = null; kmh = 0; lastMoveAt = 0; }
+        // fix: {lat, lon, t(ms), acc, devSpeedKmh|null} → {kmh, movedM, teleported}
+        function update(fix) {
+          const dev = (fix.devSpeedKmh !== null && fix.devSpeedKmh !== undefined && isFinite(fix.devSpeedKmh))
+            ? Math.max(0, fix.devSpeedKmh) : null;
+          if (!anchor) {
+            anchor = { lat: fix.lat, lon: fix.lon, t: fix.t };
+            lastMoveAt = fix.t;
+            kmh = dev !== null && dev > 0.3 ? dev : 0;
+            return { kmh, movedM: 0, teleported: false };
+          }
+          const dt = (fix.t - anchor.t) / 1000;
+          const dM = haversineKm(anchor.lat, anchor.lon, fix.lat, fix.lon) * 1000;
+          // 순간이동(터널·기지국 전환): 앵커만 옮기고 거리·속도에 넣지 않는다
+          if (dt > 0 && dM > Math.max(150, dt * 45)) {
+            anchor = { lat: fix.lat, lon: fix.lon, t: fix.t };
+            return { kmh, movedM: 0, teleported: true };
+          }
+          let movedM = 0;
+          if (dM >= floorM(fix.acc) && dt >= 1) {
+            const calc = (dM / dt) * 3.6;
+            if (calc >= 0.8) {           // 흔들림으로 보기 어려운 실제 이동
+              movedM = dM;
+              let raw = calc;
+              if (dev !== null && dev > 0.3) raw = (calc + dev) / 2;
+              if (raw > 120) raw = 120;
+              kmh = kmh > 0.3 ? kmh * 0.45 + raw * 0.55 : raw;
+              anchor = { lat: fix.lat, lon: fix.lon, t: fix.t };
+              lastMoveAt = fix.t;
+              return { kmh, movedM, teleported: false };
+            }
+            // 너무 느린 표류: 앵커를 천천히 따라 옮겨 거리로 쌓지 않는다
+            anchor = { lat: fix.lat, lon: fix.lon, t: fix.t };
+          }
+          // 아직 앵커를 벗어나지 못함: 기기 속도가 있으면 그걸로 표시 유지
+          if (dev !== null && dev > 0.3) {
+            kmh = kmh > 0.3 ? kmh * 0.6 + dev * 0.4 : dev;
+            lastMoveAt = fix.t;
+          } else if (fix.t - lastMoveAt > 6000) {
+            kmh = kmh * 0.5;             // 멈춘 것으로 보고 서서히 0으로
+            if (kmh < 0.3) kmh = 0;
+          }
+          return { kmh, movedM, teleported: false };
+        }
+        return { update, reset, floorM, get kmh() { return kmh; } };
+      }
+      const speedTracker = createSpeedTracker();
+
+      // ===================================================================
+      // 음성 안내 (브라우저 음성합성) — 부드러운 한국어 여성 음성 우선
+      // 실제 측정값만 읽는다. 사용자 제스처 전에는 재생하지 않는다.
+      // ===================================================================
+      const FEMALE_VOICE_HINTS = ['sunhi', 'heami', 'yuna', 'seoyeon', 'jimin', 'narae', 'sora', 'female', '여성', 'google 한국의', 'google korean'];
+      const MALE_VOICE_HINTS = ['injoon', 'minjun', 'male', '남성'];
+      function voiceScore(v) {
+        const name = String((v && v.name) || '').toLowerCase();
+        const lang = String((v && v.lang) || '').toLowerCase();
+        let score = 0;
+        if (lang.startsWith('ko')) score += 100;
+        if (FEMALE_VOICE_HINTS.some((h) => name.includes(h))) score += 50;
+        if (MALE_VOICE_HINTS.some((h) => name.includes(h))) score -= 50;
+        if (v && v.default) score += 1;
+        return score;
+      }
+      function pickVoice(voices, preferredName) {
+        const list = (voices || []).filter(Boolean);
+        if (!list.length) return null;
+        if (preferredName) {
+          const hit = list.find((v) => v.name === preferredName);
+          if (hit) return hit;
+        }
+        return list.slice().sort((a, b) => voiceScore(b) - voiceScore(a))[0];
+      }
+      function isFemaleVoice(v) {
+        const name = String((v && v.name) || '').toLowerCase();
+        return FEMALE_VOICE_HINTS.some((h) => name.includes(h));
+      }
+      // env: {synth, Utterance, getSettings} — 테스트에서 모의 객체 주입
+      function createVoiceGuide(env) {
+        let unlocked = false;
+        function supported() { return !!(env.synth && env.Utterance); }
+        function unlock() { unlocked = true; }
+        function speak(text, opts) {
+          const o = opts || {};
+          const st = env.getSettings() || {};
+          if (!supported() || !text) return false;
+          if (st.voiceEnabled === false && !o.force) return false;
+          if (!unlocked && !o.force) return false;   // 브라우저 정책: 제스처 후에만
+          try {
+            if (o.interrupt) env.synth.cancel();
+            const u = new env.Utterance(text);
+            u.lang = 'ko-KR';
+            u.rate = Math.min(1.3, Math.max(0.7, Number(st.voiceRate) || 0.95));
+            u.pitch = Math.min(1.4, Math.max(0.8, Number(st.voicePitch) || 1.05));
+            const voices = env.synth.getVoices ? env.synth.getVoices() : [];
+            const v = pickVoice(voices, st.voiceName);
+            if (v) u.voice = v;
+            env.synth.speak(u);
+            return true;
+          } catch (_) { return false; }
+        }
+        return { speak, unlock, supported, get unlocked() { return unlocked; } };
+      }
+      const voiceGuide = createVoiceGuide({
+        synth: (typeof window !== 'undefined' && window.speechSynthesis) || null,
+        Utterance: (typeof window !== 'undefined' && window.SpeechSynthesisUtterance) || null,
+        getSettings: () => state.settings
+      });
+      function voiceSay(text, opts) { return voiceGuide.speak(text, opts); }
+      // 거리 안내: 간격(500m/1km/2km)마다 실제 누적 거리·평균속도·시간을 읽는다
+      function checkVoiceDistance() {
+        const intervalM = Number(state.settings.voiceIntervalM);
+        if (!intervalM || intervalM <= 0) return;
+        if (!state.nextVoiceAtKm) state.nextVoiceAtKm = intervalM / 1000;
+        if (state.distanceKm >= state.nextVoiceAtKm) {
+          const km = state.nextVoiceAtKm;
+          state.nextVoiceAtKm += intervalM / 1000;
+          const min = Math.floor(state.elapsedSec / 60);
+          const distText = km < 1 ? Math.round(km * 1000) + '미터' : (Number.isInteger(km) ? km + '킬로미터' : km.toFixed(1) + '킬로미터');
+          voiceSay(distText + ' 지났습니다. 평균 속도 시속 ' + state.avgSpeed.toFixed(1) + '킬로미터, ' + min + '분 경과했습니다.');
+        }
+      }
+      window.__rideonVoiceSpeed = { createSpeedTracker, createVoiceGuide, pickVoice, voiceScore, isFemaleVoice };
+
       // ===================================================================
       // RIDING ENGINE — 실제 GPS 속도 계산(거리÷시간) + 노이즈 필터 + 자동정지
       // ===================================================================
@@ -2376,7 +2800,7 @@ export default {
       let lastDemFetch = 0;
 
       function speedThresholdKmh() {        const v = Number(state.settings.autoPauseKmh);
-        return Number.isFinite(v) && v >= 0 ? v : 2.0;
+        return Number.isFinite(v) && v >= 0 ? v : 1.0;
       }
 
       function noiseFloorM(acc) {
@@ -2443,7 +2867,7 @@ export default {
       function beginRide() {
         state.rideStatus = 'riding';
         state.autoPaused = false;
-        state.lowSpeedSince = Date.now(); // 시작 직후 정지 상태면 3초 뒤 자동정지
+        state.lowSpeedSince = Date.now(); // 시작 직후 정지 상태면 8초 뒤 자동정지 (걷기 시작 여유)
         state.elapsedSec = 0;
         state.distanceKm = 0;
         state.maxSpeed = 0;
@@ -2457,6 +2881,10 @@ export default {
         state.lastFix = null;
         state.startedAt = Date.now();
         state.isDemo = state.settings.gpsMode === 'sim';
+        speedTracker.reset();
+        state.nextVoiceAtKm = (Number(state.settings.voiceIntervalM) || 1000) / 1000;
+        voiceGuide.unlock(); // 시작 버튼 제스처 이후에만 음성 재생
+        voiceSay(state.activeCourseName + ' 라이딩을 시작합니다. 안전하게 다녀오세요.', { interrupt: true });
         state.elevHistory = [state.activeRoute[0] ? (state.activeRoute[0].ele || 6) : 6];
         if (leafletLiveLine) leafletLiveLine.setLatLngs([]);
 
@@ -2525,38 +2953,17 @@ export default {
 
         const prev = state.lastFix;
         const floorM = noiseFloorM(acc);
-        let kmh = 0;
-        let movedM = 0;
-
-        if (prev) {
-          const dt = (now - prev.t) / 1000;
-          const dM = haversineKm(prev.lat, prev.lon, lat, lng) * 1000;
-          movedM = dM;
-          if (dt > 0.5) {
-            // 162km/h를 넘는 이동은 GPS 순간이동(터널·기지국 전환)으로 보고 거리·속도에서 제외
-            const maxReasonableM = Math.max(120, dt * 45);
-            if (dM > maxReasonableM) {
-              kmh = prev.kmh || 0;
-              movedM = 0;
-            } else if (dM < floorM) {
-              kmh = 0; // 정지 상태의 좌표 흔들림은 이동으로 보지 않는다
-            } else {
-              const calc = (dM / dt) * 3.6;
-              let raw = calc;
-              const devSpeed = (c.speed !== null && c.speed !== undefined && !isNaN(c.speed)) ? c.speed * 3.6 : null;
-              if (devSpeed !== null && devSpeed > 0.5) raw = Math.max(devSpeed, calc);
-              if (raw > 120) raw = 120;
-              kmh = prev.kmh > 0.5 ? prev.kmh * 0.45 + raw * 0.55 : raw;
-            }
-          } else {
-            kmh = prev.kmh || 0;
-          }
-        }
+        // 걷는 속도도 인식하는 앵커 방식 트래커 (기기 속도 함께 사용)
+        const devSpeedKmh = (c.speed !== null && c.speed !== undefined && !isNaN(c.speed)) ? c.speed * 3.6 : null;
+        const tracked = speedTracker.update({ lat, lon: lng, t: now, acc, devSpeedKmh });
+        const kmh = tracked.kmh;
+        const movedM = tracked.movedM;
 
         state.lastFix = { lat: lat, lon: lng, t: now, kmh: kmh };
 
         if (state.rideStatus === 'riding') {
-          if (prev && movedM >= floorM) state.distanceKm += movedM / 1000;
+          if (movedM > 0) state.distanceKm += movedM / 1000;
+          checkVoiceDistance();
           state.speed = kmh;
           if (kmh > state.maxSpeed) state.maxSpeed = kmh;
           state.avgSpeed = state.elapsedSec > 0 ? state.distanceKm / (state.elapsedSec / 3600) : 0;
@@ -2565,7 +2972,7 @@ export default {
             accumulateElevation(c.altitude);
             state.elevNow = c.altitude;
           }
-          if (now - lastDemFetch > 20000 && prev && movedM >= floorM) {
+          if (now - lastDemFetch > 20000 && movedM > 0) {
             lastDemFetch = now;
             fetchDemElevation(lat, lng, true);
           }
@@ -2621,33 +3028,38 @@ export default {
         if (state.rideStatus === 'riding') {
           if (kmh < th) {
             if (!state.lowSpeedSince) state.lowSpeedSince = now;
-            else if (now - state.lowSpeedSince >= 3000) {
+            else if (now - state.lowSpeedSince >= 8000) {
               state.rideStatus = 'paused';
               state.autoPaused = true;
               state.speed = 0;
               state.lowSpeedSince = 0;
               setDockUI();
               updateCockpitUI();
-              showToast(`자동 일시정지 (${th}km/h 미만 3초) — 이동하면 자동 재개됩니다.`, 'info');
+              showToast(`자동 일시정지 (${th}km/h 미만 8초) — 이동하면 자동 재개됩니다.`, 'info');
+              voiceSay('자동으로 일시정지했습니다. 다시 이동하면 자동으로 재개합니다.', { interrupt: true });
               saveDraft();
             }
           } else {
             state.lowSpeedSince = 0;
           }
         } else if (state.rideStatus === 'paused' && state.autoPaused) {
-          if (kmh > Math.max(th * 2, 3)) {
+          if (kmh > Math.max(th + 0.5, 1.5)) {
             state.rideStatus = 'riding';
             state.autoPaused = false;
             state.lowSpeedSince = 0;
             setDockUI();
             updateCockpitUI();
             showToast('이동이 감지되어 자동 재개합니다.', 'success');
+            voiceSay('이동이 감지되어 다시 시작합니다.', { interrupt: true });
           }
         }
       }
 
       function resumeRide() {
         if (state.rideStatus !== 'paused') return;
+        speedTracker.reset();
+        voiceGuide.unlock();
+        voiceSay('라이딩을 재개합니다.', { interrupt: true });
         state.rideStatus = 'riding';
         state.autoPaused = false;
         state.lowSpeedSince = Date.now();
@@ -2692,6 +3104,7 @@ export default {
         if (state.speed > state.maxSpeed) state.maxSpeed = state.speed;
 
         state.distanceKm += state.speed / 3600;
+        checkVoiceDistance();
         state.avgSpeed = state.elapsedSec > 0 ? (state.distanceKm / (state.elapsedSec / 3600)) : 0;
 
         state.accuracyM = Math.max(2, state.simAccuracyTarget + Math.round((Math.random() - 0.5) * 3));
@@ -2809,6 +3222,7 @@ export default {
 
         // 0km·너무 짧은 기록은 저장하지 않는다
         if (state.distanceKm < 0.05 || state.elapsedSec < 15) {
+          voiceSay('라이딩을 종료했습니다. 거리가 너무 짧아 기록은 저장하지 않았습니다.', { interrupt: true });
           await RideStore.clearDraft();
           state.draft = null;
           state.lastSummary = null;
@@ -2844,6 +3258,7 @@ export default {
         $('sum-speed').textContent = `${state.lastSummary.avgSpeed} / ${state.lastSummary.maxSpeed} km/h`;
         $('sum-elev-gps').textContent = `${state.lastSummary.elevGain}m · GPS ${gpsScore}점`;
         $('modal-summary').classList.remove('hidden');
+        voiceSay('라이딩을 종료했습니다. 총 ' + state.lastSummary.distanceKm.toFixed(2) + '킬로미터, 평균 속도 시속 ' + state.lastSummary.avgSpeed.toFixed(1) + '킬로미터입니다. 수고하셨습니다.', { interrupt: true });
 
         await RideStore.clearDraft();
         state.draft = null;
@@ -3285,6 +3700,11 @@ export default {
         updateGpsHud();
         updateCockpitUI();
         showToast(duringRide ? `코스 변경: ${state.activeCourseName} (주행 기록은 계속 이어집니다)` : `코스 변경: ${state.activeCourseName}`, 'info');
+        const selCourse = COURSES[idx];
+        voiceGuide.unlock();
+        voiceSay(selCourse && selCourse.distKm
+          ? selCourse.name + ' 코스를 선택했습니다. 자전거 경로 기준 약 ' + selCourse.distKm + '킬로미터입니다.'
+          : state.activeCourseName + ' 코스를 선택했습니다.');
       }
 
       function persistSettings() {
@@ -3397,6 +3817,172 @@ export default {
         showToast('미완료 주행을 불러왔습니다. "주행 재개"를 누르면 이어서 기록합니다.', 'success');
       }
 
+
+      // ===================================================================
+      // 전국 코스 UI: 국토종주 + 도시별 그룹 (선택 상자·목록 모달 공용)
+      // ===================================================================
+      function courseGroups() {
+        const order = [];
+        const map = {};
+        COURSES.forEach((c, idx) => {
+          const city = c.city || '기타';
+          if (!map[city]) { map[city] = []; order.push(city); }
+          map[city].push({ idx, course: c });
+        });
+        return order.map((city) => ({ city, items: map[city] }));
+      }
+      function courseLabel(c) {
+        return c.name + (c.distKm ? ' · 약 ' + c.distKm + 'km' : '');
+      }
+      function populateCourseSelect() {
+        const sel = $('course-select');
+        if (!sel) return;
+        sel.innerHTML = '';
+        courseGroups().forEach((g) => {
+          const og = document.createElement('optgroup');
+          og.label = g.city;
+          g.items.forEach(({ idx, course }) => {
+            const opt = document.createElement('option');
+            opt.value = String(idx);
+            opt.textContent = courseLabel(course);
+            og.appendChild(opt);
+          });
+          sel.appendChild(og);
+        });
+        sel.value = String(state.courseIdx);
+      }
+      function renderCourseList() {
+        const body = $('course-list-body');
+        if (!body) return;
+        body.innerHTML = '';
+        courseGroups().forEach((g) => {
+          const head = document.createElement('div');
+          head.className = 'text-[11px] font-black text-emerald-300';
+          head.textContent = (g.city === '국토종주' ? '🏅 ' : '📍 ') + g.city + ' (' + g.items.length + ')';
+          body.appendChild(head);
+          g.items.forEach(({ idx, course }) => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'w-full text-left px-3 py-2.5 rounded-xl border text-xs font-bold active:scale-95 ' +
+              (idx === state.courseIdx
+                ? 'bg-emerald-500/20 border-emerald-500/60 text-emerald-200'
+                : 'bg-oled border-slate-700 text-slate-200');
+            const start = course.points[0] ? course.points[0].road : '';
+            const end = course.points.length > 1 ? course.points[course.points.length - 1].road : '';
+            btn.textContent = courseLabel(course) + (start && end && start !== end ? ' — ' + start + ' → ' + end : '');
+            btn.addEventListener('click', () => {
+              $('modal-course-list').classList.add('hidden');
+              if (idx === state.courseIdx) return;
+              if (state.rideStatus !== 'idle') {
+                askConfirm({
+                  title: '주행 중 코스 변경',
+                  msg: '지금 코스를 바꾸면 현재 주행 기록(거리·시간)은 그대로 이어지고 경로 안내만 새 코스로 바뀝니다.',
+                  okText: '코스 변경',
+                  onOk: () => applyCourse(idx, true)
+                });
+                return;
+              }
+              applyCourse(idx, false);
+              syncAllApisForCurrentLocation(false);
+            });
+            body.appendChild(btn);
+          });
+        });
+      }
+      function showNationwideView() {
+        // 전국 인증센터 32곳이 한 화면에 들어오게 지도를 맞춘다 (없는 길은 그리지 않음)
+        const coords = NATIONAL_CERT_CENTERS.map((c) => [c.lat, c.lon]);
+        if (state.mapEngine === 'kakao' && kakaoMap) {
+          const bounds = new kakao.maps.LatLngBounds();
+          coords.forEach((c) => bounds.extend(new kakao.maps.LatLng(c[0], c[1])));
+          kakaoMap.setBounds(bounds);
+        } else if (leafletMap) {
+          leafletMap.fitBounds(coords, { padding: [30, 30] });
+        }
+        showToast('전국 국토종주 인증센터 32곳을 표시했습니다. 코스를 고르면 그 코스의 자전거도로가 그려집니다.', 'info');
+      }
+
+      // ===================================================================
+      // 음성 안내 설정 화면: 목소리 목록(여성 우선)·속도·높낮이·간격·미리듣기
+      // ===================================================================
+      function refreshVoiceSettingsUI() {
+        const sel = $('voice-select');
+        const status = $('voice-status');
+        if (!sel || !status) return;
+        $('toggle-voice').checked = state.settings.voiceEnabled !== false;
+        $('voice-rate').value = state.settings.voiceRate;
+        $('voice-pitch').value = state.settings.voicePitch;
+        $('voice-rate-val').textContent = Number(state.settings.voiceRate).toFixed(2);
+        $('voice-pitch-val').textContent = Number(state.settings.voicePitch).toFixed(2);
+        $('voice-interval').value = String(state.settings.voiceIntervalM);
+        if (!voiceGuide.supported()) {
+          sel.innerHTML = '<option value="">음성 안내 미지원</option>';
+          sel.disabled = true;
+          status.textContent = '이 브라우저는 음성합성을 지원하지 않아 음성 안내를 재생할 수 없습니다.';
+          return;
+        }
+        sel.disabled = false;
+        const voices = window.speechSynthesis.getVoices() || [];
+        const ko = voices.filter((v) => String(v.lang || '').toLowerCase().startsWith('ko'));
+        const list = (ko.length ? ko : voices).slice().sort((a, b) => voiceScore(b) - voiceScore(a));
+        sel.innerHTML = '';
+        if (!list.length) {
+          sel.innerHTML = '<option value="">기기 음성 목록 로딩 중…</option>';
+          status.textContent = '기기 음성 목록을 불러오는 중입니다. 잠시 뒤 설정 화면을 다시 열어보세요.';
+          return;
+        }
+        list.forEach((v) => {
+          const opt = document.createElement('option');
+          opt.value = v.name;
+          opt.textContent = v.name + (isFemaleVoice(v) ? ' (여성 추정)' : '');
+          sel.appendChild(opt);
+        });
+        const chosen = pickVoice(list, state.settings.voiceName);
+        if (chosen) sel.value = chosen.name;
+        if (!ko.length) {
+          status.textContent = '이 기기에는 한국어 음성이 없어 다른 언어 음성으로 안내합니다. 발음이 어색할 수 있습니다.';
+        } else if (chosen && isFemaleVoice(chosen)) {
+          status.textContent = '부드러운 한국어 여성 음성으로 안내합니다: ' + chosen.name;
+        } else {
+          status.textContent = '이 기기에는 한국어 여성 음성이 없어, 있는 한국어 음성 중 가장 부드러운 것을 골랐습니다' + (chosen ? ': ' + chosen.name : '') + '.';
+        }
+      }
+      function bindVoiceSettingsUI() {
+        const save = () => { persistSettings(); };
+        $('toggle-voice').addEventListener('change', (e) => {
+          state.settings.voiceEnabled = !!e.target.checked;
+          save();
+          showToast(state.settings.voiceEnabled ? '음성 안내를 켰습니다.' : '음성 안내를 껐습니다.', 'info');
+        });
+        $('voice-select').addEventListener('change', (e) => {
+          state.settings.voiceName = e.target.value;
+          save(); refreshVoiceSettingsUI();
+        });
+        $('voice-rate').addEventListener('input', (e) => {
+          state.settings.voiceRate = Number(e.target.value);
+          $('voice-rate-val').textContent = state.settings.voiceRate.toFixed(2);
+          save();
+        });
+        $('voice-pitch').addEventListener('input', (e) => {
+          state.settings.voicePitch = Number(e.target.value);
+          $('voice-pitch-val').textContent = state.settings.voicePitch.toFixed(2);
+          save();
+        });
+        $('voice-interval').addEventListener('change', (e) => {
+          state.settings.voiceIntervalM = Number(e.target.value);
+          state.nextVoiceAtKm = state.distanceKm + (state.settings.voiceIntervalM || 1000) / 1000;
+          save();
+        });
+        $('btn-voice-preview').addEventListener('click', () => {
+          voiceGuide.unlock();
+          const ok = voiceSay('안녕하세요. RideOn 음성 안내입니다. 라이딩을 시작하면 거리와 속도를 알려드릴게요.', { force: true, interrupt: true });
+          if (!ok) showToast('이 브라우저에서는 음성을 재생할 수 없습니다.', 'warning');
+        });
+        if (window.speechSynthesis && window.speechSynthesis.addEventListener) {
+          window.speechSynthesis.addEventListener('voiceschanged', refreshVoiceSettingsUI);
+        }
+      }
+
       // ===================================================================
       // EVENT BINDINGS
       // ===================================================================
@@ -3429,6 +4015,8 @@ export default {
           setDockUI();
           updateCockpitUI();
           saveDraft();
+          voiceGuide.unlock();
+          voiceSay('일시정지했습니다. 현재까지 ' + state.distanceKm.toFixed(2) + '킬로미터 이동했습니다.', { interrupt: true });
         } else if (state.rideStatus === 'paused') {
           resumeRide();
         }
@@ -3496,6 +4084,15 @@ export default {
       });
 
       $('btn-course-route-refresh').addEventListener('click', () => loadCourseRoute({ force: true, fit: true }));
+      $('btn-course-list').addEventListener('click', () => {
+        renderCourseList();
+        $('modal-course-list').classList.remove('hidden');
+      });
+      $('btn-close-course-list').addEventListener('click', () => $('modal-course-list').classList.add('hidden'));
+      $('btn-nationwide-view').addEventListener('click', () => {
+        $('modal-course-list').classList.add('hidden');
+        showNationwideView();
+      });
       $('course-select').addEventListener('change', (e) => {
         const idx = Number(e.target.value);
         const prev = state.courseIdx;
@@ -3760,6 +4357,12 @@ export default {
             state.settings = Object.assign({}, state.settings, saved);
           }
           if (state.settings.gpsMode !== 'sim') state.settings.gpsMode = 'real';
+          // 걷는 속도 인식: 예전 기본 자동정지 기준 2.0km/h를 1.0으로 한 번만 낮춘다
+          if (!state.settings.walkSpeedV2) {
+            if (Number(state.settings.autoPauseKmh) === 2.0) state.settings.autoPauseKmh = 1.0;
+            state.settings.walkSpeedV2 = true;
+            try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(state.settings)); } catch (_) {}
+          }
           const st = localStorage.getItem(STAMPS_KEY);
           if (st) state.collectedStamps = JSON.parse(st) || [];
         } catch (_) {}
@@ -3774,6 +4377,9 @@ export default {
         $('toggle-autopause-setting').checked = state.settings.autoPauseEnabled !== false;
         $('worker-code-pre').textContent = WORKER_JS;
 
+        populateCourseSelect();
+        bindVoiceSettingsUI();
+        refreshVoiceSettingsUI();
         renderApiStatusList();
         updateBleUI('연결 안 됨');
         updateWakeButton();
@@ -3802,6 +4408,108 @@ export default {
         updateGpsHud();
         updateCockpitUI();
       });
+
+      // ===================================================================
+      // 다중 사용자 준비: 로컬 프로필 전환 + 백업 내보내기/가져오기
+      // 계정 동기화(Firebase Auth) 도입 시 프로필 id를 uid로 교체하는 자리.
+      // ===================================================================
+      const CANONICAL_ORIGIN = 'https://rideon-jh.web.app';
+      const BACKUP_FORMAT = 'rideon-backup-v1';
+
+      function stripSecrets(obj) {
+        const out = {};
+        if (!obj || typeof obj !== 'object') return out;
+        for (const [k, v] of Object.entries(obj)) {
+          if (/key|token|secret|password/i.test(k)) continue;
+          out[k] = v;
+        }
+        return out;
+      }
+      function mergeRides(existing, incoming) {
+        const ids = new Set((existing || []).map((r) => r && r.id));
+        const added = [];
+        for (const r of incoming || []) {
+          if (!r || !r.id || ids.has(r.id)) continue;
+          ids.add(r.id); added.push(r);
+        }
+        return added;
+      }
+      function mergeStamps(existing, incoming) {
+        return Array.from(new Set([...(existing || []), ...(incoming || [])]));
+      }
+      function validateBackup(data) {
+        return !!(data && data.format === BACKUP_FORMAT && Array.isArray(data.rides));
+      }
+      // 검증용 노출 (개인정보 없음)
+      window.__rideonMulti = { stripSecrets, mergeRides, mergeStamps, validateBackup, CANONICAL_ORIGIN, BACKUP_FORMAT };
+
+      (function initProfileBackupUI() {
+        const prof = window.__RIDEON_PROFILE__;
+        const sel = $('profile-select');
+        if (!prof || !sel) return;
+        for (const p of prof.list) {
+          const opt = document.createElement('option');
+          opt.value = p.id; opt.textContent = p.name || p.id;
+          if (p.id === prof.current) opt.selected = true;
+          sel.appendChild(opt);
+        }
+        const saveRegistry = (reg) => localStorage.setItem(prof.registryKey, JSON.stringify(reg));
+        sel.addEventListener('change', () => {
+          saveRegistry({ current: sel.value, list: prof.list });
+          location.reload();
+        });
+        $('btn-profile-add').addEventListener('click', () => {
+          const name = (prompt('새 프로필 이름을 입력하세요') || '').trim();
+          if (!name) return;
+          const id = 'p' + Date.now().toString(36);
+          saveRegistry({ current: id, list: [...prof.list, { id, name }] });
+          location.reload();
+        });
+        // 대표 주소가 아닌 곳(GitHub Pages 등)에서 열면 이전 안내 표시. 강제 이동은 하지 않는다(기록이 주소별로 갈라져 있어 먼저 내보내야 함).
+        if (location.origin !== CANONICAL_ORIGIN && /github\.io$/.test(location.hostname)) {
+          $('canonical-notice').classList.remove('hidden');
+        }
+        $('btn-backup-export').addEventListener('click', async () => {
+          try {
+            const rides = await RideStore.loadHistory();
+            let stamps = [], settings = {};
+            try { stamps = JSON.parse(localStorage.getItem(STAMPS_KEY) || '[]'); } catch (_) {}
+            try { settings = stripSecrets(JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}')); } catch (_) {}
+            const data = { format: BACKUP_FORMAT, exportedAt: new Date().toISOString(), origin: location.origin, profile: prof.current, rides, stamps, settings };
+            const blob = new Blob([JSON.stringify(data)], { type: 'application/json' });
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(blob);
+            a.download = 'rideon-backup-' + new Date().toISOString().slice(0, 10) + '.json';
+            a.click();
+            setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+            showToast(`기록 ${rides.length}건을 내보냈습니다.`, 'success');
+          } catch (err) {
+            showToast('내보내기 실패: ' + (err.message || err), 'error');
+          }
+        });
+        const fileInput = $('backup-file');
+        $('btn-backup-import').addEventListener('click', () => fileInput.click());
+        fileInput.addEventListener('change', async () => {
+          const file = fileInput.files && fileInput.files[0];
+          fileInput.value = '';
+          if (!file) return;
+          try {
+            const data = JSON.parse(await file.text());
+            if (!validateBackup(data)) { showToast('RideOn 백업 파일이 아닙니다.', 'error'); return; }
+            if (!confirm(`백업 기록 ${data.rides.length}건을 현재 프로필에 합칠까요? 중복 기록은 건너뜁니다.`)) return;
+            const existing = await RideStore.loadHistory();
+            const added = mergeRides(existing, data.rides);
+            for (const r of added) await RideStore.saveRide(r);
+            let stamps = [];
+            try { stamps = JSON.parse(localStorage.getItem(STAMPS_KEY) || '[]'); } catch (_) {}
+            localStorage.setItem(STAMPS_KEY, JSON.stringify(mergeStamps(stamps, data.stamps)));
+            showToast(`기록 ${added.length}건을 가져왔습니다. 새로고침합니다.`, 'success');
+            setTimeout(() => location.reload(), 800);
+          } catch (err) {
+            showToast('가져오기 실패: ' + (err.message || err), 'error');
+          }
+        });
+      })();
     })();
   </script>
 
