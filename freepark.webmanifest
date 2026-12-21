@@ -1,0 +1,42 @@
+{
+  "name": "열린주차 · 🅿️",
+  "short_name": "열린주차",
+  "description": "무료·공영주차장, 개방 화장실, 전기차 충전소를 지역·조건으로 찾고 예상 주차 요금과 내 주차 위치까지 챙기는 생활 웹앱. 비밀번호로 잠긴 페이지입니다. (AES-256-GCM)",
+  "lang": "ko",
+  "dir": "ltr",
+  "start_url": ".",
+  "scope": ".",
+  "display": "standalone",
+  "display_override": [
+    "standalone",
+    "minimal-ui"
+  ],
+  "orientation": "any",
+  "background_color": "#f8fafc",
+  "theme_color": "#0E6B5B",
+  "categories": [
+    "utilities",
+    "travel",
+    "navigation"
+  ],
+  "icons": [
+    {
+      "src": "./icons/freepark-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/freepark-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/freepark-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

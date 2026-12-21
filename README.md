@@ -606,3 +606,30 @@ python3 -m http.server 8765
     -F "metadata=@work/login-notify/metadata.json;type=application/json" \
     -F "worker.js=@work/login-notify/worker.js;type=application/javascript+module"
   ```
+
+
+## Korea Free Hub 5종 — 독립 배포 · 비서실/아카이브 등록 (2026-12-21)
+
+정호 님 지시(`"웹앱 전부 피서실에 등록 진행해줘. 등록 방법은 기존과 동일하게."`)로 12-20 밤 만든 Korea Free Hub 웹앱 5종을 기존 GoodMondays 방식 그대로 **독립 Firebase Hosting(`*-jh.web.app`) + PWA + v2 봉투 암호화(4단계 표준)**로 배포하고 개인 홈페이지 **아카이브 + 비서실 「앱 열기」**에 모두 등록했습니다.
+
+| 앱 | 사이트 | 잠금 라벨 | 원본 → 빌드 | 주요 보완 |
+|---|---|---|---|---|
+| 안심메디24 (등대24) | https://med24-jh.web.app/ | `med24` | `med24-src.html` → `build_free_hub_pages.py` → `med24.html` | 라이트/다크 전환 토글 추가 · 모바일 하단 4탭 확인 |
+| 지원금 레이더 | https://jiwon-jh.web.app/ | `jiwon` | `jiwon-src.html` → `jiwon.html` | (이미 다크 토글·하단 4탭 포함) |
+| 필지 스튜디오 3D | https://pilji-jh.web.app/ | `pilji` | `pilji-src.html` → `pilji.html` | 1440px 뷰어 하단 `태양 시각`과 `드래그 회전` 문구 겹침 수정(`.viewer-hint bottom:54px`) |
+| 열린주차 (디자인 기준) | https://freepark-jh.web.app/ | `freepark` | `freepark-src.html` → `freepark.html` | 기존 디자인 그대로 + 라이트/다크 전환 토글 추가 |
+| 코리아 트립보드 | https://kstay-jh.web.app/ | `kstay` | `kstay-src.html` → `kstay.html` | (이미 다크 토글·하단 4탭 포함) |
+
+- **원본**: `personal-homepage/<key>-src.html` (평문 평문은 이 폴더에만) · `build_free_hub_pages.py`가 v2 봉투(PBKDF2-SHA256 600,000회×2 + 데이터 키 래핑 + AES-256-GCM 2겹)로 잠가 `personal-homepage/<key>.html`과 `homepage-repo/<key>.html` 사본을 만듭니다. AAD는 앱별(`med24-app-v1`·`jiwon-radar-v1`·`pilji-studio-v1`·`freepark-app-v1`·`kstay-tripboard-v1`). 실패 쿨다운 3회 30초·5회 5분·8회 30분, 자동 잠금 15분, `sessionStorage(gm_office_session_pw)` 자동 해제.
+- **로그인 알림**: 잠금 화면에서 비밀번호를 직접 입력해 시도할 때만 `login-notify` Worker(→ 뮤제 회의실)로 앱별 라벨(`med24`·`jiwon`·`pilji`·`freepark`·`kstay`)을 보냅니다. Worker `PAGE_NAMES`에 5개 라벨을 추가해 재배포했습니다. **vault-jh Firestore 규칙은 지시대로 건드리지 않았고**, 규칙 허용 목록에 새 라벨이 없어 Firestore `homepage_login_logs` 기록은 보내지 않습니다(보내면 403 콘솔 오류).
+- **PWA·Firebase**: `firebase.json`·`.firebaserc`·`build_sites.py`·`make_app_icons.py`에 5개 사이트(`med24-jh`·`jiwon-jh`·`pilji-jh`·`freepark-jh`·`kstay-jh`) 등록, `firebase hosting:sites:create` 후 `firebase deploy --only hosting:med24,hosting:jiwon,hosting:pilji,hosting:freepark,hosting:kstay --project vault-jh`. 사이트 폴더 `firebase-hosting/sites/<site>/`(index.html·manifest.webmanifest·sw.js·icons 4종·favicon.ico), `homepage-repo/<key>.webmanifest`·`icons/<key>-*.png`. 기존 사이트 18곳은 재배포하지 않았습니다.
+- **홈페이지 등록**: 아카이브 카드 5개 추가(맨 앞, 썸네일 `assets/app-<key>.jpg` 720×480 인라인) → 카드 21 → **26개**(완료 25·진행 중 1). `app.js` `webApps` 5개 장점 4개씩 · `SEC_PAGE_LABELS` 5개 · `data/pickle-office-private.json` `apps.links` 5개(비서실 「앱 열기」 새 탭 + 드라이브 폴더: 안심메디24 `1K205g4bAFh5b3jTSRDkN6PBH0f6lV_X6`, 지원금 레이더·필지 3D·열린주차 `1j6vfa_MJ1PzVk-3g5Yqx8Ks6To64Np_W`, 코리아 트립보드 `1ZCa-E8fHzE8bAaK1fURsZ0LmI5gynYJk`).
+- **재빌드·배포**
+  ```bash
+  python3 personal-homepage/build_free_hub_pages.py
+  python3 personal-homepage/firebase-hosting/make_app_icons.py
+  python3 personal-homepage/firebase-hosting/build_sites.py med24 jiwon pilji freepark kstay
+  cd personal-homepage/firebase-hosting && firebase deploy --only hosting:med24,hosting:jiwon,hosting:pilji,hosting:freepark,hosting:kstay --project vault-jh
+  python3 personal-homepage/build_single.py   # → tmp/drive_homepage/index.html → homepage-repo/index.html
+  ```
+- **검증**: 실서비스 5곳 HTTP 200·평문 마커 0·잠금 화면·비밀번호 해제 후 앱 렌더링·콘솔 오류 0·모바일 390×844 가로 넘침 0·라이트/다크 전환, 허브 라이브 아카이브 26개·비서실 「앱 열기」 5종 새 탭 열림. 스크린샷 `downloads/homepage_hub_5new_archive.png`·`downloads/homepage_hub_5new_office.png`·`downloads/freehub_*.png`.
