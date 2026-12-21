@@ -614,7 +614,7 @@ python3 -m http.server 8765
 
 | 앱 | 사이트 | 잠금 라벨 | 원본 → 빌드 | 주요 보완 |
 |---|---|---|---|---|
-| 안심메디24 (등대24) | https://med24-jh.web.app/ | `med24` | `med24-src.html` → `build_free_hub_pages.py` → `med24.html` | 라이트/다크 전환 토글 추가 · 모바일 하단 4탭 확인 |
+| 안심메디24 | https://med24-jh.web.app/ | `med24` | `med24-src.html` → `build_free_hub_pages.py` → `med24.html` | 라이트/다크 전환 토글 추가 · 모바일 하단 4탭 확인 |
 | 지원금 레이더 | https://jiwon-jh.web.app/ | `jiwon` | `jiwon-src.html` → `jiwon.html` | (이미 다크 토글·하단 4탭 포함) |
 | 필지 스튜디오 3D | https://pilji-jh.web.app/ | `pilji` | `pilji-src.html` → `pilji.html` | 1440px 뷰어 하단 `태양 시각`과 `드래그 회전` 문구 겹침 수정(`.viewer-hint bottom:54px`) |
 | 열린주차 (디자인 기준) | https://freepark-jh.web.app/ | `freepark` | `freepark-src.html` → `freepark.html` | 기존 디자인 그대로 + 라이트/다크 전환 토글 추가 |
