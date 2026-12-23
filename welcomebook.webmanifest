@@ -1,0 +1,42 @@
+{
+  "name": "웰컴북 스튜디오 · 🏡",
+  "short_name": "웰컴북",
+  "description": "포항 대도동 스테이 102·103·202호 게스트 웰컴북을 호스트가 검증·편집하는 스튜디오 — 실시간 모바일 미리보기, 게스트 공유 링크 복사, QR 코드 생성, JSON 내보내기/불러오기, 크몽 납품용 체크리스트. 비밀번호로 잠긴 페이지입니다. (AES-256-GCM)",
+  "lang": "ko",
+  "dir": "ltr",
+  "start_url": ".",
+  "scope": ".",
+  "display": "standalone",
+  "display_override": [
+    "standalone",
+    "minimal-ui"
+  ],
+  "orientation": "any",
+  "background_color": "#f8fafc",
+  "theme_color": "#0f3340",
+  "categories": [
+    "productivity",
+    "business",
+    "lifestyle"
+  ],
+  "icons": [
+    {
+      "src": "./icons/welcomebook-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/welcomebook-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/welcomebook-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

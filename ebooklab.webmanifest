@@ -1,0 +1,42 @@
+{
+  "name": "AI 상세페이지 전자책 뷰어 & 프롬프트북 · 📘",
+  "short_name": "전자책 뷰어",
+  "description": "AI로 상세페이지 쓰기 실전 — B5 26쪽 PDF 전자책의 실제 본문을 챕터별로 읽고, 프롬프트 8개를 원클릭으로 복사하고, 챕터별 메모·발행 전 검수 체크리스트를 저장하는 검증용 웹앱 뷰어. 비밀번호로 잠긴 페이지입니다. (AES-256-GCM)",
+  "lang": "ko",
+  "dir": "ltr",
+  "start_url": ".",
+  "scope": ".",
+  "display": "standalone",
+  "display_override": [
+    "standalone",
+    "minimal-ui"
+  ],
+  "orientation": "any",
+  "background_color": "#f8fafc",
+  "theme_color": "#1e3a8a",
+  "categories": [
+    "education",
+    "productivity",
+    "business"
+  ],
+  "icons": [
+    {
+      "src": "./icons/ebooklab-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/ebooklab-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/ebooklab-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

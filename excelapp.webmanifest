@@ -1,0 +1,42 @@
+{
+  "name": "엑셀 → 1화면 웹앱 스튜디오 · 📗",
+  "short_name": "엑셀 스튜디오",
+  "description": "엑셀(.xlsx)·CSV 파일을 브라우저 안에서만 읽어 시트·컬럼을 자동 감지하고, 4대 KPI 카드·검색·필터·정렬 표·막대/비율 차트·필터 결과 CSV 다운로드·1화면 요약 인쇄까지 해 주는 검증용 웹앱 스튜디오. 비밀번호로 잠긴 페이지입니다. (AES-256-GCM)",
+  "lang": "ko",
+  "dir": "ltr",
+  "start_url": ".",
+  "scope": ".",
+  "display": "standalone",
+  "display_override": [
+    "standalone",
+    "minimal-ui"
+  ],
+  "orientation": "any",
+  "background_color": "#f8fafc",
+  "theme_color": "#0F6B4A",
+  "categories": [
+    "productivity",
+    "business",
+    "utilities"
+  ],
+  "icons": [
+    {
+      "src": "./icons/excelapp-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/excelapp-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/excelapp-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
