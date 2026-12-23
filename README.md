@@ -660,3 +660,30 @@ python3 -m http.server 8765
   cd personal-homepage/firebase-hosting && firebase deploy --only hosting:excelapp,hosting:welcomebook,hosting:ebooklab --project vault-jh
   python3 personal-homepage/build_single.py --password "$(cat secrets/homepage_vault_password.txt)"   # → homepage-repo/index.html
   ```
+
+
+## 비서실 웹앱 카테고리별 정리 · 스크롤 최소화 (2026-12-23)
+
+정호 님 요청(`"비서실을 카테고리별로 구분해주고 스크롤을 최소화 해줘"`)으로 `🔒 비서실`의 `🗂️ 웹앱` 카드(29개)를 **5개 카테고리 pill 탭 + 이름·기능 검색 + 3열 콤팩트 그리드 + 그룹 접기/펼치기**로 개편했습니다. `앱 열기`·`드라이브`·`추천 리포트` 링크, 공개 앱 배지, v2 이중 암호화 잠금, 다른 비서실 섹션은 그대로입니다.
+
+| 카테고리 | 수 | 앱 |
+|---|---|---|
+| 판매·검증 | 6 | 엑셀 → 1화면 웹앱 스튜디오 · 웰컴북 스튜디오 · AI 상세페이지 전자책 뷰어 · 수익 대시보드 · 현금 파이프라인 아이디어 허브 · J_HO Pass 통합 구독 포털 |
+| 부동산·경매·입찰 | 6 | 대항력 소멸 판별기 · 전자입찰 · 경매 낙찰가·세무손익 계산기 · 보유 부동산·월세 통합관리 · 매도·세금 관리 · 부동산 수익률 계산기 |
+| 단기임대·숙박 | 2 | 단기임대 관리 · 대도동 스테이 웰컴북 |
+| 생활·공공 | 6 | 안심메디24 · 지원금 레이더 · 필지 스튜디오 3D · 열린주차 · 코리아 트립보드 · RideOn Korea |
+| 도구·보안·게임 | 9 | Secure Vault · 웹앱 제작 프롬프트 모음 · 회비·영수증 자동 정산기 · 명함 제작 스튜디오 · 강의 녹음기 · 타자 아케이드 PRO · 미니게임 아케이드 · 데이터 확인 프로그램 · 스마트 공구 관리 키오스크 |
+| **합계** | **29** | 누락 0 · 중복 0 (`app.js` `VAULT_CATS` — 목록에 없는 새 앱은 자동으로 「기타」 그룹) |
+
+- **UI**: 위에 `전체 29` + 카테고리 5개 pill(개수 배지, 좁은 화면에선 가로 1줄 스크롤)과 검색 인풋(`앱 이름·기능 검색`, 29개 전체 대상 — 입력하면 `전체`로 전환). `전체` 보기에서는 카테고리별 소제목(개수 배지·접기/펼치기) 아래 3열 콤팩트 그리드(≧1024px) · 2열(640~1023px) · 1열(＜640px). 카테고리 pill을 고르면 그 그룹만 보이고(그룹 제목은 숨김), 검색 0건이면 빈 상태 안내를 띄웁니다. `Escape`·✕로 검색을 지웁니다.
+- **카드**: 32px 썸네일 + 앱명(+영문) + 1줄 설명 + `앱 열기`·`드라이브` 작은 버튼 1줄(판별기는 `추천 리포트` 추가). 공개 앱 3종(회비 정산기·강의 녹음기=🔓 무료 공개, 대도동 스테이 웰컴북=🔓 게스트 공개)은 배지를 이름 옆으로 옮기고 전체 안내 문장은 title·aria-label에 유지했습니다. 설명 꼬리의 `· 암호 잠금`은 콤팩트 카드에서 덜어냈습니다(잠금 자체는 그대로).
+- **스크롤 높이(1280px, 비서실 잠금 해제 후·전체 보기)**: 웹앱 목록 `1,936 → 729px`(**−62.3%**), 앱 카드 `2,169 → 1,008px`(−53.5%), 비서실 패널 스크롤 `3,703 → 2,562px`(−30.8%). 카드 평균 높이 `60 → 54px`, 29줄 1열 → 3열 10줄(그룹 5개). 모바일 390px 목록 `2,806 → 1,844px`(−34.3%, 카드 90 → 53px). 카테고리 탭을 고르면 그 그룹만 보여 더 짧습니다(예: 도구·보안·게임 9개 → 3줄).
+- **수정 파일**: `personal-homepage/index.html`(카드 마크업·설명·개수 표기), `styles.css`(`.vault-cat-tabs`·`.vault-app-search`·`.vcat*`·`.vapp*`, 반응형 1023/639.98px 규칙), `app.js`(`VAULT_CATS`·`buildVaultAppCard`·`vaultApplyView`·pill/검색/접기 이벤트, `appendPublicAppAction` 공개 배지, `드라이브 폴더`→`드라이브` 라벨).
+- **검증**: `personal-homepage/qa/office_categories_verify.py`(Playwright) — 잠금 전 카드 링크는 공개 앱 3개뿐 · 해제 후 카드 29·누락 0·5개 카테고리 합 29 · 앱 열기 28·드라이브 25·추천 리포트 1 링크의 href/target=`_blank`/rel 일치 · pill 필터·검색·접기/펼치기 · 1280/1024/1023/768/640/639/390px 열 수와 가로 넘침 0 · 라이트/다크 명암비 최소 5.8 · 콘솔 오류 0. 빌드 `verify_no_plaintext.py` 평문 0건. 스크린샷 `downloads/kmong_verify_apps/office_categorized_desktop.png`·`office_categorized_mobile.png`.
+- **재빌드**
+  ```bash
+  python3 personal-homepage/build_single.py --password "$(cat secrets/homepage_vault_password.txt)"   # → tmp/drive_homepage/index.html
+  cp tmp/drive_homepage/index.html homepage-repo/index.html
+  python3 personal-homepage/verify_no_plaintext.py
+  python3 personal-homepage/qa/office_categories_verify.py --page /homepage-repo/index.html
+  ```
