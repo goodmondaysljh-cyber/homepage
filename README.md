@@ -777,3 +777,4 @@ python3 -m http.server 8765
 - 로컬 Playwright `work/rideon_offline_reg/qa_local.py` **26/26 PASS**: 아카이브 32개·`rideonOffline` 카드(상태 `wip`·태그 `진행 중`·썸네일)·`rideon` 카드 불변·머리 `32개 (완료 30 · 진행 중 2)`·칩 32/30/2·진행 중 필터 `[rideonOffline, kiosk]`·모달(제목·장점 4·kicker·캡션·공개 열기 버튼 없음)·비서실 32행·생활·공공 8·`앱 열기` href/`_blank`/`noopener`·기존 `rideon` 링크 불변·검색 `오프라인 지도`→`rideonOffline`·콘솔 오류 0·가로 넘침 0(데스크톱·모바일 390).
 - 라이브 Playwright `work/rideon_offline_reg/qa_live.py`: GitHub Pages HTTP 200 · 아카이브·비서실 카드/링크 실측 · `앱 열기` 실제 클릭 → 새 창 `https://rideon-jh.web.app/offline-demo/` 열림.
 - 스크린샷: `downloads/rideon_offline_demo/office_registered.png` (비서실 생활·공공) · `archive_card_rideon_offline_live.png` · `archive_modal_rideon_offline_live.png` · `office_app_opened_live.png`.
+- 홈페이지 GitHub `main` 커밋 `5995f9f` — 아카이브 31→**32개**(완료 30 · 진행 중 2), 비서실 생활·공공 8개.
