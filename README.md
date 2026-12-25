@@ -692,3 +692,41 @@ python3 -m http.server 8765
   python3 personal-homepage/verify_no_plaintext.py
   python3 personal-homepage/qa/office_categories_verify.py --page /homepage-repo/index.html
   ```
+
+## 인테리어 배치 스튜디오 PRO — 구매자 ID 게이트 웹앱 (2026-12-25)
+
+정호 님 지시(`"모바일용 웹앱으로 만들고 비서실 등록. 크몽 판매용이니 ID 관리 할수 있게 만들자"` · **`🔐 Firebase 관리자 발급형`**)로 「인테리어 배치 스튜디오 PRO」를 모바일 최적화 PWA(`https://interior-jh.web.app/`)로 구축·배포하고 비서실/아카이브에 비공개 잠금으로 등록했습니다.
+
+| 항목 | 값 |
+|---|---|
+| 라이브 | https://interior-jh.web.app/ (Firebase Hosting `interior-jh` · 프로젝트 `vault-jh`) |
+| 원본 | `downloads/interior_studio_pro/index_검수수정_20261225.html` (205/205 QA 통과본) → `personal-homepage/interior-src.html` (모바일 pill 탭 한 줄 가로 스크롤 + srcdoc 호환 shim) |
+| 빌드 | `python3 personal-homepage/build_interior_license_page.py` → `personal-homepage/interior.html` · `homepage-repo/interior.html` |
+| 사이트 | `python3 personal-homepage/firebase-hosting/build_sites.py interior` → `sites/interior-jh/` → `firebase deploy --only hosting:interior --project vault-jh` |
+| 아이콘·매니페스트 | `make_app_icons.py` `interior`(🛋️) · `sites/interior-jh/manifest.webmanifest` · `sw.js`(`interior-root-v1`) |
+| Firestore | `interior_licenses/{id}` (게이트 검증용: salt·codeHash·kdf·status·expiresAt·createdAt·loginCount·lastLoginAt·planLabel) · `interior_license_notes/{id}` (관리자 전용: buyerName·kmongOrderNo·memo·createdAt) |
+
+### 잠금 방식 — 구매자 ID + 접속 코드(Firebase 관리자 발급형)
+- 앱 본체는 **AES-256-GCM** 암호문으로만 껍데기에 들어갑니다. 게이트를 통과해야 AES 키 조각(껍데기 안 4조각)으로 복호화해 같은 출처 iframe(`srcdoc`)에 띄웁니다.
+- **구매자**: `구매자 ID`(예 `KM-20261225-XXXXXX`) + `접속 코드`(예 `XXXX-XXXX`) → Firestore `interior_licenses/{id}` **단건 get** → PBKDF2-SHA256(210,000회) 해시 비교 → `status`(active/suspended/expired)와 `expiresAt` 확인 → 통과 시 앱 오픈, `loginCount+1`·`lastLoginAt` 기록. 세션은 탭(sessionStorage) 동안만, `🔒 다시 잠그기`(우하단 플로팅 `.relock-fab`, z-index 9980)로 즉시 잠금.
+- 앱을 연 동안 20초마다(그리고 탭이 다시 보일 때) 라이선스를 다시 조회해 **중지·만료·삭제를 즉시 다시 잠금**으로 반영합니다(최대 20초 지연).
+- **관리자**: 게이트의 `관리자 로그인` → Firebase Auth(소유자 계정, `vault-jh` 이메일/비밀번호) → 소유자 UID 확인 → 앱 + `🔑 ID 관리` 버튼(관리자에게만 보임). 비밀번호는 껍데기에 넣지 않습니다(Firebase 공개 설정 apiKey·projectId·operatorUid만).
+- **ID 관리 화면**: KPI(전체/사용중/중지/만료) · 신규 발급(ID 자동생성 `KM-YYYYMMDD-6자`, 코드 자동생성 `XXXX-XXXX`, 30일/90일/1년/무기한, 구매자명·크몽 주문번호·메모) · **크몽 안내 문구 원클릭 복사**(주소·ID·코드·기간) · 검색·상태 필터 · 중지/복구 · 기간 연장(+30일/+90일/+1년) · 삭제(2단계 확인). 접속 코드는 발급 직후 화면에만 보이고 서버에는 salt+해시만 저장합니다.
+- **Firestore 규칙**(vault-jh `cloud.firestore`, 2026-12-25 게시 · 기존 규칙 100% 유지 + 아래만 추가):
+  - `interior_licenses`: `get`은 누구나(ID를 아는 요청, 목록 `list`는 소유자만) / `create`·`delete`·일반 `update`는 소유자만 / 비인증 `update`는 `loginCount`(+1)·`lastLoginAt` 두 필드만.
+  - `interior_license_notes`: 읽기·쓰기 모두 소유자만.
+- **한계(솔직하게)**: 구매자 인증은 Firebase Auth 계정이 아니라 클라이언트 게이트 + Firestore 단건 조회입니다. ID(무작위 6자 포함)를 아는 사람은 누구나 `get`으로 해시만 받을 수 있고(코드 원문은 없음), 계약상 페이지 소스를 뜯으면 클라이언트 잠금은 우회 가능합니다. 서버 측 강제는 "라이선스 문서 조회·수정 권한" 수준까지입니다.
+
+### 모바일 최적화
+- 검수 완료본의 기능 코드는 그대로 두고 `<style id="interior-pro-mobile">` 한 블록만 추가: ≤899px에서 상단 pill 탭 8개를 **한 줄 가로 스크롤**(sticky 헤더 114px→61px), 터치 타깃 44px 보강, 390/320px 가로 넘침 0.
+- `iframe(srcdoc)` 호환 shim(`interior-pro-srcdoc-shim`): 앱이 `about:srcdoc` 기준으로 자기 주소를 해석하는 부분(`./actions`)을 사이트 주소로 바꾸고, `#앵커` 탭 클릭이 iframe을 사이트로 넘기지 않게 클릭을 가로채 섹션으로 스크롤합니다.
+- 우하단 `🔒 다시 잠그기` 플로팅 버튼은 모바일에서 `bottom: calc(82px + safe-area)` — 앱의 하단 선택 바(≈70px) 위에 11.5px 여백으로 뜹니다. 관리자에게만 왼쪽에 `🔑 ID 관리` FAB.
+
+### 검증 (2026-12-25)
+- **로컬 스모크 37/37 PASS** (`work/interior_jh/test_local.py`) · **라이브 54/54 PASS** (`work/interior_jh/test_live.py`, `downloads/interior_jh_webapp/live_test_result.json`): 게이트 미노출 → 없는 ID/틀린 코드 차단 → 관리자 로그인 → ID 발급 → 안내 문구 클립보드 복사 → 모바일 390 구매자 로그인 → 7탭·예시 10개·도면·자동배치·AI 기본모델 `gemini-3.5-flash-lite`·사진·쇼핑 5링크·저장·다크모드·넓이 넘침 0·FAB 겹침 0 → 다시 잠그기 → 중지 → 20초 폴링 자동 잠금 → 로그인 차단 → 복구 → 재로그인 → +90일 연장 → loginCount 추적 → 2단계 삭제 → 자동 잠금 → 삭제 ID 로그인 차단 → 목록 0개(테스트 ID 원복).
+- **Firestore 규칙 실측**(REST): 비인증 get 200/404 · 비인증 list 403 · 비인증 status 수정 403 · 비인증 loginCount +1만 200(건너뛰기 403) · 관리자 CRUD 200 · `dues_ledger/main_state` 200·`vault_data` 403 유지.
+- **홈페이지 라이브 13/13 PASS**: 아카이브 30개(첫 카드 interior)·모달 장점 4·비서실 30행·`앱 열기`(`https://interior-jh.web.app/`, `_blank`) 실제 클릭 새 창 열림·`드라이브` 폴더 링크·판매·검증 7.
+- **스크린샷**: `downloads/interior_jh_webapp/` — `gate_desktop.png` `gate_mobile.png` `admin_id_panel.png` `app_mobile_plan.png` (+ `app_mobile_dark.png` `admin_id_panel_mobile.png` `admin_id_panel_empty.png` `archive_interior_modal.png` `office_archive_registered.png`).
+- **드라이브**: `웹앱 아카이브/01 완료/인테리어 배치 스튜디오 PRO` (`1n677vyDHvXkO2kIFBbw0oh2MmLCvA280`) — `interior.html`, `app_mobile_plan.png`, `desktop_unlocked_full.png`.
+- **등록**: 아카이브 29→**30개**(완료 29·진행 중 1), `app.js` `webApps.interior`·`VAULT_CATS` 판매·검증·`SEC_PAGE_LABELS`·`data/pickle-office-private.json` `apps.links.interior`, 홈페이지 GitHub `main` 커밋 `3c4b59c`.
+- **남은 한계**: 외부 AI 실키 호출은 이번 검증에서도 미실측(모델 기본값·동의·전송 코드 확인만) · 중지/삭제 반영은 최대 20초 폴링 지연 · 라이선스 검증은 클라이언트 게이트(위 한계 참고) · 로그인 알림 Worker 라벨(`interior`)은 추가하지 않음.
