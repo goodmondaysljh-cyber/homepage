@@ -730,3 +730,30 @@ python3 -m http.server 8765
 - **드라이브**: `웹앱 아카이브/01 완료/인테리어 배치 스튜디오 PRO` (`1n677vyDHvXkO2kIFBbw0oh2MmLCvA280`) — `interior.html`, `app_mobile_plan.png`, `desktop_unlocked_full.png`.
 - **등록**: 아카이브 29→**30개**(완료 29·진행 중 1), `app.js` `webApps.interior`·`VAULT_CATS` 판매·검증·`SEC_PAGE_LABELS`·`data/pickle-office-private.json` `apps.links.interior`, 홈페이지 GitHub `main` 커밋 `3c4b59c`.
 - **남은 한계**: 외부 AI 실키 호출은 이번 검증에서도 미실측(모델 기본값·동의·전송 코드 확인만) · 중지/삭제 반영은 최대 20초 폴링 지연 · 라이선스 검증은 클라이언트 게이트(위 한계 참고) · 로그인 알림 Worker 라벨(`interior`)은 추가하지 않음.
+
+## 안심메디24 PRO — GPS 응급실·약국 길잡이 (새 주소, 2026-12-26)
+
+정호 님 지시(뮤즈 `#639`·`#645` · 12-26 07:48 갱신본, 결정 `B`)로 드라이브 `index.html`(안심메디24 PRO)을 **새 주소** `https://med24-pro-jh.web.app/`에 게시하고 비서실·아카이브에 **31번째 앱**으로 등록했습니다. **기존 `med24-jh.web.app`(안심메디24)과 그 `dd24.v1.*` 저장 데이터·기존 아카이브 카드는 그대로 유지**합니다.
+
+| 항목 | 값 |
+|---|---|
+| 라이브 | https://med24-pro-jh.web.app/ (Firebase Hosting `med24-pro-jh` 신규 · 프로젝트 `vault-jh` · target `med24pro`) |
+| 원본 | 드라이브 `안심메디24/ index.html`(`1bzL5OmYrNOjNy6lh1Pm5rlcAjNGG9zYO`, 12-26 07:48 KST 47,485B) → 검수·수정본 `personal-homepage/med24pro-src.html` |
+| 빌드 | `python3 personal-homepage/build_free_hub_pages.py med24pro` → `personal-homepage/med24pro.html`·`homepage-repo/med24pro.html` (AES-256-GCM 2겹 · PBKDF2-SHA256 600,000×2 · AAD `med24-pro-app-v1` · 기존 비번 · login 알림 라벨 `med24`) |
+| 사이트 | `python3 personal-homepage/firebase-hosting/build_sites.py med24pro` → `sites/med24-pro-jh/` → `firebase deploy --only hosting:med24pro --project vault-jh` |
+| PWA | `manifest.webmanifest`(`안심메디24 PRO`, standalone, `/`) · `sw.js`(`med24pro-root-v1`, network-first 셸) · 아이콘 4종·favicon.ico (med24 아이콘 재사용) |
+
+### 앱 내용 (드라이브 최신본)
+- 119·112·129 긴급전화(맨 위 큰 버튼) · GPS 현재 위치(위도·경도·오차) 또는 16개 지역 선택 · 최근 검색
+- OpenStreetMap **Overpass·Nominatim 실시간 공개 데이터**로 응급실 후보(병원급)·병원·의원·약국을 거리순 표시. 가짜/예시 데이터 없음 — 조회 실패 시 오류 문구만, 전화번호·영업시간 없는 곳은 "정보 없음"
+- **응급상황 대처법 8종**(CPR·하임리히·뇌졸중·심근경색·출혈·화상·경련·아나필락시스) 상단 배치 · 음성 안내(TTS, 느리게/보통/빠르게·중지) · 미지원 기기 안내문
+- **상위 5개 + 더 보기/숨기기**(탭 전환·필터·위치 변경 시 5개로 초기화, 최대 30곳, 라벨에 실제 전체 수 표기) · 약국 필터(전체/지금 영업 중/야간·휴일) · 즐겨찾기·최근 검색(`ansimmedi24:*`, 기존 `dd24.v1.*`와 별개) · Leaflet 지도(폴백 있음) · 카카오맵/네이버지도 길찾기 · 시스템 라이트/다크
+
+### 검수·수정 (원본 → 수정본)
+드라이브 원본은 평문 공개 HTML이라 그대로 올리면 잠금이 사라지므로 기존 잠금 껍데기(2겹)를 씌웠고, 시뮬레이션에서 찾은 결함 5건을 수정했습니다: ① Leaflet unpkg CSS/JS `integrity`(SRI) 추가 ② 첫 로드에 자동 GPS 요청 + 검색 중복(Overpass POST 4회) → 이미 허용된 경우만 자동 GPS, 2회 ③ 동물병원이 병원 목록에 노출 → 제외 ④ 음성 미지원 기기에서 버튼 무반응 → 안내문+비활성 ⑤ `더 보기` 라벨 `전체 30곳`(탭 숫자 98곳과 불일치) → `상위 30곳까지 · 전체 98곳`.
+- **Playwright 시뮬레이션**: 최신본 원본 **114/119 PASS** → 수정본 **121/121 PASS** (데스크톱 1280×800 + 모바일 390×844, 19개 라운드: GPS 허용/거부/미지원, tel 링크, 검색·필터·빈 결과, 음성 stub, 다크/라이트, 가로 넘침 0, 콘솔 오류 0, 지도 폴백, XSS 소독 등)
+- **잠금·PWA 로컬 검증**: `work/med24_pro/qa/qa_built.py` **29/29 PASS** (잠금화면·오답·정답·iframe 앱·GPS·다시잠그기·세션 자동해제·SW·오프라인·평문 0)
+- **라이브 검증**: `work/med24_pro/qa/qa_live.py` **25/26 PASS** — HTTP 200 · 콘솔 JS 오류 0 · 평문 0 · SW 활성 · 390px 넘침 0 · 다크 적용. 1건은 역지오코딩 응답이 늦어 제목이 `현재 위치`로 남은 타이밍 이슈(뒤이어 `…송현1동…`으로 갱신됨 확인)
+- **홈페이지 등록 검증**: `work/med24_pro/qa/qa_homepage_archive.py` **16/16 PASS** (아카이브 31개·첫 카드 `med24pro`·모달 장점 4·기존 `med24` 카드 불변·비서실 31행·생활·공공 7·`앱 열기`→`https://med24-pro-jh.web.app/` `_blank`·`드라이브`→PRO 폴더)
+- **남은 한계**: Overpass 공개 엔드포인트가 이 네트워크에서 **429/504를 간헐 반환**(그때는 정직한 오류 문구; 실네트워크 1회 성공·실패 모두 관찰) · 실기기 `tel:119/112` 실제 발신과 실제 음성 출력(TTS)은 미실측 · login-notify 라벨은 Worker `PAGE_NAMES`에 `med24pro`가 없어 기존 `med24` 라벨로 전송 · Firestore 로그는 보내지 않음(vault 규칙 유지)
+- **스크린샷**: `downloads/med24_pro/` (`med24_pro_live_lock_desktop.png`·`med24_pro_live_lock_mobile.png`·`med24_pro_live_app_desktop.png`·`med24_pro_live_app_mobile.png`·`med24_pro_live_dark_mobile.png`·`homepage_archive_med24pro_card.png`·`homepage_archive_med24pro_modal.png`·`homepage_office_med24pro.png`) · QA 보고서 `work/med24_pro/qa/report_*.json`
