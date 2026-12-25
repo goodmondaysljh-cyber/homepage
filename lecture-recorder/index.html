@@ -1298,7 +1298,7 @@
         };
       }
 
-      const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
+      const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${encodeURIComponent(apiKey)}`;
       const fullScript = transcriptList
         .map((t) => {
           const who = t.speakerLabel
@@ -1453,7 +1453,7 @@ ${tagSummary || '(태그 없음)'}`;
       const apiKey = (userApiKey || '').trim();
       if (!apiKey) return null;
 
-      const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
+      const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${encodeURIComponent(apiKey)}`;
       const fullScript = (transcriptList || [])
         .map((t) => {
           const who = t.speakerLabel ? `(${t.speakerLabel}${t.speechStyle ? ` · ${t.speechStyle}` : ''}) ` : '';
@@ -4141,7 +4141,7 @@ ${tagSummary || '(태그 없음)'}`;
                           동작합니다. 녹음하는 동안 제목·한 줄 요약·주제별 정리·할 일이 실시간으로 만들어집니다.
                         </p>
                         <p>
-                          키를 넣으면 <strong className="text-[#37352F]">AI 심화 정리</strong>(gemini-2.5-flash)와{' '}
+                          키를 넣으면 <strong className="text-[#37352F]">AI 심화 정리</strong>(gemini-3.5-flash-lite)와{' '}
                           <strong className="text-[#37352F]">Gemini AI 음성</strong>까지 사용할 수 있습니다.
                         </p>
                         <p className="text-[10px] text-[#9B9A97]">
