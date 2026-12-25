@@ -757,3 +757,23 @@ python3 -m http.server 8765
 - **홈페이지 등록 검증**: `work/med24_pro/qa/qa_homepage_archive.py` **16/16 PASS** (아카이브 31개·첫 카드 `med24pro`·모달 장점 4·기존 `med24` 카드 불변·비서실 31행·생활·공공 7·`앱 열기`→`https://med24-pro-jh.web.app/` `_blank`·`드라이브`→PRO 폴더)
 - **남은 한계**: Overpass 공개 엔드포인트가 이 네트워크에서 **429/504를 간헐 반환**(그때는 정직한 오류 문구; 실네트워크 1회 성공·실패 모두 관찰) · 실기기 `tel:119/112` 실제 발신과 실제 음성 출력(TTS)은 미실측 · login-notify 라벨은 Worker `PAGE_NAMES`에 `med24pro`가 없어 기존 `med24` 라벨로 전송 · Firestore 로그는 보내지 않음(vault 규칙 유지)
 - **스크린샷**: `downloads/med24_pro/` (`med24_pro_live_lock_desktop.png`·`med24_pro_live_lock_mobile.png`·`med24_pro_live_app_desktop.png`·`med24_pro_live_app_mobile.png`·`med24_pro_live_dark_mobile.png`·`homepage_archive_med24pro_card.png`·`homepage_archive_med24pro_modal.png`·`homepage_office_med24pro.png`) · QA 보고서 `work/med24_pro/qa/report_*.json`
+
+## RideOn 오프라인 지도 (데모) — 비서실·아카이브 등록 (2026-12-26)
+
+정호 님 지시(`#49658`)로 RideOn v2 **오프라인 지도 데모**(`https://rideon-jh.web.app/offline-demo/`)를 비서실·아카이브에 새 항목 **`RideOn 오프라인 지도 (데모)`**(`rideonOffline` · 상태 `진행 중`)으로 등록했습니다. 기존 `RideOn Korea`(`rideon-jh.web.app` · 아카이브 20번째 `rideon` 카드)와 그 링크·드라이브 폴더는 **변경하지 않았습니다**. 써 보면서 계속 고칠 데모라 `wip`로 두어 「진행 중인 웹앱」 필터에 잡히고, 아카이브 카드 태그도 `진행 중`입니다.
+
+| 항목 | 값 |
+|---|---|
+| 앱 주소 | https://rideon-jh.web.app/offline-demo/ (Firebase Hosting `rideon-jh` 하위 경로 · 본 앱 `/` 무변경) |
+| 아카이브 카드 | `data-app-id="rideonOffline"` · `data-status="wip"` · 이름 `RideOn 오프라인 지도 (데모) offline-demo` · 태그 `진행 중` · `rideon` 카드 바로 다음 |
+| 비서실 위치 | `생활·공공`(life) 카테고리 맨 끝 (`rideon` 다음) · `앱 열기 ↗` → `https://rideon-jh.web.app/offline-demo/` (`_blank`, `noopener noreferrer`) · 드라이브 폴더는 아직 없음 |
+| 썸네일 | `personal-homepage/assets/app-rideon-offline.jpg` (768×576, `downloads/rideon_offline_demo/v2_offline_vector_korea.png`에서 중앙 4:3 크롭·리사이즈) → `index.html`에 data URI 인라인 · `homepage-repo/assets/app-rideon-offline.jpg` 사본 |
+| 요약 문구 | 전국 오프라인 벡터(korea.pmtiles z0–10 · 14.7MB) · 5종 활동(러닝/자전거/바이크/MTB/등산) · 실시간 GPS/설정 · 기록 100개 자동 저장·이름 변경 |
+| 링크 저장 | `data/pickle-office-private.json` `apps.links.rideonOffline = { href }` (암호문 안에만, 공개 HTML에 주소 없음) |
+| 코드 | `app.js` `webApps.rideonOffline` (kicker `데모 · 오프라인 벡터`, 장점 4) · `VAULT_CATS` life에 `rideonOffline` 추가 · `index.html` 카드 1장 + 개수 32개 문구(완료 30 · 진행 중 2) |
+
+### 검증 (2026-12-26)
+- `python3 personal-homepage/build_single.py` → `tmp/drive_homepage/index.html` (2,382 KB) · `python3 personal-homepage/verify_no_plaintext.py` **통과** (private strings 103 · tabs 6 · 평문 0).
+- 로컬 Playwright `work/rideon_offline_reg/qa_local.py` **26/26 PASS**: 아카이브 32개·`rideonOffline` 카드(상태 `wip`·태그 `진행 중`·썸네일)·`rideon` 카드 불변·머리 `32개 (완료 30 · 진행 중 2)`·칩 32/30/2·진행 중 필터 `[rideonOffline, kiosk]`·모달(제목·장점 4·kicker·캡션·공개 열기 버튼 없음)·비서실 32행·생활·공공 8·`앱 열기` href/`_blank`/`noopener`·기존 `rideon` 링크 불변·검색 `오프라인 지도`→`rideonOffline`·콘솔 오류 0·가로 넘침 0(데스크톱·모바일 390).
+- 라이브 Playwright `work/rideon_offline_reg/qa_live.py`: GitHub Pages HTTP 200 · 아카이브·비서실 카드/링크 실측 · `앱 열기` 실제 클릭 → 새 창 `https://rideon-jh.web.app/offline-demo/` 열림.
+- 스크린샷: `downloads/rideon_offline_demo/office_registered.png` (비서실 생활·공공) · `archive_card_rideon_offline_live.png` · `archive_modal_rideon_offline_live.png` · `office_app_opened_live.png`.
