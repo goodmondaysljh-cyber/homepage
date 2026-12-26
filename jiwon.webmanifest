@@ -1,7 +1,7 @@
 {
   "name": "지원금 레이더 · 📡",
   "short_name": "지원금 레이더",
-  "description": "행정안전부 대한민국 공공서비스(혜택) 정보(보조금24) 공공 API 실연동(승인 상태에 따라 표시)으로 내 조건에 맞는 지원금·지원사업을 찾아 D-day와 신청 체크리스트로 관리하는 대시보드. 비밀번호로 잠긴 페이지입니다. (AES-256-GCM)",
+  "description": "행정안전부 대한민국 공공서비스(혜택) 정보(보조금24) 공공 API 실데이터 + 설정·API에서 인증키를 연결한 공공 API(기업마당·K-Startup·복지로·한국장학재단·온통청년)로 내 조건에 맞는 지원금·지원사업을 적합도 순으로 찾아 D-day·관심 일정·준비 체크리스트로 관리하는 대시보드. 비밀번호로 잠긴 페이지입니다. (AES-256-GCM)",
   "lang": "ko",
   "dir": "ltr",
   "start_url": ".",
@@ -12,8 +12,8 @@
     "minimal-ui"
   ],
   "orientation": "any",
-  "background_color": "#f2f5fa",
-  "theme_color": "#0B1324",
+  "background_color": "#f8fafc",
+  "theme_color": "#14212e",
   "categories": [
     "finance",
     "business",
