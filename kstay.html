@@ -288,6 +288,8 @@ img,svg{display:block}
 .pfoot .wrap{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:flex-start;justify-content:space-between}
 .pfoot p{margin:0;font-size:11.5px;color:var(--sub);max-width:760px;line-height:1.55}
 .pfoot strong{color:var(--ink)}
+.pfoot .maker{flex:1 0 100%;margin-top:6px;font-size:12px;opacity:.75}
+.pfoot .maker a{color:inherit;text-decoration:underline;text-underline-offset:2px}
 
 /* ---------- modal & toast ---------- */
 .modal{position:fixed;inset:0;z-index:120;background:rgba(10,22,36,.58);display:grid;place-items:center;padding:16px}
@@ -947,6 +949,7 @@ details.fold .fold-body{padding:0 14px 14px}
   <div class="wrap">
     <p><strong data-i18n="brand">코리아 트립보드</strong> — <span data-i18n="footerNote"></span></p>
     <p data-i18n="footerEmg"></p>
+    <p class="maker"><span data-i18n="makerHam">숙소를 운영하신다면 — 단기임대 숙박 웰컴북·스테이데스크</span> <a data-i18n-href="makerLink" href="https://kmong.com/gig/959375?utm_source=kstay_jh&amp;utm_medium=footer" target="_blank" rel="noopener noreferrer" data-i18n="makerGo" data-i18n-aria="makerGoAria">보기</a></p>
   </div>
 </footer>
 
@@ -1245,7 +1248,11 @@ const UI = {
     resetDoneData: "저장된 데이터를 초기화했습니다.",
     setFootNote: "API 키는 기본 메모리 전용이며 localStorage에 평문으로 저장되지 않습니다. 이 앱은 로그인·결제·예약을 대행하지 않습니다.",
     footerNote: "한국관광공사 TourAPI(공공데이터포털) 공공 API로 만든 무료 여행 코스 웹앱입니다. 요금·운영 시간·교통 정보는 변동될 수 있으니 방문 전 공식 안내를 확인하세요. 예약을 대행하지 않으며 모든 저장은 이 브라우저에만 남습니다.",
-    footerEmg: "긴급 119 · 112 | 여행 통역 1330"
+    footerEmg: "긴급 119 · 112 | 여행 통역 1330",
+    makerHam: "숙소를 운영하신다면 — 단기임대 숙박 웰컴북·스테이데스크",
+    makerGo: "보기",
+    makerGoAria: "단기임대 숙박 웹앱 상품 보기 (새 창)",
+    makerLink: "https://kmong.com/gig/959375?utm_source=kstay_jh&utm_medium=footer"
   },
   en: {
     docTitle: "Korea TripBoard — Courses around your stay",
@@ -1498,7 +1505,11 @@ const UI = {
     resetDoneData: "Saved data reset.",
     setFootNote: "API keys are memory-only by default and are never stored in plain text in localStorage. This app does not log in, pay or book on your behalf.",
     footerNote: "A free travel course web app built with Korea Tourism Organization TourAPI (public data). Prices, hours and transport info can change — confirm on official channels before you go. No bookings are made; all data stays in this browser.",
-    footerEmg: "Emergencies 119 · 112 | Travel help 1330"
+    footerEmg: "Emergencies 119 · 112 | Travel help 1330",
+    makerHam: "Hosting a place? WelcomeBook Studio for hosts",
+    makerGo: "View",
+    makerGoAria: "View the short-stay hosting app (opens in a new tab)",
+    makerLink: "https://goodmondays0.gumroad.com/l/welcomebook?utm_source=kstay_jh&utm_medium=footer"
   }
 };
 /* 2026-12-26 v3 — TourAPI 4.0 ldongCode2(법정동 코드) 실측 응답으로 만든 전국 시·도 16 · 시·군·구 목록.
@@ -1889,6 +1900,7 @@ function applyStatic() {
   document.documentElement.lang = state.lang;
   const md = $("#metaDesc"); if (md) md.setAttribute("content", t("docDesc"));
   document.querySelectorAll("[data-i18n]").forEach(function (el) { el.textContent = t(el.getAttribute("data-i18n")); });
+  document.querySelectorAll("[data-i18n-href]").forEach(function (el) { el.setAttribute("href", t(el.getAttribute("data-i18n-href"))); });
   document.querySelectorAll("[data-i18n-aria]").forEach(function (el) { el.setAttribute("aria-label", t(el.getAttribute("data-i18n-aria"))); });
   document.querySelectorAll("[data-i18n-ph]").forEach(function (el) { el.setAttribute("placeholder", t(el.getAttribute("data-i18n-ph"))); });
   document.querySelectorAll("[data-i18n-title]").forEach(function (el) { el.setAttribute("title", t(el.getAttribute("data-i18n-title"))); });

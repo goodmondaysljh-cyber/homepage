@@ -309,6 +309,9 @@
   @media(min-width:900px){ .toast{bottom:96px;} }
 
   .site-footer{padding:18px 12px 6px;font-size:11.5px;color:var(--muted);line-height:1.6;text-align:center;}
+  .site-footer .maker{display:block;margin-top:8px;font-size:12px;opacity:.72;}
+  .site-footer .maker a{color:inherit;text-decoration:underline;text-underline-offset:2px;}
+  @media(max-width:899px){ .site-footer{padding-bottom:calc(78px + env(safe-area-inset-bottom,0px));} }
 </style>
 </head>
 <body>
@@ -652,6 +655,7 @@
 <footer class="site-footer">
   <strong>열린주차</strong> · 무료·공영주차장 &amp; 개방 화장실 찾기 (공공데이터포털 표준데이터)<br>
   실제 무료 여부·운영시간·요금은 현장 표지판과 지도 앱에서 꼭 확인하세요. 이 앱은 지자체·공공기관 공식 서비스가 아닙니다.
+  <span class="maker">만든 곳 <a href="https://kmong.com/@%EA%B5%BF%EB%A8%BC%EB%8D%B0%EC%9D%B4%EC%A6%88%EB%9E%A9?utm_source=freepark_jh&amp;utm_medium=footer" target="_blank" rel="noopener noreferrer">굿먼데이즈랩</a> — 업무용·단기임대 웹앱도 만듭니다</span>
 </footer>
 
 <!-- 하단 고정 탭바 (5) -->
