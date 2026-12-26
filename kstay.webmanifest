@@ -1,7 +1,7 @@
 {
   "name": "코리아 트립보드 · 🧳",
   "short_name": "트립보드",
-  "description": "한국관광공사 국문 관광정보 서비스(TourAPI) 공공 API 실연동(승인 상태에 따라 표시)으로 시·도별 관광정보를 불러오고, 교통 회화(큰 글씨·읽어주기), 한/영 전환, 여행 플래너를 담은 코리아 여행 보드. 비밀번호로 잠긴 페이지입니다. (AES-256-GCM)",
+  "description": "한국관광공사 TourAPI 공공 API(내 data.go.kr 인증키를 넣으면 apis.data.go.kr 직접 조회)로 시·도별 관광정보를 불러오고, 카카오맵·Google Maps·네이버지도 선택 연결, AI 실시간 번역(내 API 키 · Gemini/OpenAI/Claude), 교통 회화(큰 글씨·읽어주기), 한/영 전환, 여행 플래너를 담은 코리아 여행 보드. 비밀번호로 잠긴 페이지입니다. (AES-256-GCM)",
   "lang": "ko",
   "dir": "ltr",
   "start_url": ".",

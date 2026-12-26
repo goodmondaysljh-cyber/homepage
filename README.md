@@ -778,3 +778,16 @@ python3 -m http.server 8765
 - 라이브 Playwright `work/rideon_offline_reg/qa_live.py`: GitHub Pages HTTP 200 · 아카이브·비서실 카드/링크 실측 · `앱 열기` 실제 클릭 → 새 창 `https://rideon-jh.web.app/offline-demo/` 열림.
 - 스크린샷: `downloads/rideon_offline_demo/office_registered.png` (비서실 생활·공공) · `archive_card_rideon_offline_live.png` · `archive_modal_rideon_offline_live.png` · `office_app_opened_live.png`.
 - 홈페이지 GitHub `main` 커밋 `5995f9f` — 아카이브 31→**32개**(완료 30 · 진행 중 2), 비서실 생활·공공 8개.
+
+## 코리아 트립보드 업그레이드 — 영문 번역 전수 보완 · 공공 API 키 직접 입력 · 지도 3종 · AI 실시간 번역 (2026-12-26)
+
+정호 님 지시(`#49727`: "공공 api 입력 추가 … 영문 번역시 부족한 부분은 첨부 사진 참고 … 지도 연결시 카카오, 구글, 네이버 선택 … 회화는 ai api 추가해서 실시간 번역")로 **`https://kstay-jh.web.app/`**(기존 주소·기존 비밀번호·이중잠금 AES-256-GCM 2겹·PWA·freehub-api Worker 구조 그대로)을 업그레이드했습니다. 원본 `personal-homepage/kstay-src.html` → `python3 personal-homepage/build_free_hub_pages.py kstay` → `python3 personal-homepage/firebase-hosting/build_sites.py kstay` → `firebase deploy --only hosting:kstay --project vault-jh`.
+
+| 항목 | 내용 |
+|---|---|
+| ① 영문 번역 전수 | 첨부 사진의 지역 필터 17개(`서울…제주`) → `Seoul, Busan, Daegu, Incheon, Gwangju, Daejeon, Ulsan, Sejong, Gyeonggi, Gangwon, Chungbuk, Chungnam, Jeonbuk, Jeonnam, Gyeongbuk, Gyeongnam, Jeju` · 상태 배지 `실제 공공 API 조회 불가` → `Public API unavailable` · 로딩/승인 대기/오류/빈 상태·출처·aria-label·placeholder·툴팁까지 영문 번역(사진에 보이던 누락분) |
+| ② 공공 API 키 직접 입력 | `관광` 탭 상단 `공공 API 키 직접 입력 (선택) · TourAPI` 카드 — `type=password` + 보기/숨기기, **메모리 전용(localStorage 저장 안 함)**, 외부 `apis.data.go.kr` 전송 동의 체크, `연결 테스트` / `실시간 조회` / `키 지우기`. 키가 없으면 기존 `freehub-api` Worker 경로 그대로. 키를 넣으면 브라우저가 `apis.data.go.kr/B551011/KorService2`(영문 모드 `EngService2`)를 직접 호출하고 실패(코드 30 인증키 미등록·22 한도·CORS·네트워크 등)는 가짜 데이터 없이 정확한 사유 표시 |
+| ③ 지도 앱 선택 | 카카오맵 / Google Maps / 네이버지도 칩(`localStorage` 유지) — 카드의 지도 버튼이 선택한 지도로 열림(좌표 `mapy`·`mapx` 있으면 좌표 URL, 없으면 `지역 + 장소명` 검색 URL · `target="_blank" rel="noopener noreferrer"`) |
+| ④ 회화 탭 AI 실시간 번역기 | `교통·회화` 탭에 추가 — 제공사 Google Gemini(기본 `gemini-3.5-flash-lite`) / OpenAI ChatGPT(`gpt-4o-mini`) / Anthropic Claude(`claude-haiku-5-5`) · 내 API 키 메모리 전용 + 전송 동의 체크 + 키 지우기 + 오류 시 키 마스킹 · 언어 쌍 6종(한국어↔English/日本語/中文(简体)) · 번역문 + 발음/로마자 + 복사 + 음성 듣기(`speechSynthesis`, 미지원 폴백 안내). 키가 없으면 가짜 번역 없이 안내만 |
+| 검증 | 원문 QA 95/95 · 잠금 빌드본 QA 36/36 · 라이브 QA 29/29 PASS · `verify_no_plaintext.py` 통과(kstay 17개 평문 마커 추가) · 스크린샷 `downloads/kstay_upgrade/{kstay_en_fixed,kstay_tour_api_map,kstay_ai_translate_mobile}.png` · QA `work/kstay_upgrade/qa/` |
+| 미검증 한계 | 실제 외부 AI 키 호출(Gemini/OpenAI/Claude — 모의 응답으로 요청 형식·파싱·표시·마스킹만 검증) · 실기기 TTS 소리/지도 앱 전환 · `EngService2`는 현재 공공데이터포털 키에 미승인(코드 30, 정직한 오류 표시 확인) |
