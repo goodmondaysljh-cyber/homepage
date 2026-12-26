@@ -1,0 +1,829 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#f8fafc">
+<meta name="description" content="Host Quick Guide · Check-in Message Generator — a free browser tool that turns your short-term rental details into 3 ready-to-paste English guest messages: booking welcome, check-in day and checkout reminder. No signup, no server; your details stay in your browser.">
+<title>Host Quick Guide · Check-in Message Generator (free)</title>
+<!--
+  Host Quick Guide · Check-in Message Generator
+  - Single HTML file. No external requests, no paid API, no server, no build step.
+  - Works 100% in the browser (localStorage only). Open with file:// or host anywhere.
+  - Lead magnet for WelcomeBook Studio: https://goodmondays0.gumroad.com/l/welcomebook?utm_source=free_checkin_gen&utm_medium=lead_magnet
+-->
+<style>
+  :root{
+    color-scheme:light;
+    --bg:#f8fafc; --surface:#ffffff; --surface-2:#f8fafc; --surface-3:#f1f5f9;
+    --ink:#0f172a; --ink-soft:#334155; --muted:#64748b;
+    --line:#e2e8f0; --line-2:#f1f5f9; --line-strong:#cbd5e1;
+    --primary:#2563eb; --primary-d:#1d4ed8; --primary-soft:#eff6ff; --primary-line:#bfdbfe;
+    --green:#059669; --green-d:#047857; --green-soft:#ecfdf5; --green-line:#a7f3d0;
+    --gold:#b45309; --gold-soft:#fffbeb; --gold-line:#fde68a;
+    --header:rgba(255,255,255,.95);
+    --shadow:0 1px 2px rgba(15,23,42,.05);
+    --shadow-md:0 6px 18px -8px rgba(15,23,42,.18);
+    --shadow-lg:0 16px 40px -16px rgba(15,23,42,.25);
+    --radius:16px; --radius-sm:12px;
+    --font:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue","Noto Sans",Arial,sans-serif;
+    --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;
+  }
+  html[data-theme="dark"]{
+    color-scheme:dark;
+    --bg:#0b1220; --surface:#111a2b; --surface-2:#0f1828; --surface-3:#16223a;
+    --ink:#e6edf7; --ink-soft:#c2cde0; --muted:#8ea0ba;
+    --line:#22304a; --line-2:#18243a; --line-strong:#33455f;
+    --primary:#60a5fa; --primary-d:#93c5fd; --primary-soft:#13233f; --primary-line:#24406a;
+    --green:#34d399; --green-d:#6ee7b7; --green-soft:#0e2a22; --green-line:#1c4a3c;
+    --gold:#fbbf24; --gold-soft:#2a210f; --gold-line:#4a3a14;
+    --header:rgba(17,26,43,.95);
+    --shadow:0 1px 2px rgba(0,0,0,.3);
+    --shadow-md:0 6px 18px -8px rgba(0,0,0,.55);
+    --shadow-lg:0 16px 40px -16px rgba(0,0,0,.7);
+  }
+  *,*::before,*::after{box-sizing:border-box;}
+  html{-webkit-text-size-adjust:100%;}
+  body{
+    margin:0;background:var(--bg);color:var(--ink);font-family:var(--font);
+    font-size:15px;line-height:1.55;min-height:100vh;-webkit-tap-highlight-color:transparent;
+    transition:background-color .2s ease,color .2s ease;
+  }
+  img,svg{display:block;}
+  button,input,textarea{font-family:inherit;font-size:inherit;color:inherit;}
+  button{cursor:pointer;}
+  a{color:var(--primary-d);}
+  .hidden{display:none !important;}
+  .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0;}
+
+  /* ---------- Header ---------- */
+  .topbar{position:sticky;top:0;z-index:40;background:var(--header);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border-bottom:1px solid var(--line);box-shadow:0 1px 2px rgba(15,23,42,.04);}
+  .topbar-inner{max-width:1180px;margin:0 auto;padding:0 14px;min-height:60px;display:flex;align-items:center;gap:10px;}
+  @media(min-width:640px){ .topbar-inner{padding:0 22px;min-height:64px;} }
+  .brand{display:inline-flex;align-items:center;gap:10px;min-width:0;}
+  .brand-mark{flex:none;width:36px;height:36px;border-radius:12px;display:grid;place-items:center;color:#fff;background:linear-gradient(135deg,#2563eb,#10b981);box-shadow:0 1px 2px rgba(15,23,42,.12);}
+  .brand-mark svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;}
+  .brand-text{display:flex;flex-direction:column;line-height:1.22;min-width:0;}
+  .brand-text strong{font-size:15.5px;font-weight:800;letter-spacing:-.2px;white-space:nowrap;}
+  .brand-text span{font-size:11.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .brand-badge{display:inline-flex;align-items:center;padding:2px 8px;border-radius:999px;font-size:10.5px;font-weight:700;letter-spacing:.04em;background:var(--green-soft);color:var(--green-d);border:1px solid var(--green-line);white-space:nowrap;}
+  .topbar-spacer{flex:1 1 auto;}
+  .icon-btn{display:inline-flex;align-items:center;gap:7px;height:38px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--ink-soft);font-size:13px;font-weight:600;box-shadow:var(--shadow);}
+  .icon-btn:hover{border-color:var(--line-strong);}
+  .icon-btn svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;}
+  .icon-btn:focus-visible,.btn:focus-visible,.tab:focus-visible,input:focus-visible,textarea:focus-visible,a:focus-visible{outline:3px solid var(--primary-line);outline-offset:2px;}
+  @media(max-width:560px){
+    #printBtnTop{display:none;}
+    .brand-text span{display:none;}
+    .brand-badge{display:none;}
+    .brand-text strong{font-size:15px;}
+  }
+
+  /* ---------- Layout ---------- */
+  .wrap{max-width:1180px;margin:0 auto;padding:22px 14px 48px;}
+  @media(min-width:640px){ .wrap{padding:28px 22px 56px;} }
+  .hero{max-width:760px;margin:0 auto 22px;text-align:center;}
+  .eyebrow{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--primary-d);background:var(--primary-soft);border:1px solid var(--primary-line);border-radius:999px;padding:4px 11px;}
+  .hero h1{margin:12px 0 8px;font-size:clamp(25px,4.6vw,38px);line-height:1.18;letter-spacing:-.02em;font-weight:850;}
+  .hero .lead{margin:0 auto;max-width:640px;color:var(--ink-soft);font-size:15.5px;}
+  .chips{list-style:none;display:flex;flex-wrap:wrap;justify-content:center;gap:8px;padding:0;margin:16px 0 0;}
+  .chips li{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:600;color:var(--ink-soft);background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:5px 12px;box-shadow:var(--shadow);}
+  .chips li::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--green);}
+
+  .layout{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;align-items:start;}
+  @media(min-width:980px){ .layout{grid-template-columns:minmax(0,1fr) minmax(0,1.04fr);gap:20px;} }
+
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow-md);}
+  .card-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:16px 18px 0;}
+  .card-title{margin:0;font-size:15.5px;font-weight:800;letter-spacing:-.01em;}
+  .card-sub{margin:3px 0 0;font-size:12.5px;color:var(--muted);}
+  .card-body{padding:14px 18px 18px;}
+
+  /* ---------- Form ---------- */
+  .form-section{margin:0 0 6px;padding:14px 0 2px;border-top:1px dashed var(--line);}
+  .form-section:first-of-type{border-top:0;padding-top:2px;}
+  .form-section h3{margin:0 0 10px;font-size:11.5px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);}
+  .grid-2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;}
+  .field{display:flex;flex-direction:column;gap:5px;margin-bottom:10px;min-width:0;}
+  .field .lab{font-size:12.5px;font-weight:700;color:var(--ink-soft);display:flex;align-items:center;gap:6px;}
+  .field .opt{font-weight:500;color:var(--muted);font-size:11.5px;}
+  .field input,.field textarea{
+    width:100%;border:1px solid var(--line-strong);border-radius:10px;background:var(--surface-2);
+    padding:9px 11px;color:var(--ink);line-height:1.45;transition:border-color .15s ease,box-shadow .15s ease;
+  }
+  .field textarea{resize:vertical;min-height:70px;}
+  .field input::placeholder,.field textarea::placeholder{color:var(--muted);opacity:.8;}
+  .field input:focus,.field textarea:focus{outline:none;border-color:var(--primary);box-shadow:0 0 0 3px var(--primary-soft);}
+  .hint{margin:-4px 0 10px;font-size:11.5px;color:var(--muted);}
+  .form-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;padding-top:14px;border-top:1px solid var(--line);}
+  .sample-note{display:none;margin-top:14px;padding:9px 12px;border-radius:10px;background:var(--gold-soft);border:1px solid var(--gold-line);color:var(--gold);font-size:12.5px;font-weight:600;}
+  .sample-note.on{display:block;}
+
+  /* ---------- Buttons ---------- */
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;border-radius:999px;border:1px solid transparent;font-weight:700;font-size:13.5px;line-height:1;height:40px;padding:0 16px;text-decoration:none;white-space:nowrap;transition:transform .05s ease,background-color .15s ease,border-color .15s ease;}
+  .btn:active{transform:translateY(1px);}
+  .btn svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;}
+  .btn-primary{background:var(--primary);color:#fff;box-shadow:0 6px 14px -8px rgba(37,99,235,.7);}
+  .btn-primary:hover{background:var(--primary-d);}
+  html[data-theme="dark"] .btn-primary{color:#0b1220;}
+  .btn-soft{background:var(--primary-soft);color:var(--primary-d);border-color:var(--primary-line);}
+  .btn-soft:hover{border-color:var(--primary);}
+  .btn-ghost{background:var(--surface);color:var(--ink-soft);border-color:var(--line);}
+  .btn-ghost:hover{border-color:var(--line-strong);background:var(--surface-2);}
+  .btn-sm{height:34px;padding:0 13px;font-size:12.5px;}
+  .btn-copied{background:var(--green) !important;border-color:var(--green) !important;color:#fff !important;}
+
+  /* ---------- Output ---------- */
+  .out-col{display:flex;flex-direction:column;gap:12px;}
+  .out-top{display:flex;flex-direction:column;align-items:stretch;gap:8px;}
+  @media(min-width:640px){ .out-top{flex-direction:row;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 12px;} }
+  .out-top h2{margin:0;font-size:15.5px;font-weight:800;letter-spacing:-.01em;display:flex;align-items:center;gap:8px;}
+  .out-top .sub{width:100%;font-size:12.5px;color:var(--muted);margin:0;order:5;}
+  .out-actions{display:flex;flex-wrap:wrap;gap:8px;}
+  @media(min-width:640px){ .out-actions{margin-left:auto;} }
+  .tabs{display:flex;gap:7px;flex-wrap:wrap;justify-content:center;background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:5px;box-shadow:var(--shadow);width:fit-content;max-width:100%;margin:0 auto;}
+  .tab{display:inline-flex;align-items:center;gap:7px;border:0;background:transparent;color:var(--ink-soft);font-size:12.8px;font-weight:700;border-radius:999px;padding:8px 13px;line-height:1.1;white-space:nowrap;}
+  .tab .dot{width:8px;height:8px;border-radius:50%;flex:none;}
+  .tab[aria-selected="true"]{background:var(--primary);color:#fff;box-shadow:0 4px 10px -6px rgba(37,99,235,.8);}
+  html[data-theme="dark"] .tab[aria-selected="true"]{color:#0b1220;}
+  .tab[aria-selected="true"] .dot{background:#fff !important;}
+  @media(max-width:520px){ .tabs{border-radius:16px;justify-content:flex-start;} .tab{font-size:12px;padding:8px 10px;} }
+
+  .panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow-md);overflow:hidden;}
+  .panel[hidden]{display:none;}
+  .panel-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 18px;border-bottom:1px solid var(--line);}
+  .panel-head .pt{display:flex;align-items:center;gap:9px;min-width:0;}
+  .panel-head .pdot{width:10px;height:10px;border-radius:50%;flex:none;background:var(--primary);}
+  .panel-head h3{margin:0;font-size:14.5px;font-weight:800;letter-spacing:-.01em;}
+  .panel-head .when{display:block;font-size:11.5px;color:var(--muted);font-weight:500;margin-top:1px;}
+  .panel .msgbox{padding:16px 18px 6px;min-height:260px;}
+  .msg{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;font-family:var(--font);font-size:14.5px;line-height:1.62;color:var(--ink);}
+  .panel-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 18px 14px;border-top:1px dashed var(--line);}
+  .count{font-size:11.5px;color:var(--muted);font-variant-numeric:tabular-nums;}
+
+  .tip{display:flex;gap:10px;align-items:flex-start;padding:12px 14px;border-radius:var(--radius-sm);background:var(--gold-soft);border:1px solid var(--gold-line);color:var(--gold);font-size:12.8px;line-height:1.5;}
+  .tip svg{flex:none;width:17px;height:17px;margin-top:1px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;}
+  .tip strong{font-weight:800;}
+
+  /* ---------- Upsell & footer ---------- */
+  .upsell{margin-top:24px;display:grid;grid-template-columns:minmax(0,1fr);gap:14px;align-items:center;padding:18px 18px;border-radius:var(--radius);background:linear-gradient(135deg,var(--primary-soft),var(--green-soft));border:1px solid var(--primary-line);box-shadow:var(--shadow);}
+  @media(min-width:760px){ .upsell{grid-template-columns:minmax(0,1fr) auto;padding:22px 24px;gap:20px;} }
+  .upsell .eyebrow{background:transparent;border:0;padding:0;color:var(--primary-d);}
+  .upsell h2{margin:6px 0 6px;font-size:20px;letter-spacing:-.02em;font-weight:850;}
+  .upsell p{margin:0 0 6px;color:var(--ink-soft);font-size:13.5px;max-width:620px;}
+  .upsell .tiny{margin:0;font-size:11.5px;color:var(--muted);}
+  .upsell .btn{height:46px;padding:0 20px;font-size:14px;}
+  .foot{max-width:840px;margin:22px auto 0;text-align:center;font-size:11.8px;color:var(--muted);line-height:1.6;}
+  .foot p{margin:4px 0;}
+
+  .toast{position:fixed;left:50%;bottom:22px;transform:translate(-50%,16px);z-index:80;background:#0f172a;color:#fff;padding:10px 16px;border-radius:999px;font-size:13px;font-weight:700;box-shadow:var(--shadow-lg);opacity:0;pointer-events:none;transition:opacity .18s ease,transform .18s ease;max-width:calc(100vw - 28px);text-align:center;}
+  .toast.show{opacity:1;transform:translate(-50%,0);}
+  html[data-theme="dark"] .toast{background:#e6edf7;color:#0b1220;}
+
+  .print-only{display:none;}
+
+  @media print{
+    :root,html[data-theme="dark"]{--bg:#fff;--surface:#fff;--surface-2:#fff;--ink:#000;--ink-soft:#111;--muted:#444;--line:#bbb;--line-2:#ddd;--line-strong:#999;--primary:#000;--primary-d:#000;--primary-soft:#fff;--primary-line:#bbb;}
+    body{background:#fff;color:#000;}
+    .topbar,.hero,.form-col,.out-top,.tabs,.tip,.upsell,.foot,.toast,.no-print{display:none !important;}
+    .wrap{max-width:none;padding:0;}
+    .print-only{display:block;margin:0 0 14px;font-size:15px;font-weight:800;}
+    .layout{display:block;}
+    .panel{display:block !important;border:0;box-shadow:none;margin:0 0 18px;page-break-inside:avoid;break-inside:avoid;}
+    .panel[hidden]{display:block !important;}
+    .panel-head{border-bottom:1px solid #bbb;padding:6px 0 8px;}
+    .panel .msgbox{padding:10px 0 0;min-height:0;}
+    .panel-foot{border-top:1px solid #bbb;padding:8px 0 0;}
+    .panel-foot .btn{display:none;}
+    .msg{font-size:12.5pt;line-height:1.5;}
+  }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10.5V20h13v-9.5"/><path d="M10 20v-5.5h4V20"/></svg>
+      </span>
+      <span class="brand-text">
+        <strong>Host Quick Guide</strong>
+        <span>Check-in Message Generator</span>
+      </span>
+      <span class="brand-badge">FREE</span>
+    </div>
+    <span class="topbar-spacer"></span>
+    <button id="themeBtn" class="icon-btn" type="button" aria-pressed="false" aria-label="Switch to dark mode">
+      <svg id="themeIcon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+      <span id="themeLabel">Dark</span>
+    </button>
+    <button id="printBtnTop" class="icon-btn no-print" type="button" aria-label="Print or save as PDF">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9V3h12v6"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8" rx="1"/></svg>
+      <span>Print / PDF</span>
+    </button>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="hero">
+    <span class="eyebrow">Free tool · Short-term rental hosts</span>
+    <h1>Check-in messages, ready in 60 seconds.</h1>
+    <p class="lead">Fill in your property once. Get three short, friendly English messages you can paste straight into Airbnb, Vrbo or your booking chat — a <strong>booking welcome</strong>, a <strong>check-in day</strong> message, and a <strong>checkout reminder</strong>.</p>
+    <ul class="chips">
+      <li>3 messages</li><li>One-click copy</li><li>Print / save as PDF</li><li>Nothing uploaded</li>
+    </ul>
+  </section>
+
+  <div class="layout">
+    <!-- ===================== FORM ===================== -->
+    <section class="card form-col" aria-labelledby="formTitle">
+      <div class="card-head">
+        <div>
+          <h2 class="card-title" id="formTitle">Your property details</h2>
+          <p class="card-sub">Type once — the three messages update as you go. Saved only in this browser.</p>
+        </div>
+      </div>
+      <div class="card-body">
+        <div class="form-section">
+          <h3>The basics</h3>
+          <div class="field">
+            <label class="lab" for="f-property">Property name</label>
+            <input id="f-property" type="text" placeholder="e.g. Harbour View Loft" autocomplete="off" maxlength="80">
+          </div>
+          <div class="grid-2">
+            <div class="field">
+              <label class="lab" for="f-guest">Guest name <span class="opt">optional</span></label>
+              <input id="f-guest" type="text" placeholder="Leave blank for [Guest name]" autocomplete="off" maxlength="60">
+            </div>
+            <div class="field">
+              <label class="lab" for="f-host">Your name <span class="opt">optional</span></label>
+              <input id="f-host" type="text" placeholder="e.g. Jamie" autocomplete="off" maxlength="60">
+            </div>
+          </div>
+          <div class="grid-2">
+            <div class="field">
+              <label class="lab" for="f-checkin">Check-in time</label>
+              <input id="f-checkin" type="text" value="3:00 PM" autocomplete="off" maxlength="40">
+            </div>
+            <div class="field">
+              <label class="lab" for="f-checkout">Check-out time</label>
+              <input id="f-checkout" type="text" value="11:00 AM" autocomplete="off" maxlength="40">
+            </div>
+          </div>
+          <div class="field">
+            <label class="lab" for="f-address">Address / directions <span class="opt">optional</span></label>
+            <input id="f-address" type="text" placeholder="e.g. 12 Harbour Street, Unit 2B" autocomplete="off" maxlength="140">
+          </div>
+        </div>
+
+        <div class="form-section">
+          <h3>Arrival</h3>
+          <div class="grid-2">
+            <div class="field">
+              <label class="lab" for="f-wifiName">Wi-Fi network name</label>
+              <input id="f-wifiName" type="text" placeholder="e.g. HarbourView-5G" autocomplete="off" spellcheck="false" maxlength="80">
+            </div>
+            <div class="field">
+              <label class="lab" for="f-wifiPass">Wi-Fi password</label>
+              <input id="f-wifiPass" type="text" placeholder="case-sensitive" autocomplete="off" spellcheck="false" maxlength="80">
+            </div>
+          </div>
+          <div class="field">
+            <label class="lab" for="f-doorlock">Door lock / entry instructions</label>
+            <textarea id="f-doorlock" rows="2" placeholder="e.g. Keypad on the right side of the front door — enter your code, press #, then pull the handle." maxlength="500"></textarea>
+          </div>
+          <div class="field">
+            <label class="lab" for="f-parking">Parking</label>
+            <textarea id="f-parking" rows="2" placeholder="e.g. Free spot #4 in front of the building. Street parking is free after 6 PM." maxlength="400"></textarea>
+          </div>
+        </div>
+
+        <div class="form-section">
+          <h3>The stay</h3>
+          <div class="field">
+            <label class="lab" for="f-rules">House rules <span class="opt">one per line</span></label>
+            <textarea id="f-rules" rows="3" placeholder="No smoking inside&#10;No parties or extra guests&#10;Quiet hours after 10 PM&#10;Shoes off at the door" maxlength="800"></textarea>
+          </div>
+          <div class="field">
+            <label class="lab" for="f-tips">Neighbourhood tips <span class="opt">optional · one per line</span></label>
+            <textarea id="f-tips" rows="3" placeholder="Beach Café — 5 min walk, great breakfast&#10;Corner Market — groceries until 10 PM&#10;Harbour Trail — best view at sunset" maxlength="800"></textarea>
+          </div>
+          <div class="field">
+            <label class="lab" for="f-checkoutNotes">Checkout instructions <span class="opt">optional · one per line</span></label>
+            <textarea id="f-checkoutNotes" rows="2" placeholder="Leave blank to use the standard list (lights off, lock the door, dishes, towels, rubbish)." maxlength="600"></textarea>
+          </div>
+          <div class="field">
+            <label class="lab" for="f-contact">Phone / contact for the check-in message <span class="opt">optional</span></label>
+            <input id="f-contact" type="text" placeholder="e.g. +1 555 010 2030 (calls only)" autocomplete="off" maxlength="80">
+          </div>
+          <p class="hint">Security tip: keep door codes and Wi-Fi passwords out of the booking-confirmation message. They go in message 2 (check-in day) only.</p>
+        </div>
+
+        <div class="form-actions">
+          <button id="sampleBtn" class="btn btn-soft btn-sm" type="button">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/></svg>
+            Load sample (demo)
+          </button>
+          <button id="clearBtn" class="btn btn-ghost btn-sm" type="button">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M6 6l1 14h10l1-14"/></svg>
+            Clear all
+          </button>
+        </div>
+        <p id="sampleNote" class="sample-note" role="status">Sample (demo) data loaded — replace it with your own details before you send anything.</p>
+      </div>
+    </section>
+
+    <!-- ===================== OUTPUT ===================== -->
+    <section class="out-col" aria-labelledby="outTitle">
+      <div class="out-top">
+        <h2 id="outTitle">Your three messages</h2>
+        <span class="sub" id="outSub">Copy one at a time, or copy all three. Plain text — paste straight into your booking chat.</span>
+        <div class="out-actions">
+          <button id="copyAllBtn" class="btn btn-primary btn-sm" type="button">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>
+            Copy all 3
+          </button>
+          <button id="printBtn" class="btn btn-ghost btn-sm" type="button">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9V3h12v6"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8" rx="1"/></svg>
+            Print / Save PDF
+          </button>
+        </div>
+      </div>
+
+      <div class="tabs" role="tablist" aria-label="Message type">
+        <button class="tab" id="tab-1" type="button" role="tab" aria-selected="true" aria-controls="pane-1" tabindex="0"><span class="dot" style="background:var(--primary)"></span>1 · Booking welcome</button>
+        <button class="tab" id="tab-2" type="button" role="tab" aria-selected="false" aria-controls="pane-2" tabindex="-1"><span class="dot" style="background:var(--green)"></span>2 · Check-in day</button>
+        <button class="tab" id="tab-3" type="button" role="tab" aria-selected="false" aria-controls="pane-3" tabindex="-1"><span class="dot" style="background:var(--gold)"></span>3 · Checkout reminder</button>
+      </div>
+
+      <p class="print-only" id="printTitle">Host Quick Guide — guest messages</p>
+
+      <div class="panel" id="pane-1" role="tabpanel" aria-labelledby="tab-1" tabindex="0">
+        <div class="panel-head">
+          <div class="pt">
+            <span class="pdot" style="background:var(--primary)"></span>
+            <div><h3>1 · Booking welcome</h3><span class="when">Send right after a booking is confirmed — no codes or passwords yet.</span></div>
+          </div>
+        </div>
+        <div class="msgbox"><pre class="msg" id="msg-1"></pre></div>
+        <div class="panel-foot">
+          <span class="count" id="count-1">0 characters</span>
+          <button class="btn btn-primary btn-sm copy-btn" type="button" data-target="msg-1" data-label="Booking welcome">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>
+            Copy message
+          </button>
+        </div>
+      </div>
+
+      <div class="panel" id="pane-2" role="tabpanel" aria-labelledby="tab-2" tabindex="0" hidden>
+        <div class="panel-head">
+          <div class="pt">
+            <span class="pdot" style="background:var(--green)"></span>
+            <div><h3>2 · Check-in day</h3><span class="when">Send on arrival day (or the evening before) — entry, Wi-Fi, parking and rules.</span></div>
+          </div>
+        </div>
+        <div class="msgbox"><pre class="msg" id="msg-2"></pre></div>
+        <div class="panel-foot">
+          <span class="count" id="count-2">0 characters</span>
+          <button class="btn btn-primary btn-sm copy-btn" type="button" data-target="msg-2" data-label="Check-in day">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>
+            Copy message
+          </button>
+        </div>
+      </div>
+
+      <div class="panel" id="pane-3" role="tabpanel" aria-labelledby="tab-3" tabindex="0" hidden>
+        <div class="panel-head">
+          <div class="pt">
+            <span class="pdot" style="background:var(--gold)"></span>
+            <div><h3>3 · Checkout reminder</h3><span class="when">Send the evening before checkout (or the morning of) — time and a short list.</span></div>
+          </div>
+        </div>
+        <div class="msgbox"><pre class="msg" id="msg-3"></pre></div>
+        <div class="panel-foot">
+          <span class="count" id="count-3">0 characters</span>
+          <button class="btn btn-primary btn-sm copy-btn" type="button" data-target="msg-3" data-label="Checkout reminder">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>
+            Copy message
+          </button>
+        </div>
+      </div>
+
+      <div class="tip" role="note">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 9v4"/><path d="M12 17h.01"/><path d="M10.3 3.9 2.4 17.5A2 2 0 0 0 4.1 20.5h15.8a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/></svg>
+        <div><strong>Short beats long.</strong> Guests skim on a phone. Three short messages land better than one long one — and Airbnb blocks some links in messages, so these keep the essentials as plain text. Want to send a full guidebook link? Add it yourself once you've checked your platform's link rules.</div>
+      </div>
+    </section>
+  </div>
+
+  <section class="upsell" aria-label="WelcomeBook Studio">
+    <div>
+      <span class="eyebrow">Want the full guest-facing guide?</span>
+      <h2>WelcomeBook Studio</h2>
+      <p>A single HTML welcome book for Airbnb / Vrbo hosts — Wi-Fi copy button, check-in steps, house rules, parking and neighbourhood picks. One-time purchase, $29. No subscription.</p>
+      <p class="tiny">Disclosure: this free tool and WelcomeBook Studio are made by the same independent maker.</p>
+    </div>
+    <a class="btn btn-primary" href="https://goodmondays0.gumroad.com/l/welcomebook?utm_source=free_checkin_gen&amp;utm_medium=lead_magnet" target="_blank" rel="noopener noreferrer">
+      See WelcomeBook Studio
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg>
+    </a>
+  </section>
+
+  <footer class="foot">
+    <p><strong>Host Quick Guide · Check-in Message Generator</strong> — free, no signup. Your details are saved only in this browser (localStorage) and never sent anywhere.</p>
+    <p>Not affiliated with Airbnb, Vrbo or any booking platform. Messages are editable templates — check them before you send.</p>
+  </footer>
+</main>
+
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+<noscript><p style="max-width:640px;margin:16px auto;padding:12px;border:1px solid #fde68a;background:#fffbeb;border-radius:12px;text-align:center;">This tool needs JavaScript to build the messages. Please enable JavaScript and reload.</p></noscript>
+
+<script>
+(function () {
+  'use strict';
+
+  var STORAGE_KEY = 'hqg_checkin_inputs_v1';
+  var THEME_KEY = 'hqg_theme';
+  var FIELDS = ['property', 'guest', 'host', 'checkin', 'checkout', 'address', 'wifiName', 'wifiPass', 'doorlock', 'parking', 'rules', 'tips', 'checkoutNotes', 'contact'];
+  var DEFAULTS = { checkin: '3:00 PM', checkout: '11:00 AM' };
+  var SAMPLE = {
+    property: 'Harbour View Loft',
+    guest: 'Alex',
+    host: 'Jamie',
+    checkin: '3:00 PM',
+    checkout: '11:00 AM',
+    address: '12 Harbour Street, Unit 2B, Portsmouth',
+    wifiName: 'HarbourView-5G',
+    wifiPass: 'SeaLion-2026',
+    doorlock: 'The keypad is on the right side of the front door. Enter your code, press #, then pull the handle.',
+    parking: 'Free spot #4 in front of the building. Street parking on Harbour Street is free after 6 PM.',
+    rules: 'No smoking inside\nNo parties or extra guests\nQuiet hours after 10 PM\nShoes off at the door',
+    tips: 'Beach Cafe — 5 min walk, great breakfast\nCorner Market — groceries until 10 PM\nHarbour Trail — best view at sunset',
+    checkoutNotes: '',
+    contact: ''
+  };
+
+  var els = {};
+  var out = {};
+  var counts = {};
+  var tabs = [];
+  var panels = [];
+  var toastTimer = null;
+
+  function $(id) { return document.getElementById(id); }
+
+  function initRefs() {
+    FIELDS.forEach(function (id) { els[id] = $('f-' + id); });
+    out = { 'msg-1': $('msg-1'), 'msg-2': $('msg-2'), 'msg-3': $('msg-3') };
+    counts = { 'msg-1': $('count-1'), 'msg-2': $('count-2'), 'msg-3': $('count-3') };
+    tabs = Array.prototype.slice.call(document.querySelectorAll('[role="tab"]'));
+    panels = [ $('pane-1'), $('pane-2'), $('pane-3') ];
+  }
+
+  function val(id) {
+    if (!els[id]) { return ''; }
+    return String(els[id].value || '').trim();
+  }
+  function orFallback(v, fb) { return v ? v : fb; }
+
+  function toLines(text) {
+    return String(text || '').split(/\r?\n/).map(function (l) { return l.trim(); }).filter(Boolean);
+  }
+  function bullets(text) {
+    return toLines(text).map(function (l) {
+      if (/^[-*•]\s*/.test(l)) { return '• ' + l.replace(/^[-*•]\s*/, ''); }
+      return '• ' + l;
+    }).join('\n');
+  }
+  function blocks(list) {
+    return list.filter(function (b) { return b && String(b).trim(); }).join('\n\n');
+  }
+
+  function buildWelcome() {
+    var guest = orFallback(val('guest'), '[Guest name]');
+    var property = orFallback(val('property'), '[Property name]');
+    var host = orFallback(val('host'), '[Your name]');
+    var checkin = orFallback(val('checkin'), DEFAULTS.checkin);
+    var checkout = orFallback(val('checkout'), DEFAULTS.checkout);
+    var b = [];
+
+    b.push('Hi ' + guest + ',');
+    b.push("Thank you for booking " + property + "! We're looking forward to hosting you.");
+
+    var essentials = ['• Check-in: from ' + checkin, '• Check-out: by ' + checkout];
+    if (val('address')) { essentials.push('• Address: ' + val('address')); }
+    if (val('parking')) { essentials.push('• Parking: ' + val('parking')); }
+    b.push('The essentials:\n' + essentials.join('\n'));
+
+    if (val('rules')) { b.push('A few house rules to keep in mind:\n' + bullets(val('rules'))); }
+    if (val('tips')) { b.push('A few local favourites:\n' + bullets(val('tips'))); }
+
+    b.push("I'll send your arrival details — entry, Wi-Fi and everything you need on the day — in a short check-in message before you arrive.");
+    b.push('If you have any questions before then, just message me here.\n— ' + host);
+    return blocks(b);
+  }
+
+  function buildCheckin() {
+    var guest = orFallback(val('guest'), '[Guest name]');
+    var property = orFallback(val('property'), '[Property name]');
+    var host = orFallback(val('host'), '[Your name]');
+    var checkin = orFallback(val('checkin'), DEFAULTS.checkin);
+    var checkout = orFallback(val('checkout'), DEFAULTS.checkout);
+    var b = [];
+
+    b.push('Hi ' + guest + ',');
+    b.push("Today's the day — " + property + " is ready for you from " + checkin + '.');
+    if (val('address')) { b.push('ADDRESS\n' + val('address')); }
+    if (val('doorlock')) { b.push('GETTING IN\n' + val('doorlock')); }
+    if (val('wifiName') || val('wifiPass')) {
+      var wifi = [];
+      if (val('wifiName')) { wifi.push('Network: ' + val('wifiName')); }
+      if (val('wifiPass')) { wifi.push('Password: ' + val('wifiPass') + '  (case-sensitive)'); }
+      b.push('WI-FI\n' + wifi.join('\n'));
+    }
+    if (val('parking')) { b.push('PARKING\n' + val('parking')); }
+    if (val('rules')) { b.push('HOUSE RULES\n' + bullets(val('rules'))); }
+    if (val('tips')) { b.push('LOCAL PICKS\n' + bullets(val('tips'))); }
+    b.push('Check-out is by ' + checkout + '.');
+
+    var signoff = 'Need anything? Just message me here';
+    if (val('contact')) { signoff += ', or call ' + val('contact'); }
+    signoff += '.\n— ' + host;
+    b.push(signoff);
+    return blocks(b);
+  }
+
+  function buildCheckout() {
+    var guest = orFallback(val('guest'), '[Guest name]');
+    var property = orFallback(val('property'), '[Property name]');
+    var host = orFallback(val('host'), '[Your name]');
+    var checkout = orFallback(val('checkout'), DEFAULTS.checkout);
+
+    var defaultSteps = [
+      'Turn off the lights, heating and A/C',
+      'Close the windows and lock the door',
+      'Wash up or load the dishes',
+      'Put used towels together in the bathroom',
+      'Take any rubbish to the bin'
+    ].join('\n');
+
+    var steps = bullets(val('checkoutNotes') || defaultSteps);
+    var b = [];
+
+    b.push('Hi ' + guest + ',');
+    b.push('A quick reminder that check-out is by ' + checkout + '. Before you leave:');
+    b.push(steps);
+    b.push("If anything wasn't right during your stay, please tell me before you go so I can fix it. Otherwise, safe travels — and thank you for staying at " + property + '!');
+    b.push('If you enjoyed your stay, a short review helps us a lot.\n— ' + host);
+    return blocks(b);
+  }
+
+  function messages() {
+    return { 'msg-1': buildWelcome(), 'msg-2': buildCheckin(), 'msg-3': buildCheckout() };
+  }
+
+  function render() {
+    var m = messages();
+    Object.keys(out).forEach(function (key) {
+      var text = m[key];
+      out[key].textContent = text;
+      counts[key].textContent = text.length.toLocaleString('en-US') + ' characters';
+    });
+    var title = $('printTitle');
+    if (title) {
+      var property = orFallback(val('property'), '[Property name]');
+      title.textContent = 'Host Quick Guide — guest messages for ' + property;
+    }
+    saveInputs();
+  }
+
+  /* ---------- storage ---------- */
+  var saveTimer = null;
+  function saveInputs() {
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(function () {
+      try {
+        var data = {};
+        FIELDS.forEach(function (id) { data[id] = els[id] ? els[id].value : ''; });
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+      } catch (e) { /* storage can be blocked (private mode, file://) — tool still works */ }
+    }, 180);
+  }
+
+  function loadInputs() {
+    var raw = null;
+    try { raw = localStorage.getItem(STORAGE_KEY); } catch (e) { raw = null; }
+    if (!raw) { return; }
+    try {
+      var data = JSON.parse(raw);
+      if (!data || typeof data !== 'object') { return; }
+      FIELDS.forEach(function (id) {
+        if (els[id] && typeof data[id] === 'string') { els[id].value = data[id]; }
+      });
+    } catch (e) { /* ignore broken storage */ }
+  }
+
+  /* ---------- toast ---------- */
+  function showToast(msg) {
+    var t = $('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { t.classList.remove('show'); }, 1900);
+  }
+
+  /* ---------- copy ---------- */
+  function fallbackCopy(text) {
+    var ta = document.createElement('textarea');
+    ta.value = text;
+    ta.setAttribute('readonly', '');
+    ta.style.position = 'fixed';
+    ta.style.top = '-1000px';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    ta.setSelectionRange(0, text.length);
+    var ok = false;
+    try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+    document.body.removeChild(ta);
+    return ok;
+  }
+
+  function copyText(text) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      return navigator.clipboard.writeText(text).then(function () { return true; }).catch(function () {
+        return fallbackCopy(text);
+      });
+    }
+    return Promise.resolve(fallbackCopy(text));
+  }
+
+  function flashButton(btn, label) {
+    if (!btn) { return; }
+    if (!btn.getAttribute('data-orig-html')) { btn.setAttribute('data-orig-html', btn.innerHTML); }
+    btn.classList.add('btn-copied');
+    btn.textContent = label;
+    setTimeout(function () {
+      btn.classList.remove('btn-copied');
+      btn.innerHTML = btn.getAttribute('data-orig-html') || label;
+    }, 1500);
+  }
+
+  function copyAllText() {
+    var m = messages();
+    var divider = '\n\n- - - - - - - - - - - - - - - -\n\n';
+    return [
+      'BOOKING WELCOME\n\n' + m['msg-1'],
+      'CHECK-IN DAY\n\n' + m['msg-2'],
+      'CHECKOUT REMINDER\n\n' + m['msg-3']
+    ].join(divider);
+  }
+
+  /* ---------- tabs ---------- */
+  function selectTab(index) {
+    tabs.forEach(function (tab, i) {
+      var selected = i === index;
+      tab.setAttribute('aria-selected', selected ? 'true' : 'false');
+      tab.setAttribute('tabindex', selected ? '0' : '-1');
+      if (panels[i]) { panels[i].hidden = !selected; }
+    });
+  }
+
+  function initTabs() {
+    tabs.forEach(function (tab, i) {
+      tab.addEventListener('click', function () { selectTab(i); });
+      tab.addEventListener('keydown', function (e) {
+        var next = null;
+        if (e.key === 'ArrowRight') { next = (i + 1) % tabs.length; }
+        else if (e.key === 'ArrowLeft') { next = (i - 1 + tabs.length) % tabs.length; }
+        else if (e.key === 'Home') { next = 0; }
+        else if (e.key === 'End') { next = tabs.length - 1; }
+        if (next !== null) {
+          e.preventDefault();
+          selectTab(next);
+          tabs[next].focus();
+        }
+      });
+    });
+  }
+
+  /* ---------- theme ---------- */
+  function applyTheme(theme) {
+    var dark = theme === 'dark';
+    document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
+    var btn = $('themeBtn');
+    var label = $('themeLabel');
+    var icon = $('themeIcon');
+    if (btn) { btn.setAttribute('aria-pressed', dark ? 'true' : 'false'); btn.setAttribute('aria-label', dark ? 'Switch to light mode' : 'Switch to dark mode'); }
+    if (label) { label.textContent = dark ? 'Light' : 'Dark'; }
+    if (icon) {
+      icon.innerHTML = dark
+        ? '<path d="M20 14.5A8 8 0 1 1 9.5 4 6.5 6.5 0 0 0 20 14.5Z"/>'
+        : '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>';
+    }
+    var meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) { meta.setAttribute('content', dark ? '#0b1220' : '#f8fafc'); }
+    try { localStorage.setItem(THEME_KEY, dark ? 'dark' : 'light'); } catch (e) {}
+  }
+
+  function initTheme() {
+    var saved = null;
+    try { saved = localStorage.getItem(THEME_KEY); } catch (e) { saved = null; }
+    var initial = saved;
+    if (initial !== 'light' && initial !== 'dark') {
+      var prefersDark = false;
+      try { prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches; } catch (e) {}
+      initial = prefersDark ? 'dark' : 'light';
+    }
+    applyTheme(initial);
+    $('themeBtn').addEventListener('click', function () {
+      var cur = document.documentElement.getAttribute('data-theme');
+      applyTheme(cur === 'dark' ? 'light' : 'dark');
+    });
+  }
+
+  /* ---------- sample / clear ---------- */
+  function loadSample() {
+    FIELDS.forEach(function (id) {
+      if (!els[id]) { return; }
+      els[id].value = (typeof SAMPLE[id] === 'string') ? SAMPLE[id] : '';
+    });
+    $('sampleNote').classList.add('on');
+    render();
+    showToast('Sample (demo) data loaded');
+  }
+
+  function clearAll() {
+    FIELDS.forEach(function (id) {
+      if (!els[id]) { return; }
+      els[id].value = DEFAULTS[id] || '';
+    });
+    $('sampleNote').classList.remove('on');
+    try { localStorage.removeItem(STORAGE_KEY); } catch (e) {}
+    render();
+    showToast('Cleared');
+  }
+
+  /* ---------- wiring ---------- */
+  function initEvents() {
+    FIELDS.forEach(function (id) {
+      if (!els[id]) { return; }
+      els[id].addEventListener('input', function () {
+        if ($('sampleNote').classList.contains('on')) { $('sampleNote').classList.remove('on'); }
+        render();
+      });
+    });
+
+    Array.prototype.slice.call(document.querySelectorAll('.copy-btn')).forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var target = btn.getAttribute('data-target');
+        var text = out[target] ? out[target].textContent : '';
+        copyText(text).then(function (ok) {
+          if (ok) {
+            flashButton(btn, 'Copied ✓');
+            showToast(btn.getAttribute('data-label') + ' copied to clipboard');
+          } else {
+            showToast('Copy failed — select the text and copy it manually');
+          }
+        });
+      });
+    });
+
+    $('copyAllBtn').addEventListener('click', function () {
+      var btn = $('copyAllBtn');
+      copyText(copyAllText()).then(function (ok) {
+        if (ok) {
+          flashButton(btn, 'Copied all 3 ✓');
+          showToast('All 3 messages copied to clipboard');
+        } else {
+          showToast('Copy failed — select the text and copy it manually');
+        }
+      });
+    });
+
+    function doPrint() { window.print(); }
+    $('printBtn').addEventListener('click', doPrint);
+    $('printBtnTop').addEventListener('click', doPrint);
+
+    $('sampleBtn').addEventListener('click', loadSample);
+    $('clearBtn').addEventListener('click', clearAll);
+  }
+
+  function boot() {
+    initRefs();
+    initTheme();
+    loadInputs();
+    initTabs();
+    initEvents();
+    render();
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', boot);
+  } else {
+    boot();
+  }
+})();
+</script>
+</body>
+</html>
