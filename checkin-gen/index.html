@@ -165,6 +165,11 @@
   .tip svg{flex:none;width:17px;height:17px;margin-top:1px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;}
   .tip strong{font-weight:800;}
 
+  .result-cta{display:flex;flex-direction:column;gap:7px;padding:12px 15px;border-radius:var(--radius-sm);background:var(--surface);border:1px solid var(--line);font-size:13px;line-height:1.5;color:var(--ink-soft);}
+  .result-cta p{margin:0;}
+  .result-cta a{color:var(--primary-d);font-weight:700;text-decoration:underline;text-underline-offset:2px;}
+  .result-cta a:hover{text-decoration-thickness:2px;}
+
   /* ---------- Upsell & footer ---------- */
   .upsell{margin-top:24px;display:grid;grid-template-columns:minmax(0,1fr);gap:14px;align-items:center;padding:18px 18px;border-radius:var(--radius);background:linear-gradient(135deg,var(--primary-soft),var(--green-soft));border:1px solid var(--primary-line);box-shadow:var(--shadow);}
   @media(min-width:760px){ .upsell{grid-template-columns:minmax(0,1fr) auto;padding:22px 24px;gap:20px;} }
@@ -185,7 +190,7 @@
   @media print{
     :root,html[data-theme="dark"]{--bg:#fff;--surface:#fff;--surface-2:#fff;--ink:#000;--ink-soft:#111;--muted:#444;--line:#bbb;--line-2:#ddd;--line-strong:#999;--primary:#000;--primary-d:#000;--primary-soft:#fff;--primary-line:#bbb;}
     body{background:#fff;color:#000;}
-    .topbar,.hero,.form-col,.out-top,.tabs,.tip,.upsell,.foot,.toast,.no-print{display:none !important;}
+    .topbar,.hero,.form-col,.out-top,.tabs,.tip,.result-cta,.upsell,.foot,.toast,.no-print{display:none !important;}
     .wrap{max-width:none;padding:0;}
     .print-only{display:block;margin:0 0 14px;font-size:15px;font-weight:800;}
     .layout{display:block;}
@@ -228,7 +233,7 @@
   <section class="hero">
     <span class="eyebrow">Free tool · Short-term rental hosts</span>
     <h1>Check-in messages, ready in 60 seconds.</h1>
-    <p class="lead">Fill in your property once. Get three short, friendly English messages you can paste straight into Airbnb, Vrbo or your booking chat — a <strong>booking welcome</strong>, a <strong>check-in day</strong> message, and a <strong>checkout reminder</strong>.</p>
+    <p class="lead">Write clear check-in instructions for your next guest in a few simple steps. Fill in your property once to get three short, friendly English messages you can paste straight into Airbnb, Vrbo or your booking chat — a <strong>booking welcome</strong>, a <strong>check-in day</strong> message, and a <strong>checkout reminder</strong>.</p>
     <ul class="chips">
       <li>3 messages</li><li>One-click copy</li><li>Print / save as PDF</li><li>Nothing uploaded</li>
     </ul>
@@ -412,6 +417,11 @@
       <div class="tip" role="note">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 9v4"/><path d="M12 17h.01"/><path d="M10.3 3.9 2.4 17.5A2 2 0 0 0 4.1 20.5h15.8a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/></svg>
         <div><strong>Short beats long.</strong> Guests skim on a phone. Three short messages land better than one long one — and Airbnb blocks some links in messages, so these keep the essentials as plain text. Want to send a full guidebook link? Add it yourself once you've checked your platform's link rules.</div>
+      </div>
+
+      <div class="result-cta" role="note">
+        <p><a href="https://goodmondays0.gumroad.com/l/checkin-message-generator?utm_source=free_checkin_gen&amp;utm_medium=lead_magnet" target="_blank" rel="noopener noreferrer">Get a free copy of this check-in message generator on Gumroad.</a></p>
+        <p><a href="https://goodmondays0.gumroad.com/l/welcomebook?utm_source=free_checkin_gen&amp;utm_medium=lead_magnet" target="_blank" rel="noopener noreferrer">For a complete guest welcome book, explore the paid WelcomeBook Studio.</a></p>
       </div>
     </section>
   </div>
