@@ -1,0 +1,42 @@
+{
+  "name": "재개발·재건축 통합검증 · 🏙️",
+  "short_name": "재개발 통합검증",
+  "description": "전국 재개발·재건축 통합검증본(2026-12-28 · 7시트 · 마스터 3,650건)의 무손실 정합성, 8대 무결성 규칙, 충돌·보강 교차대조, 엑셀(.xlsx) 재업로드 검증을 한 화면에서 확인하는 검수 워크벤치. 비밀번호로 잠긴 페이지입니다. (AES-256-GCM)",
+  "lang": "ko",
+  "dir": "ltr",
+  "start_url": ".",
+  "scope": ".",
+  "display": "standalone",
+  "display_override": [
+    "standalone",
+    "minimal-ui"
+  ],
+  "orientation": "any",
+  "background_color": "#f8fafc",
+  "theme_color": "#1e3a8a",
+  "categories": [
+    "productivity",
+    "business",
+    "utilities"
+  ],
+  "icons": [
+    {
+      "src": "./icons/redev-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/redev-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/redev-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
