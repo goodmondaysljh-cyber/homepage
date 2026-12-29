@@ -572,6 +572,7 @@ body[data-theme="dark"] .saved-item-tag{color:#6ee7b7}
 .law-align-box.ok{border-color:var(--green-line);background:var(--green-soft);color:var(--green-d)}
 .law-align-box.warn{border-color:var(--gold-line);background:var(--gold-soft);color:var(--gold)}
 .law-align-box b{font-weight:800}
+.law-align-box .align-auto-note{display:inline-block;font-weight:700;text-decoration:underline;text-decoration-style:dotted;text-underline-offset:2px}
 .law-toggle{display:flex;align-items:center;gap:6px;font-size:11.5px;font-weight:700;color:var(--ink);cursor:pointer;margin-top:4px}
 .law-toggle input{width:15px;height:15px;accent-color:var(--green);cursor:pointer;margin:0}
 .field-err{color:#b91c1c;font-size:11.5px;font-weight:700;margin:5px 0 0;line-height:1.45}
@@ -906,7 +907,7 @@ input.invalid, input[aria-invalid="true"]{border-color:#dc2626!important;box-sha
       <section class="card">
         <h3 class="sec-title"><span class="num">02</span>규모 계획</h3>
         <label class="field"><span class="field-top"><span>계획 건폐율</span><output id="planBcrOut">50%</output></span>
-          <input type="range" id="planBcr" min="10" max="60" step="1">
+          <input type="range" id="planBcr" min="5" max="60" step="1">
         </label>
         <label class="field"><span class="field-top"><span>층수</span><output id="floorsOut">1층</output></span>
           <input type="range" id="floors" min="1" max="20" step="1">
@@ -931,10 +932,10 @@ input.invalid, input[aria-invalid="true"]{border-color:#dc2626!important;box-sha
         </div>
         <div class="grid2">
           <label class="field"><span class="field-top"><span>좌우 이동 (X)</span><output id="offXOut">0.0m</output></span>
-            <input type="range" id="offX" min="-30" max="30" step="0.5" value="0" aria-label="좌우 위치 미세 조정">
+            <input type="range" id="offX" min="-30" max="30" step="0.1" value="0" aria-label="좌우 위치 미세 조정">
           </label>
           <label class="field"><span class="field-top"><span>상하 이동 (Y)</span><output id="offYOut">0.0m</output></span>
-            <input type="range" id="offY" min="-30" max="30" step="0.5" value="0" aria-label="상하 위치 미세 조정">
+            <input type="range" id="offY" min="-30" max="30" step="0.1" value="0" aria-label="상하 위치 미세 조정">
           </label>
         </div>
         <div class="align-btn-row">
@@ -1432,7 +1433,7 @@ input.invalid, input[aria-invalid="true"]{border-color:#dc2626!important;box-sha
       area:400, ratio:1.0, roadW:8, setback:1,
       style:'cafe', planBcr:50, floors:S.defFloors, floorH:S.defFloorH,
       time:13, optLegal:true, optSunLaw:true, optParking:true, optDims:true,
-      costRate:S.cost, rotDeg:0, offX:0, offY:0, autoLawAlign:true, site:null, realContext:null,
+      costRate:S.cost, rotDeg:0, offX:0, offY:0, autoLawAlign:true, alignAuto:null, site:null, realContext:null,
       cam:{ yaw:VIEWS.sw.yaw, pitch:VIEWS.sw.pitch, zoom:VIEWS.sw.zoom, panX:0, panY:0 }
     };
   }
@@ -1525,7 +1526,7 @@ input.invalid, input[aria-invalid="true"]{border-color:#dc2626!important;box-sha
     if(state.region === 'custom') return;
     var o = ordinanceFor(state.zone, state.region);
     state.ordBcr = o.bcr; state.ordFar = o.far;
-    state.planBcr = clamp(state.planBcr, 10, ZONE_MAP[state.zone].bcr);
+    state.planBcr = clamp(state.planBcr, 5, ZONE_MAP[state.zone].bcr);
   }
 
   function basisSummary(st){
@@ -2811,8 +2812,11 @@ input.invalid, input[aria-invalid="true"]{border-color:#dc2626!important;box-sha
     $('setback').value = state.setback; $('setbackOut').textContent = one(state.setback)+'m';
     var btns = document.querySelectorAll('#styleGrid .style-btn');
     for(var i=0;i<btns.length;i++) btns[i].setAttribute('aria-pressed', btns[i].getAttribute('data-style') === state.style ? 'true' : 'false');
-    var pb = $('planBcr'); pb.max = z.bcr; pb.value = state.planBcr;
-    $('planBcrOut').textContent = state.planBcr+'%';
+    var pb = $('planBcr'); pb.min = 5; pb.max = z.bcr; pb.value = state.planBcr;
+    var pbOutTxt = state.planBcr + '%';
+    var aaNow = alignAutoActive();
+    if(aaNow && aaNow.bcrFrom !== aaNow.bcrTo) pbOutTxt += ' (자동 조정: ' + aaNow.bcrFrom + '%→' + aaNow.bcrTo + '%)';
+    $('planBcrOut').textContent = pbOutTxt;
     $('floors').value = state.floors; $('floorsOut').textContent = state.floors+'층';
     $('floorH').value = state.floorH; $('floorHOut').textContent = Number(state.floorH).toFixed(1)+'m';
     $('optLegal').checked = !!state.optLegal;
@@ -2967,7 +2971,7 @@ input.invalid, input[aria-invalid="true"]{border-color:#dc2626!important;box-sha
     } else {
       applyRegionOrdinance();
     }
-    state.planBcr = clamp(Math.min(state.planBcr, z.bcr), 10, z.bcr);
+    state.planBcr = clamp(Math.min(state.planBcr, z.bcr), 5, z.bcr);
     clearPresetSelect(); syncControls(); refresh();
   }
   function setStyle(key){
@@ -4109,7 +4113,7 @@ input.invalid, input[aria-invalid="true"]{border-color:#dc2626!important;box-sha
       var far = clamp(parseFloat($('ordFar').value) || z.farMax, z.farMin, z.farMax);
       state.ordBcr = Math.round(bcr); state.ordFar = Math.round(far);
       markCustomOrd();
-      state.planBcr = clamp(Math.min(state.planBcr, z.bcr), 10, z.bcr);
+      state.planBcr = clamp(Math.min(state.planBcr, z.bcr), 5, z.bcr);
       clearPresetSelect(); syncControls(); refresh();
     }
     $('ordBcr').addEventListener('change', onOrdInput);
@@ -4142,9 +4146,8 @@ input.invalid, input[aria-invalid="true"]{border-color:#dc2626!important;box-sha
     /* 규모 */
     $('planBcr').addEventListener('input', function(){
       var z = ZONE_MAP[state.zone];
-      state.planBcr = clamp(parseInt(this.value, 10) || 50, 10, z.bcr);
-      $('planBcrOut').textContent = state.planBcr+'%';
-      clearPresetSelect(); refresh();
+      state.planBcr = clamp(parseInt(this.value, 10) || 50, 5, z.bcr);
+      clearPresetSelect(); refresh(); syncControls();
     });
     $('floors').addEventListener('input', function(){ state.floors = parseInt(this.value, 10) || 1; $('floorsOut').textContent = state.floors+'층'; clearPresetSelect(); refresh(); });
     $('floorH').addEventListener('input', function(){ state.floorH = parseFloat(this.value) || 3.2; $('floorHOut').textContent = state.floorH.toFixed(1)+'m'; clearPresetSelect(); refresh(); });
@@ -5017,10 +5020,10 @@ input.invalid, input[aria-invalid="true"]{border-color:#dc2626!important;box-sha
     return { road:bestRoad, dist:bestDist, foot:bestFoot, nx:nx, ny:ny, seg:bestSeg, roadW:bestW,
              roadAngleDeg: Math.atan2(rdy, rdx) * 180 / Math.PI };
   }
-  function analyzeNearestRoad(ox, oy, deg){
-    var nr = nearestRoadToParcel();
+  function analyzeNearestRoad(ox, oy, deg, Mopt, nrOpt){
+    var nr = nrOpt || nearestRoadToParcel();
     if(!nr) return null;
-    var M = Mcur || computeMetrics(state);
+    var M = Mopt || Mcur || computeMetrics(state);
     ox = Number(ox) || 0; oy = Number(oy) || 0; deg = Number(deg) || 0;
     var roadHalf = nr.roadW * 0.5;
     var reqFromCenter = Math.max(roadHalf, 2.0);          /* 건축법 제46조: 4m 미만 도로는 중심선에서 2m 후퇴 */
@@ -5045,20 +5048,36 @@ input.invalid, input[aria-invalid="true"]{border-color:#dc2626!important;box-sha
       roadAngleDeg: nr.roadAngleDeg, ok: ok, deg: deg, ox: ox, oy: oy
     };
   }
+  function alignFootSig(){
+    return [state.style, Math.round(Number(state.area) || 0), Math.round((Number(state.ratio) || 1) * 100),
+      Math.round((Number(state.setback) || 0) * 10), Math.round(Number(state.planBcr) || 0)].join('|');
+  }
+  function alignAutoActive(){
+    var aa = state.alignAuto;
+    if(!aa || !aa.sig) return null;
+    if(aa.sig !== alignFootSig()) return null;
+    if(normDeg180(state.rotDeg || 0) !== (Number(aa.deg) || 0)) return null;
+    if(Math.abs((Number(state.offX) || 0) - (Number(aa.ox) || 0)) > 0.051) return null;
+    if(Math.abs((Number(state.offY) || 0) - (Number(aa.oy) || 0)) > 0.051) return null;
+    return aa;
+  }
   function updateLawAlignBoxes(info){
     var msg, cls = '';
     if(!info){
       msg = '실제 도로를 불러오면 건축법 제46조(건축선 후퇴)·제58조(대지공지) 기준으로 건물과 도로 사이의 법규 이격을 자동 계산합니다.';
     } else {
       cls = info.ok ? 'ok' : 'warn';
+      var gapV = Math.abs(info.bldgGap) < 0.05 ? 0 : info.bldgGap;
       msg = '<b>' + (info.ok ? '✅ 법규 유격 적합' : '⚠️ 법규 유격 부족') + '</b> · 도로폭 <b>' + info.roadW.toFixed(1) + 'm</b>' +
         (info.roadRecess > 0.01 ? ' · 건축선 후퇴 <b>' + info.roadRecess.toFixed(1) + 'm</b>' : '') +
         ' · 대지공지 <b>' + info.bldgSetback.toFixed(1) + 'm</b>' +
-        ' · 건물 이격 <b>' + (info.bldgGap >= 0 ? '+' : '') + info.bldgGap.toFixed(1) + 'm</b>' +
+        ' · 건물 이격 <b>' + (gapV >= 0 ? '+' : '') + gapV.toFixed(1) + 'm</b>' +
         (info.ok ? '' : ' (필요 ' + info.legalDist.toFixed(1) + 'm)');
       if(!info.inside) msg += '<br><b>건물이 대지 경계 밖으로 ' + info.outside.toFixed(1) + 'm 벗어났습니다.</b>';
       else if(!info.fits) msg += '<br><b>이 각도에서는 회전한 건물이 대지 사각형 안에 들어가지 않습니다.</b>';
       if(!info.ok && info.parcelGap < -0.15) msg += '<br><span style="font-weight:600">참고: 대지 경계가 도로와 ' + (-info.parcelGap).toFixed(1) + 'm 겹칩니다 — 대지면적이 실제 필지보다 크거나 주소 좌표가 동 중심점(OSM)일 수 있습니다.</span>';
+      var aaBox = alignAutoActive();
+      if(aaBox && aaBox.html) msg += '<br><span class="align-auto-note">' + aaBox.html + '</span>';
     }
     ['lawAlignBox', 'vrpLawBox'].forEach(function(id){
       var el = $(id); if(!el) return;
@@ -5099,6 +5118,9 @@ input.invalid, input[aria-invalid="true"]{border-color:#dc2626!important;box-sha
       el.min = lo; el.max = hi;
       el.disabled = !(ob && ob.fits);
     });
+    /* min/max를 먼저 맞춘 뒤 값을 다시 넣어야 새 범위 밖의 기존 값(자동 정렬 이동값)이 잘리지 않는다 */
+    if($('offX')) $('offX').value = ox;
+    if($('offY')) $('offY').value = oy;
     updateLawAlignBoxes(analyzeNearestRoad(ox, oy, deg));
   }
   function clampOffsetInParcel(deg, x, y){
@@ -5148,7 +5170,10 @@ input.invalid, input[aria-invalid="true"]{border-color:#dc2626!important;box-sha
       updateLawAlignBoxes(analyzeNearestRoad(state.offX, state.offY, state.rotDeg));
       return;
     }
-    var M = Mcur || computeMetrics(state);
+    var prevDeg = normDeg180(state.rotDeg || 0);
+    var prevBcr = Math.round(Number(state.planBcr) || 50);
+    var M0 = Mcur || computeMetrics(state);
+    var zCap = (ZONE_MAP[state.zone] || ZONE_MAP.r2g).bcr;
     /* 건물 정면(-Y)이 도로 쪽을 향하도록, 도로와 평행한 두 방향 중 하나를 고른다 */
     var r1 = normDeg180(nr.roadAngleDeg), r2 = normDeg180(nr.roadAngleDeg + 180);
     function frontDot(deg){
@@ -5156,60 +5181,161 @@ input.invalid, input[aria-invalid="true"]{border-color:#dc2626!important;box-sha
       return Math.sin(rad) * (-nr.nx) + (-Math.cos(rad)) * (-nr.ny);
     }
     var orient = frontDot(r1) >= frontDot(r2) ? [r1, r2] : [r2, r1];
-    var legalDist = Math.max(nr.roadW * 0.5, 2.0) + getLegalRoadSetback();
-    function study(deg){
+    var roadHalf = nr.roadW * 0.5;
+    var reqFromCenter = Math.max(roadHalf, 2.0);
+    var bldgSetback = getLegalRoadSetback();
+    var legalDist = reqFromCenter + bldgSetback;
+    var MIN_BCR = 5;
+    var srcSuffix = (state.realContext && state.realContext.dongOnly) ? ' (OSM 동 중심점 기준)' : ' (OSM 도로 중심선 기준)';
+    function gapTxt(g){ if(Math.abs(g) < 0.05) g = 0; return (g >= 0 ? '+' : '') + g.toFixed(1); }
+    /* 후보 규모(M)·도로 평행 각도에서 회전 후 대지 사각형 안에 들어가는 이동 범위(네 모서리)를
+       모두 평가해, 도로 중심선에서 가장 먼 배치(최대 이격)를 고른다. */
+    function studyFor(M, deg){
       var ob = offsetBoundsFor(M, deg);
       if(!ob || !ob.fits) return { deg:deg, fits:false, gap:-Infinity, ox:0, oy:0, info:null };
       var loX = Math.ceil((ob.loX + 1e-6) * 10) / 10, hiX = Math.floor((ob.hiX - 1e-6) * 10) / 10;
       var loY = Math.ceil((ob.loY + 1e-6) * 10) / 10, hiY = Math.floor((ob.hiY - 1e-6) * 10) / 10;
       if(loX > hiX){ loX = ob.loX; hiX = ob.hiX; }
       if(loY > hiY){ loY = ob.loY; hiY = ob.hiY; }
-      var cands = [[loX, loY], [loX, hiY], [hiX, loY], [hiX, hiY], [(loX+hiX)/2, (loY+hiY)/2]];
+      var cands = [[loX, loY], [loX, hiY], [hiX, loY], [hiX, hiY]];
       var best = null;
-      cands.forEach(function(c){
-        var info = analyzeNearestRoad(c[0], c[1], deg);
-        if(info && (!best || info.bldgGap > best.gap)) best = { gap:info.bldgGap, ox:c[0], oy:c[1], info:info };
-      });
+      for(var ci = 0; ci < cands.length; ci++){
+        var info = analyzeNearestRoad(cands[ci][0], cands[ci][1], deg, M, nr);
+        if(!info) continue;
+        if(!best || info.bldgGap > best.gap + 1e-9) best = { gap:info.bldgGap, ox:cands[ci][0], oy:cands[ci][1], info:info };
+      }
       if(!best) return { deg:deg, fits:false, gap:-Infinity, ox:0, oy:0, info:null };
       return { deg:deg, fits:true, gap:best.gap, ox:best.ox, oy:best.oy, info:best.info };
     }
-    var s1 = study(orient[0]);   /* 정면(-Y)이 도로를 향하는 방향 — 우선 적용 */
-    var s2 = study(orient[1]);   /* 반대 방향 — 정면 방향이 불가능할 때만 후보 */
-    var pick = (s1.fits && s1.gap >= -0.05) ? s1 : ((s2.fits && s2.gap >= -0.05) ? s2 : null);
-    if(pick){
-      var f = pick;
-      state.rotDeg = f.deg; state.offX = f.ox; state.offY = f.oy;
+    function applyPlacement(bcr, pick, autoHtml, hintHtml, toastMsg){
+      state.planBcr = bcr;
+      state.rotDeg = pick.deg; state.offX = pick.ox; state.offY = pick.oy;
+      state.alignAuto = autoHtml ? { sig:alignFootSig(), deg:pick.deg, ox:pick.ox, oy:pick.oy,
+        bcrFrom:prevBcr, bcrTo:bcr, html:autoHtml } : null;
       state.cam.zoom = clamp(Math.max(state.cam.zoom || 1, 1.15), 0.4, 4.5);
       state.cam.panX = 0; state.cam.panY = 0;
-      syncAlignUI(); persist(); requestDraw();
-      if(hint) hint.innerHTML = '<b>도로(' + nr.roadW.toFixed(1) + 'm) 방향 정렬 완료</b> · 회전 <b>' + f.deg + '°</b> · 건물 이격 <b>' + (f.gap >= 0 ? '+' : '') + f.gap.toFixed(1) + 'm</b> (법규 유격 적합) · 건물이 대지 안에서 도로와 평행합니다.';
-      toast('도로 방향(' + f.deg + '°) 정렬 완료 — 건물이 대지 안에서 도로와 평행합니다.');
-      if(Mcur) updateUI(Mcur);
+      refresh();          /* Mcur 재계산 → 계산값(KPI·건축면적·연면적·공사비) 즉시 갱신 */
+      syncControls();     /* 건폐율·회전·X/Y 슬라이더와 법규 상태 상자 갱신(자동 조정 문구 포함) */
+      persist();
+      if(hint) hint.innerHTML = hintHtml;
+      toast(toastMsg);
+    }
+
+    /* 1순위 — 현재 규모(건폐율) 그대로: 대지 안 회전·이동만으로 법규 이격 확보 가능 */
+    var cur1 = studyFor(M0, orient[0]);
+    var cur2 = studyFor(M0, orient[1]);
+    var pick0 = (cur1.fits && cur1.gap >= -0.05) ? cur1 : ((cur2.fits && cur2.gap >= -0.05) ? cur2 : null);
+    if(pick0){
+      applyPlacement(prevBcr, pick0, null,
+        '<b>도로(' + nr.roadW.toFixed(1) + 'm) 방향 정렬 완료</b> · 회전 <b>' + pick0.deg + '°</b> · 건물 이격 <b>' + gapTxt(pick0.gap) + 'm</b> (법규 유격 적합) · 건물이 대지 안에서 도로와 평행합니다.',
+        '도로 방향(' + pick0.deg + '°) 정렬 완료 — 건물이 대지 안에서 도로와 평행합니다.');
       return;
     }
-    /* 배치 불가: 완료 토스트 금지 — 이유를 정직하게 표시 (정면 방향 s1 기준) */
-    var reason;
-    if(!s1.fits){
-      var bb = footprintBounds(M, s1.deg);
-      var needW = bb ? (bb.maxx - bb.minx) : 0, needD = bb ? (bb.maxy - bb.miny) : 0;
-      reason = '회전한 건물(' + one(M.bw) + '×' + one(M.bd) + 'm)이 대지(' + one(M.W) + '×' + one(M.D) + 'm) 밖으로 나갑니다. 필요 ' + one(needW) + '×' + one(needD) + 'm — 대지면적을 키우거나 계획 건폐율을 낮춰 주세요.';
-      state.cam.zoom = clamp(Math.max(state.cam.zoom || 1, 1.15), 0.4, 4.5);
-      state.cam.panX = 0; state.cam.panY = 0;
-      syncAlignUI();
-      if(Mcur) updateUI(Mcur);
-      persist(); requestDraw();
-    } else {
-      var i2 = s1.info;
-      reason = '법규 이격 ' + legalDist.toFixed(1) + 'm(도로폭 ' + nr.roadW.toFixed(1) + 'm + 대지공지 ' + getLegalRoadSetback().toFixed(1) + 'm)을 확보할 수 없습니다. 대지 안에서 최대 ' + (i2 ? i2.bldgDist.toFixed(1) + 'm' : '-') + ' — 부족 ' + (-s1.gap).toFixed(1) + 'm.';
-      /* 회전은 도로와 평행하게, 이동은 대지 안에서 도로에서 가장 먼 위치로 — 단, 완료라고 말하지 않는다 */
-      state.rotDeg = s1.deg; state.offX = s1.ox; state.offY = s1.oy;
-      state.cam.zoom = clamp(Math.max(state.cam.zoom || 1, 1.15), 0.4, 4.5);
-      state.cam.panX = 0; state.cam.panY = 0;
-      syncAlignUI(); persist(); requestDraw();
-      if(Mcur) updateUI(Mcur);
+
+    /* 2순위 — 현재 규모로는 불가: 도로와 평행 각도로 먼저 맞춘 뒤,
+       대지 안 + 법규 이격(gap ≥ -0.05)을 만족하는 최대 건폐율(정수 %, 최소 5%)을 자동 탐색 */
+    var found = null;
+    for(var b = Math.min(prevBcr - 1, zCap); b >= MIN_BCR; b--){
+      var probe = clone(state); probe.planBcr = b;
+      var Mb = computeMetrics(probe);
+      var t1 = studyFor(Mb, orient[0]);
+      var t2 = studyFor(Mb, orient[1]);
+      var pk = (t1.fits && t1.gap >= -0.05) ? t1 : ((t2.fits && t2.gap >= -0.05) ? t2 : null);
+      if(pk){ found = { bcr:b, pick:pk, M:Mb }; break; }
     }
-    if(hint) hint.innerHTML = '<b>⚠️ 도로 정렬 불가</b> · ' + esc(reason);
-    toast('⚠️ 도로 정렬 불가 — ' + reason);
+    if(found){
+      var f = found.pick, Mf = found.M;
+      var changedBcr = (found.bcr !== prevBcr);
+      var autoHtml = '<b>자동 조정</b>: ' +
+        (changedBcr ? ('계획 건폐율 <b>' + prevBcr + '% → ' + found.bcr + '%</b> · ') : '') +
+        '회전 <b>' + prevDeg + '° → ' + f.deg + '°</b> · 이동 (' + f.ox.toFixed(1) + 'm, ' + f.oy.toFixed(1) + 'm)' +
+        ' — ' + (changedBcr
+          ? ('현재 규모(건폐율 ' + prevBcr + '%)로는 도로와 평행하게 회전하면 대지 안에서 법규 이격을 확보할 수 없어, 조건을 만족하는 최대 건폐율 ' + found.bcr + '%를 자동 탐색했습니다')
+          : '현재 규모는 유지했습니다') +
+        ' (건물 ' + one(Mf.bw) + '×' + one(Mf.bd) + 'm).';
+      var hintHtml = '<b>도로(' + nr.roadW.toFixed(1) + 'm) 방향 정렬 완료</b> · 회전 <b>' + prevDeg + '° → ' + f.deg + '°</b>' +
+        ' · 건물 이격 <b>' + gapTxt(f.gap) + 'm</b> (법규 유격 적합)' +
+        (changedBcr ? (' · <b>계획 건폐율 ' + prevBcr + '% → ' + found.bcr + '% 자동 조정</b>') : '') +
+        ' · 건물이 대지 안에서 도로와 평행합니다.';
+      var toastMsg = '도로 방향(' + f.deg + '°) 정렬 완료' +
+        (changedBcr ? (' — 건폐율 ' + prevBcr + '% → ' + found.bcr + '% 자동 조정') : '') +
+        ' · 건물 이격 ' + gapTxt(f.gap) + 'm (법규 유격 적합)';
+      applyPlacement(found.bcr, f, autoHtml, hintHtml, toastMsg);
+      return;
+    }
+
+    /* 3순위 — 건폐율 5%까지 줄여도 법규 이격 확보가 물리적으로 불가능한 경우.
+       가짜 '적합'은 절대 표시하지 않는다. 도로와 평행하게 회전하고 대지 안에서 도로에서 가장 먼
+       위치로 이동한다. 회전 후 대지 밖이면 대지 안에 들어가는 최대 건폐율(최소 5%)까지 자동 조정한다. */
+    var fitFound = null;
+    for(var b2 = Math.min(prevBcr, zCap); b2 >= MIN_BCR; b2--){
+      var pr = clone(state); pr.planBcr = b2;
+      var Mm = computeMetrics(pr);
+      var u1 = studyFor(Mm, orient[0]);
+      var u2 = studyFor(Mm, orient[1]);
+      var up = u1.fits ? u1 : (u2.fits ? u2 : null);
+      if(up){ fitFound = { bcr:b2, pick:up, M:Mm }; break; }
+    }
+    /* 최소 규모에서의 최대 이격 수치 — '불가능' 근거로 표시.
+       computeMetrics 는 1층 깊이 1.5m 미만이면 층을 배치하지 않으므로, 실제로 배치 가능한
+       가장 작은 건폐율(5%부터 위로 탐색)에서 평가한다. */
+    var minBcr = 0, minRes = null;
+    for(var bm = MIN_BCR; bm <= Math.min(prevBcr, zCap); bm++){
+      var pm = clone(state); pm.planBcr = bm;
+      var Mmini = computeMetrics(pm);
+      if(!footprintRectsOf(Mmini).length) continue;   /* 1층 깊이 1.5m 미만 — 배치 불가 규모 */
+      minBcr = bm;
+      var m1 = studyFor(Mmini, orient[0]), m2 = studyFor(Mmini, orient[1]);
+      var mb = null;
+      [m1, m2].forEach(function(s){ if(s.fits && s.info && isFinite(s.gap) && (!mb || s.gap > mb.gap)) mb = s; });
+      if(mb) minRes = { gap:mb.gap, dist:mb.info.bldgDist, bcr:bm };
+      else {
+        var gm1 = analyzeNearestRoad(0, 0, orient[0], Mmini, nr), gm2 = analyzeNearestRoad(0, 0, orient[1], Mmini, nr);
+        var gpicks = [gm1, gm2].filter(function(x){ return x && isFinite(x.bldgDist); });
+        if(gpicks.length){
+          gpicks.sort(function(a, b){ return b.bldgGap - a.bldgGap; });
+          minRes = { gap:gpicks[0].bldgGap, dist:gpicks[0].bldgDist, bcr:bm };
+        }
+      }
+      break;
+    }
+    var chosenBcr, pick3, M3;
+    if(fitFound){
+      chosenBcr = fitFound.bcr; pick3 = fitFound.pick; M3 = fitFound.M;
+    } else {
+      /* 5%에서도 회전 후 대지 안에 들어가지 않는 극단적 대지 — 5% 기준 최선 각도·중앙 배치 */
+      chosenBcr = MIN_BCR;
+      var p5 = clone(state); p5.planBcr = MIN_BCR;
+      M3 = computeMetrics(p5);
+      var c1 = analyzeNearestRoad(0, 0, orient[0], M3, nr), c2 = analyzeNearestRoad(0, 0, orient[1], M3, nr);
+      var cg = (c1 && c2) ? (c1.bldgGap >= c2.bldgGap ? c1 : c2) : (c1 || c2);
+      pick3 = { deg:cg ? cg.deg : orient[0], fits:false, gap:cg ? cg.bldgGap : -Infinity, ox:0, oy:0, info:cg };
+    }
+    var minBcrLbl = String(minBcr || MIN_BCR);
+    var distAtMin = (minRes && isFinite(minRes.dist)) ? minRes.dist : null;
+    var shortAtMin = (minRes && isFinite(minRes.gap)) ? Math.max(0, -minRes.gap) : null;
+    var curDist = (pick3.info && isFinite(pick3.info.bldgDist)) ? pick3.info.bldgDist : null;
+    var curDistTxt = (curDist != null) ? curDist.toFixed(1) : '-';
+    var changedBcr3 = (chosenBcr !== prevBcr);
+    var minDetail = (minRes && distAtMin != null)
+      ? (' — 최소 규모에서 대지 안 최대 이격 ' + distAtMin.toFixed(1) + 'm로 ' + shortAtMin.toFixed(1) + 'm 부족' + srcSuffix)
+      : (' — 최소 규모(건폐율 ' + minBcrLbl + '%)에서는 1층 깊이 1.5m 미만이라 건물 배치 자체가 불가' + srcSuffix);
+    var basisTxt = '대지 중심에서 도로 중심선까지 ' + nr.dist.toFixed(1) + 'm < 필요 이격 ' + legalDist.toFixed(1) + 'm' +
+      '(도로 반폭 ' + roadHalf.toFixed(1) + 'm + 대지공지 ' + bldgSetback.toFixed(1) + 'm)' +
+      '라 규모를 최소(건폐율 ' + minBcrLbl + '%)로 줄여도 법규 이격 확보 불가' + minDetail;
+    var autoHtml3 = '<b>자동 조정</b>: ' + '회전 <b>' + prevDeg + '° → ' + pick3.deg + '°</b>' +
+      (changedBcr3 ? (' · 계획 건폐율 <b>' + prevBcr + '% → ' + chosenBcr + '%</b>') : (' · 계획 건폐율 ' + prevBcr + '% 유지')) +
+      ' — 도로와 평행하게 회전해 대지 안 도로에서 가장 먼 위치에 배치했습니다. ' + basisTxt + '.';
+    var hintHtml3 = '<b>⚠️ 도로 정렬 — 법규 이격 확보 불가</b> · 회전 <b>' + prevDeg + '° → ' + pick3.deg + '°</b>' +
+      (changedBcr3 ? (' · 건폐율 <b>' + prevBcr + '% → ' + chosenBcr + '%</b>') : '') +
+      ' (도로와 평행·대지 안 최대 이격 배치) · ' + basisTxt + '.';
+    var toastMsg3 = '⚠️ 법규 유격 확보 불가 — 회전 ' + prevDeg + '° → ' + pick3.deg + '°' +
+      (changedBcr3 ? (', 건폐율 ' + prevBcr + '% → ' + chosenBcr + '%') : (', 건폐율 ' + prevBcr + '% 유지')) +
+      ' 후 대지 안 최대 이격 ' + curDistTxt + 'm(필요 ' + legalDist.toFixed(1) + 'm, 대지 중심~도로 ' + nr.dist.toFixed(1) + 'm). ' +
+      '규모를 최소(' + minBcrLbl + '%)로 줄여도 ' + (distAtMin != null
+        ? ('최대 이격 ' + distAtMin.toFixed(1) + 'm로 ' + shortAtMin.toFixed(1) + 'm 부족합니다.')
+        : '건물 배치 자체가 불가합니다(1층 깊이 1.5m 미만).');
+    applyPlacement(chosenBcr, pick3, autoHtml3, hintHtml3, toastMsg3);
   }
   function bindAlignEvents(){
     if($('rotDeg')) $('rotDeg').addEventListener('input', function(){ setBuildingAlign(this.value); });
@@ -5287,7 +5413,7 @@ input.invalid, input[aria-invalid="true"]{border-color:#dc2626!important;box-sha
     state.ordBcr = clamp(+state.ordBcr || z.bcr, 5, z.bcr);
     state.ordFar = clamp(+state.ordFar || z.farMax, z.farMin, z.farMax);
     if(state.region !== 'custom'){ var o = ordinanceFor(state.zone, state.region); state.ordBcr = o.bcr; state.ordFar = o.far; }
-    state.planBcr = clamp(+state.planBcr || 50, 10, z.bcr);
+    state.planBcr = clamp(+state.planBcr || 50, 5, z.bcr);
     state.floors = clamp(+state.floors || 1, 1, 20);
     state.floorH = clamp(+state.floorH || 3.2, 2.4, 5);
     state.time = clamp(+state.time || 13, 8, 18);
