@@ -758,6 +758,33 @@ python3 -m http.server 8765
 - **남은 한계**: Overpass 공개 엔드포인트가 이 네트워크에서 **429/504를 간헐 반환**(그때는 정직한 오류 문구; 실네트워크 1회 성공·실패 모두 관찰) · 실기기 `tel:119/112` 실제 발신과 실제 음성 출력(TTS)은 미실측 · login-notify 라벨은 Worker `PAGE_NAMES`에 `med24pro`가 없어 기존 `med24` 라벨로 전송 · Firestore 로그는 보내지 않음(vault 규칙 유지)
 - **스크린샷**: `downloads/med24_pro/` (`med24_pro_live_lock_desktop.png`·`med24_pro_live_lock_mobile.png`·`med24_pro_live_app_desktop.png`·`med24_pro_live_app_mobile.png`·`med24_pro_live_dark_mobile.png`·`homepage_archive_med24pro_card.png`·`homepage_archive_med24pro_modal.png`·`homepage_office_med24pro.png`) · QA 보고서 `work/med24_pro/qa/report_*.json`
 
+## 인테리어 배치 스튜디오 PRO v2 — 도면 배경 · 간섭 경고 · 사용법 · 1장 요약표 (2026-12-29)
+
+정호 님 직접 지시(`"다 포함해서 등록까지 진행 완료하자"`)로 `https://interior-jh.web.app/` 에 실전 기능 4종을 추가·재배포하고 비서실/아카이브 등록 설명·장점을 최신화했습니다. **앱 본체(React 번들·암호문·잠금 게이트)는 그대로 두고**, 같은 화면 위에 덧대는 동반 레이어로 넣었습니다.
+
+| 항목 | 값 |
+|---|---|
+| 동반 레이어 원본 | `personal-homepage/interior-v2/extra.css` · `extra.js` → `python3 personal-homepage/interior-v2/patch.py` 가 `personal-homepage/interior-src.html` 의 `</body>` 앞(`<!-- ITP-V2-EXTRA:START/END -->`)에 주입(멱등) |
+| 빌드·배포 | `python3 personal-homepage/build_interior_license_page.py` → `python3 personal-homepage/firebase-hosting/build_sites.py interior` → `firebase deploy --only hosting:interior --project vault-jh` |
+| sw.js | `sites/interior-jh/sw.js` `VERSION` `interior-root-v1` → **`interior-root-v2`** |
+| 백업 | `backups/interior/before-20261229_v2/` (interior-src·interior.html·homepage-repo/interior.html·sites/interior-jh/index.html·sw.js·interior-shell.html·build_interior_license_page.py) |
+| 껍데기 | `interior-shell.html` 에 `@media print` 한 블록 추가(바깥 페이지를 인쇄해도 잠금 FAB·관리자 UI 없이 iframe 요약표만) |
+| 등록 최신화 | `app.js` `webApps.interior` (kicker·sub·pros 8개) · `README.md` 이 절. `data/pickle-office-private.json` 은 interior 링크(`href`·`drive`)만 담고 설명은 없어 변경 없음 |
+| 커밋 | `goodmondaysljh-cyber/homepage` `main` — `interior.html`, `index.html`, `README.md` |
+
+### 추가한 4가지 기능
+1. **도면 사진 배경 오버레이(스케일 맞추기)** — 도면 카드 위 `🖼️ 도면 배경` → `📁 도면 사진 고르기`(PNG·JPG·WEBP, 10MB 이하 → 브라우저에서 최대 1600px 재인코딩, PNG 900KB 초과 시 JPEG 대체). 카드 안에 `#itp-overlay` 레이어(`svg viewBox` 동일)로 **투명도 0~100% · 확대(축척) 10~400% · 좌우/위아래 위치 ±200cm · 표시 ON/OFF · 도면 제거 · 가운데·맞춤으로** 슬라이더 제공. **📐 2점 거리 보정**: 도면 위 실제 길이를 아는 두 점을 누르면(포인터 캡처로 드래그/선택 차단) 실제 cm 입력 → 축척 자동 계산(`pct = newScale/fitScale`). 상태는 `localStorage` `interior-studio-pro-v2:floorplan` 에만 저장, 초과 시 메모리 전용 폴백 고지. 요약표에서 **도면 배경 포함** 체크로 인쇄 포함/제외.
+2. **실시간 간섭 · 동선 경고** — 도면 `<svg role="img">` 의 아이템 `transform`·`aria-label`(이름 WxD cm)·`fill-opacity`(under 여부)와 문 설정 입력(벽·폭·좌우 위치)을 읽어 ① 가구↔가구 겹침(SAT, 겹친 면적은 클리핑 다각형으로 빨강 표시, 깊이 cm) ② 문 열림 반경 침범(경첩은 벽 모서리에 가까운 쪽, 닫힘→열림 90° 쓸개 다각형) ③ 좁은 통로(주요 가구 사이 20cm 이상 60cm 미만 간격, 45cm 미만 **위험** · 60cm 미만 **주의**, 주황 선 + `Ncm` 글자) ④ 방 경계 이탈 을 실시간 점검. 도면 위 도구 막대에 `✅ 간섭 0건` / `⚠️ 간섭 N건` 배지(누르면 목록), 항목 클릭 시 해당 가구에 빨간 점선 펄스 링, `도면에 간섭 표시` 토글(설정 저장). 러그·소품(under)은 겹침에서, 의자·스탠드 조명·화분·사이드테이블은 통로에서 제외.
+3. **`사용법` 탭** — 헤더 pill 탭에 `사용법`(`#usage`) 추가(모바일 한 줄 가로 스크롤 유지, `header nav a` 8개). `#usage` 섹션: 5단계 실전 가이드(방 크기·도면 사진 → 가구 배치·회전 → 간섭 경고·해결 팁 → 1장 요약표 인쇄·PDF → 저장·이동·FAQ 4문항). 실제 버튼 이름(도면 사진 고르기·2점 거리 보정·축척 적용·가구 모두 비우기·되돌리기·1장 요약표·인쇄 / PDF 저장·배치도 PNG·JSON 내보내기/가져오기·다시 잠그기) 그대로 사용.
+4. **시공 · 이사 1장 요약표 인쇄 · PDF** — `🖨️ 1장 요약표` → 모달(`#itp-modal`) + A4 1장 `#itp-sheet`: 프로젝트명(`배치 이름`)·작성일·방 크기·면적(㎡/평)·문·창문, 2D 배치도(실시간 `<svg>` 클론에 도면 배경 `<image>` 를 배경 레이어에 삽입, 포함 여부 선택), 배치 가구 목록표(번호·이름·가로×세로 cm·높이(앱에 입력이 없어 `—` + 안내)·위치 x,y cm·회전), 간섭 점검 결과 요약, 고칠 수 있는(contenteditable) 시공·이사 체크리스트 메모(`interior-studio-pro-v2:sheet-memo` 저장). `🖨️ 인쇄 / PDF 저장` → `window.print()` + `@media print`(A4 세로 10mm, 헤더·사이드바·`.relock-fab`·모달 바·배경 숨김 → 요약표만). `⬇️ 배치도 PNG` → 2.5px/cm 고해상도 PNG. 실측: Chromium `page.pdf` A4 **1페이지**.
+
+### 검증 (2026-12-29)
+- **라이브 52/52 PASS** (`work_tmp/interior_v2/live_test.py` → `downloads/interior_v2_20261229/live_v2_test_result.json`): 게이트 미노출 → 관리자 로그인 → v2 UI 마운트 → 도면 업로드·슬라이더·표시 토글·2점 보정(85%) → 겹침/문 열림/통로 감지·목록·하이라이트·표시 토글 → 모두 비우기 `✅ 간섭 0건`·되돌리기 복원 → 사용법 탭 이동 → 요약표(항목·배경 토글·window.print·PNG 다운로드·Escape 닫기) → 테스트 ID 발급 → 모바일 390 구매자 로그인 → 헤더 한 줄(61px)·탭 8개·가로 넘침 0·터치 타깃 ≥40px·모바일 요약표 → 테스트 ID 삭제·목록 원복(0행). 콘솔 오류 0.
+- **로컬 검증**: `interior-src.html` 파일(데스크톱 1440·모바일 390·다크모드·예시 불러오기·방 크기 변경·새로고침 유지·가구 모두 비우기), `interior.html` 게이트(로컬 http 서버 → 관리자 로그인 → iframe 복호화 → 기능 → 다시 잠그기), 인쇄 미디어 PDF 1페이지 렌더 확인.
+- **알고리즘 대조**: 10개 예시 레이아웃을 Python 기하(`work_tmp/interior_v2/geom.py`)로 독립 계산해 브라우저 결과와 일치 확인(예시 1 옷장↔소파 46cm 주의, 예시 3 화분↔문 열림 반침).
+- **스크린샷**: `downloads/interior_v2_20261229/` — `01_desktop_overlay_interference.png` `02_desktop_usage_tab.png` `03_desktop_summary_sheet.png` `04_mobile_390_plan.png` `05_live_office_archive.png` (+ `mobile_390_summary_sheet.png` `plan_export_desktop.png`).
+- **남은 한계(솔직하게)**: 문 경첩 방향은 앱에 정보가 없어 "벽 모서리에 가까운 쪽"으로 가정 · 통로 폭 기준(20cm 미만 제외, 45/60cm)은 이 기능의 자체 규칙 · 가구 높이 데이터가 앱에 없어 요약표에 `—`로 표시 · 도면 배경은 저장 목록(레이아웃)과 별도로 브라우저에 하나만 저장(예시를 바꿔도 유지, 레이아웃별 저장 아님) · 오버레이는 층위상 도면 위에 반투명으로 덮이는 방식(인쇄·PNG에서는 배경 레이어) · 실제 프린터 출력·iOS Safari 실제 인쇄 대화상자는 미검증(Chromium PDF 1페이지·window.print 호출만 확인).
+
 ## RideOn 오프라인 지도 (데모) — 비서실·아카이브 등록 (2026-12-26)
 
 정호 님 지시(`#49658`)로 RideOn v2 **오프라인 지도 데모**(`https://rideon-jh.web.app/offline-demo/`)를 비서실·아카이브에 새 항목 **`RideOn 오프라인 지도 (데모)`**(`rideonOffline` · 상태 `진행 중`)으로 등록했습니다. 기존 `RideOn Korea`(`rideon-jh.web.app` · 아카이브 20번째 `rideon` 카드)와 그 링크·드라이브 폴더는 **변경하지 않았습니다**. 써 보면서 계속 고칠 데모라 `wip`로 두어 「진행 중인 웹앱」 필터에 잡히고, 아카이브 카드 태그도 `진행 중`입니다.
