@@ -893,3 +893,34 @@ python3 -m http.server 8765
   python3 personal-homepage/verify_no_plaintext.py
   python3 personal-homepage/qa/batch1_live_verify.py
   ```
+
+## 배치2 — 실무·운영 웹앱 4종 필수 기능 보완 (2026-12-30)
+
+정호 님 승인(`"진행"`, 12-30 06:18 KST)에 따라 비서실 웹앱 배치2 — 실무·운영 4종(**전자입찰 · 보유 부동산·월세 통합관리 · 수익 대시보드 · 매도·세금 관리**)에 빠진 필수 기능(사용법 · 다크모드 · A4 1장 인쇄/PDF · 내보내기)을 넣고 빌드·Firebase Hosting 배포·라이브 검증까지 마쳤습니다. 원본·빌드·사이트·repo 사본 백업은 `backups/batch2_20261230/`(src·app·repo)에 있습니다. 4종 모두 **기존 잠금 상태(AES-256-GCM 2겹) 유지**, 기존 localStorage 키·Firebase 동기화 키 보존, `data/bid-tracker.json`·`koreabid_daily.json` 등 실데이터 무수정(sha256 대조), 가짜·예시 데이터 추가 0건, 외부 CDN 추가 0건, 평문 비밀키 0건.
+
+| 앱 | 추가·보완 기능 | 원본 → 빌드 → 배포 | sw.js | 라이브 sha256 |
+|---|---|---|---|---|
+| 전자입찰 `bid-jh.web.app` (잠금) | 📖 사용법(6탭 · 매일 09:30 추천 · 참가 기준 · 투찰 기록 · 계산기 · 저장 위치 · 입찰 법적 한계 고지) · 🌙 다크모드(저장 유지) · 🖨 A4 1장 요약 인쇄/PDF(KPI 4 · 투찰·개찰 기록 최근 18건 · 마감 임박 5건, 919px) · 기존 엑셀(.xlsx)·CSV·JSON 내보내기 보존·검증 | `bid-src.html` → `build_bid_page.py` → `build_sites.py bid` | `bid-root-v2` | `882c1146870e80fd…` · 1,033,091B |
+| 보유 부동산·월세 통합관리 `rent-jh.web.app` (잠금) | 📖 사용법(화면 구성 · 입금 기록 요령 · 0원 미납/미기록 구분 · 수납률·실투자금 공식 · 저장 위치 · 세무·법적 한계 고지) · 🌙 다크모드 · 🖨 A4 1장 수납 요약 인쇄/PDF(조회 연도 KPI 5 · 건물별 수납 현황 · 보유 부동산 7건, 551px) · 기존 JSON·CSV 내보내기 보존(JSON 19실·208건 대조) | `rental-ledger-src.html` → `build_rental_ledger_page.py` → `build_sites.py rent` | `rental-ledger-root-v2` | `04fb2d3be206fe4e…` · 253,743B |
+| 수익 대시보드 `revenue-jh.web.app` (잠금) | 📖 사용법(6대 파이프라인 · 항목 입력 · 순수익/전환율/시간당 수익 공식 · 저장 위치 · 한계 고지) · 🌙 다크모드 · 🖨 A4 1장 요약 인쇄/PDF(현재 필터 기준 KPI 6 · 파이프라인별 요약 · 항목 목록, 694px) · 기존 CSV·JSON 내보내기 보존·검증 | `revenue-src.html` → `build_revenue_page.py` → `build_sites.py revenue` | `revenue-root-v2` | `6a6e364bc275f699…` · 183,272B |
+| 매도·세금 관리 `saletax-jh.web.app` (잠금) | 📖 사용법(물건 5칸 · 양도세 시나리오 · 경매취득 원가 · 임대차 · 체크리스트 · 세무·법적 한계 고지) · 🌙 다크모드 · 🖨 A4 1장 요약 인쇄/PDF(시나리오 A/B/C · 취득·자본적 경비 · 임대차 · 체크리스트 진행률, 668px) · CSV 요약 · TXT 요약 · JSON 전체 백업 **신규** | `sale-tax-src.html` → `build_sale_tax_page.py` → `build_sites.py saletax` | `saletax-root-v2` | `ab0e7952f2c3e88e…` · 168,874B |
+
+- 빌드 파일(홈페이지 사본, `homepage-repo/*.html`): bid 1,032,960B `8632a8eaad575826…` · rental 253,267B `acc751bc3e72a9f9…` · revenue 182,784B `c36d515d49d6d892…` · saletax 168,751B `a160320eb5d6f397…` (사이트 `index.html`은 여기에 PWA 태그·매니페스트·아이콘 링크만 더해진 껍데기, 암호문 payload 동일).
+- 등록 최신화: `personal-homepage/app.js`의 `webApps.{bidtracker, rental, revenue, saletax}` `pros`에 보완 기능 1항목씩 추가 · `index.html` 재빌드(`build_single.py`) · `verify_no_plaintext.py` 통과 · `homepage-repo` 커밋·푸시.
+- 검증: 라이브 Playwright `personal-homepage/qa/batch2_live_verify.py` **119/119 PASS** (bidtracker 30 · rental 30 · revenue 29 · saletax 30) — HTTP 200 · 잠금 상태 유지 · 라이브 sha256 = 로컬 빌드 일치 · sw.js 버전 범프 · 사용법 열기/닫기(버튼·X·Esc)와 내용(핵심 흐름·저장 위치·법적 한계) · 다크모드 토글과 새로고침 유지 · 인쇄 미디어에서 전용 시트만 표시(편집 UI 숨김)와 내용·높이(≤1047px) · 내보내기 다운로드 파일명·내용 · 데스크톱·모바일 390px 가로 넘침 0 · 터치 타깃 44px 이상 · 콘솔 오류 0 · 평문 비밀키·원문 표식 0건. 산출물 `downloads/batch2_4apps_20261230/`(스크린샷 24장 + `qa_batch2_result.json`).
+- 미검증·한계: 실제 프린터 출력과 브라우저 ‘PDF로 저장’ 대화상자는 헤드리스에서 누를 수 없어 print 미디어 CSS 렌더·시트 높이(≤A4 1장)까지만 확인했습니다. 클라우드 동기화의 실제 쓰기(Firestore `vault_data/*`)는 검증 중 인증·Firestore 요청을 가로채 실데이터 문서를 건드리지 않았으므로 실쓰기 경로는 이번에 다시 검증하지 않았습니다(기존 동기화 코드·키 변경 없음). saletax 인쇄 시트의 계산 결과 표시 확인용 입력(예상 매도가액 500,000,000원)은 QA 브라우저 안에서만 쓰고 서버·실데이터에는 남기지 않았습니다.
+- 참고: `bid-tax`(경매 낙찰가·세무손익 계산기, `bidtax-jh.web.app`)는 이름은 비슷하지만 saletax(매도·세금 관리)와 별개 앱으로 이번 범위에서 건드리지 않았습니다.
+- 재빌드:
+  ```bash
+  python3 personal-homepage/build_bid_page.py
+  python3 personal-homepage/build_rental_ledger_page.py
+  python3 personal-homepage/build_revenue_page.py
+  python3 personal-homepage/build_sale_tax_page.py
+  cp personal-homepage/bid.html personal-homepage/sale-tax.html homepage-repo/
+  python3 personal-homepage/firebase-hosting/build_sites.py bid saletax rent revenue
+  cd personal-homepage/firebase-hosting && HOME=/workspace/tooling/home firebase deploy --only hosting:bid,hosting:saletax,hosting:rent,hosting:revenue --project vault-jh
+  python3 personal-homepage/build_single.py --password "$(cat secrets/homepage_vault_password.txt)"
+  cp tmp/drive_homepage/index.html homepage-repo/index.html
+  python3 personal-homepage/verify_no_plaintext.py
+  python3 personal-homepage/qa/batch2_live_verify.py
+  ```
