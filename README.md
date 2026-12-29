@@ -862,3 +862,34 @@ python3 -m http.server 8765
 | 검증 | 번들↔원본 xlsx 전 셀 대조 0건 차이(1·4·5·6시트 + 2·3시트 부분집합) · 라이브 QA: HTTP 200 6경로 · 잠금 해제 후 앱 복원 · 콘솔/페이지 오류 0 · 모바일 390×844 5탭 가로 넘침 0px · 다크 모드 · 확인 모달 · xlsx 업로드 0셀 차이 통과 · `verify_no_plaintext.py` 통과 |
 | 등록 | 비서실 앱 열기 `links.redev` → `https://redev-jh.web.app/` · 카테고리 `부동산·경매·입찰` · 아카이브 카드 33번째(첫 카드) · `webApps.redev` · `build_sites.py LOCKED_APPS.redev` · `firebase.json`/`.firebaserc` target `redev` · `make_app_icons.py` prefix `redev` |
 | 미검증·한계 | Firestore `homepage_login_logs` 허용 목록(페이지 라벨)에 `redev`가 없어 로그인 시도 로그의 Firestore 기록은 규칙상 거부됨(기존 pilji·jiwon 등과 같은 상태, 잠금 해제에는 영향 없음) · R2 36건(R2=0 주장한 안티 요청서와 달리 실제 36건), 날짜 칸 특이값 13건(`0000-00-00` 8 · `수용방식` 3 · 백틱 연도 2자리 2)은 원문 그대로 보존만 하고 정정하지 않음 · 실기기(안드로이드 폰) 홈 화면 설치는 미확인 |
+
+## 배치1 — 공개·판매 웹앱 5종 필수 기능 보완 (2026-12-29)
+
+정호 님 선택(`"공개·판매 5종 먼저 (welcomebook · med24 · freepark · kstay · jiwon)"`)에 따라 5개 앱에 실제 사용에 꼭 필요한 빠진 기능(사용법 안내 · 인쇄/PDF · 내보내기)을 넣고 빌드·Firebase Hosting 배포·라이브 검증까지 마쳤습니다. 원본 백업은 `backups/batch1_20261229/`(src·repo 사본·app.js·README)에 있습니다. 공개/잠금 상태는 그대로(med24·freepark·kstay 비밀번호 없는 공개 유지 · welcomebook·jiwon 기존 잠금 유지), 기존 localStorage 키 보존, 가짜·예시 데이터 추가 0건, 외부 CDN 추가 0건, 평문 비밀키 0건.
+
+| 앱 | 추가 기능 | 원본 → 빌드 → 배포 | sw.js |
+|---|---|---|---|
+| 웰컴북 스튜디오 `welcomebook-jh.web.app` (잠금) | 📖 `사용법` 가이드(한·영·일·중, 입력→편집→공유·인쇄→저장·개인정보) · 🖨 게스트용 A4 1장 인쇄/PDF(편집 UI 숨기고 숙소명·체크인/아웃·와이파이·이용규칙·비상연락·주변 추천만 요약표로 출력, 기본값 기준 1,005px ≤ A4 1,047px) | `welcomebook-src.html` → `build_kmong_pages.py welcomebook` → `build_sites.py welcomebook` | `welcomebook-root-v3` |
+| 안심메디24 `med24-jh.web.app` (공개) | 📖 `사용법`(빠른 기능·응급 시 119/112/129·의료 진단 대체 아님 고지·로컬 저장) · 📝 내 건강·응급 메모(알레르기·기저질환·복용 중인 약·최근 증상·병력·응급 메모·비상연락처) A4 1장 인쇄/PDF · JSON·텍스트 백업 내보내기 | `med24-src.html` → `build_med24_public.py` | `med24-root-v5` |
+| 열린주차 `freepark-jh.web.app` (공개) | 📖 `사용법`(검색·필터·지도·즐겨찾기 + 공공데이터 한계) · 홈·주차장·화장실 현재 필터 결과/즐겨찾기 CSV·텍스트 내보내기 · A4 인쇄/PDF | `freepark-src.html` → `build_freepark_public.py` | `freepark-root-v5` |
+| 코리아 트립보드 `kstay-jh.web.app` (공개) | 📖 `사용법`(한/영) · 코스 빌더·저장한 코스·외국인 숙박 체크리스트 CSV/텍스트/A4 인쇄·PDF(기존 손님용 미리보기 인쇄/PDF 유지) | `kstay-src.html` → `build_kstay_public.py` | `kstay-root-v4` |
+| 지원금 레이더 `jiwon-jh.web.app` (잠금) | 📖 `사용법`(맞춤 찾기·인쇄/CSV/백업·공공 API 인증키 입력·로컬 저장) · 현재 필터 결과/관심 공고 A4 1장 인쇄/PDF | `jiwon-src.html` → `build_free_hub_pages.py jiwon` → `build_sites.py jiwon` | `jiwon-root-v2` |
+
+- 저장 키 메모: med24의 기존 저장 키는 `ansimmedi24:favorites`·`ansimmedi24:recents`이고(`dd24.v1.*`는 12-22 이전 구버전 med24의 키), 둘 다 그대로 보존했습니다. 새 건강 메모는 `dd24.v1.health`(신규)에 자동 저장하며, 구버전의 `dd24.v1.family`·`dd24.v1.contacts`·`dd24.v1.visits`가 남아 있으면 읽어서 인쇄·백업에 함께 담습니다.
+- 등록 최신화: `personal-homepage/app.js`의 `webApps.{welcomebook, med24, freepark, kstay, jiwon}` `pros`에 보완 기능 1항목씩 추가 · `index.html` 재빌드(`build_single.py`) · `homepage-repo` 커밋·푸시.
+- 검증: 라이브 Playwright `personal-homepage/qa/batch1_live_verify.py` **117/117 PASS** (welcomebook 21 · med24 23 · freepark 26 · kstay 26 · jiwon 21) — HTTP 200 · 공개/잠금 상태 의도대로 · 사용법 열기/닫기(X·Esc) · 인쇄 미디어에서 전용 시트만 표시와 내용 · 다운로드(CSV·JSON·TXT) 발생과 내용 · 데스크톱·모바일 390px 가로 넘침 0 · 콘솔 오류 0 · 라이브 원문 평문 비밀키 0건. 산출물 `downloads/batch1_5apps_20261229/`(스크린샷 22장 + `qa_batch1_result.json`).
+- 미검증·한계: 실제 프린터 출력과 브라우저의 ‘PDF로 저장’ 대화상자는 헤드리스 검증에서 누를 수 없어 print 미디어 CSS 렌더·시트 높이(≤A4 1장)까지만 확인했습니다. kstay TourAPI는 검증 중 Worker 경유 `regn=47` 호출이 업스트림 HTTP 522(일시 오류)를 돌려준 적이 있어, 실데이터 경로는 응답이 살아 있던 `contentTypeId=12`(관광지) 호출로 검증했습니다. 각 앱의 공공 API 실인증키 입력 경로는 기존과 동일하며 이번에 새로 검증하지 않았습니다.
+- 재빌드:
+  ```bash
+  python3 personal-homepage/build_kmong_pages.py welcomebook
+  python3 personal-homepage/build_med24_public.py
+  python3 personal-homepage/build_freepark_public.py
+  python3 personal-homepage/build_kstay_public.py
+  python3 personal-homepage/build_free_hub_pages.py jiwon
+  python3 personal-homepage/firebase-hosting/build_sites.py welcomebook med24 freepark kstay jiwon
+  cd personal-homepage/firebase-hosting && HOME=/workspace/tooling/home firebase deploy --only hosting:welcomebook,hosting:med24,hosting:freepark,hosting:kstay,hosting:jiwon --project vault-jh
+  python3 personal-homepage/build_single.py --password "$(cat secrets/homepage_vault_password.txt)"
+  cp tmp/drive_homepage/index.html homepage-repo/index.html
+  python3 personal-homepage/verify_no_plaintext.py
+  python3 personal-homepage/qa/batch1_live_verify.py
+  ```

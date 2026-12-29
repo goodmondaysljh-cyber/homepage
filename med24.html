@@ -141,10 +141,95 @@
   footer p.maker{margin:6px 0 0;font-size:12px;opacity:.7}
   footer p.maker a{color:inherit;text-decoration:underline;text-underline-offset:2px}
   .leaflet-container{font-family:inherit}
+  /* ===== 2026-12-29 배치1: 도구 모음 · 사용법 · 내 건강·응급 메모 · 인쇄/PDF · 백업 ===== */
+  .toolbar{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 4px}
+  .tool-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;
+    padding:10px 16px;border-radius:999px;background:var(--surface);color:var(--text);
+    font-size:16px;font-weight:800;box-shadow:var(--shadow);border:2px solid var(--border);text-align:center}
+  .tool-btn.primary{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
+  .memo-card{margin-top:20px}
+  .memo-title{font-size:24px;font-weight:900;margin:0;line-height:1.35}
+  .memo-sub{margin:6px 0 0;font-size:15px;font-weight:600;color:var(--dim);line-height:1.55}
+  .memo-grid{display:grid;grid-template-columns:1fr;gap:12px;margin-top:12px}
+  @media(min-width:640px){.memo-grid{grid-template-columns:1fr 1fr}}
+  .memo-field{display:block;min-width:0}
+  .memo-field.wide{grid-column:1/-1}
+  .memo-field .fl{display:block;font-size:15px;font-weight:800;color:var(--dim);margin-bottom:4px}
+  .memo-field input,.memo-field textarea{width:100%;min-height:44px;border:2px solid var(--border);
+    background:var(--surface2);color:var(--text);border-radius:14px;padding:10px 14px;
+    font:inherit;font-size:17px;font-weight:700}
+  .memo-field textarea{min-height:84px;resize:vertical;line-height:1.5}
+  .memo-field input:focus,.memo-field textarea:focus{outline:3px solid var(--accent);outline-offset:1px}
+  .memo-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+  .memo-state{margin:8px 0 0;font-size:15px;font-weight:700;color:var(--dim)}
+  .contact-form{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+  @media(min-width:640px){.contact-form{grid-template-columns:1fr .8fr 1.2fr auto}}
+  .contact-form input{width:100%;min-height:44px;border:2px solid var(--border);background:var(--surface2);
+    color:var(--text);border-radius:14px;padding:10px 12px;font:inherit;font-size:16px;font-weight:700}
+  .contact-form .add-btn{min-height:44px;border-radius:14px;padding:10px 16px;background:var(--accent);
+    color:var(--on-accent);font-size:16px;font-weight:900}
+  .contact-list,.visit-list{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+  .contact-item{display:flex;align-items:center;justify-content:space-between;gap:8px;
+    background:var(--surface2);border-radius:14px;padding:10px 12px;font-size:16px;font-weight:700}
+  .contact-item .ci-main{min-width:0;word-break:break-word}
+  .contact-item a{color:var(--accent);text-decoration:underline;min-height:0}
+  .contact-item .del{flex-shrink:0;min-height:44px;min-width:44px;border-radius:12px;background:var(--surface);
+    color:var(--red);font-size:15px;font-weight:800;border:1px solid var(--border);padding:8px 10px}
+  .visit-item{background:var(--surface2);border-radius:14px;padding:10px 12px;font-size:15px;font-weight:600;line-height:1.5}
+  .visit-item b{font-size:16px}
+  .memo-empty{margin:8px 0 0;font-size:15px;font-weight:600;color:var(--dim)}
+  .modal-backdrop{position:fixed;inset:0;z-index:9990;background:rgba(11,18,32,.6);
+    display:flex;align-items:flex-end;justify-content:center;padding:0}
+  @media(min-width:640px){.modal-backdrop{align-items:center;padding:24px}}
+  .modal-backdrop[hidden]{display:none}
+  .modal-card{background:var(--surface);color:var(--text);width:100%;max-width:44rem;max-height:88vh;
+    overflow:auto;border-radius:24px 24px 0 0;box-shadow:0 -8px 32px rgba(0,0,0,.28);padding:20px}
+  @media(min-width:640px){.modal-card{border-radius:24px}}
+  .modal-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+  .modal-head h2{margin:0;font-size:25px;font-weight:900}
+  .modal-x{min-width:44px;min-height:44px;border-radius:14px;background:var(--surface2);
+    font-size:22px;font-weight:900;line-height:1}
+  .help-step{margin-top:16px}
+  .help-step h3{margin:0;font-size:19px;font-weight:900;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .help-step p,.help-step li{font-size:16px;font-weight:600;line-height:1.65;color:var(--text)}
+  .help-step ul{margin:6px 0 0;padding-left:20px}
+  .help-warn{margin-top:16px;border-radius:16px;background:var(--surface2);padding:12px 14px;
+    font-size:15px;font-weight:700;line-height:1.6}
+  .modal-foot{margin-top:18px;display:flex;justify-content:flex-end}
+  .modal-close{min-height:44px;border-radius:14px;padding:10px 22px;background:var(--accent);
+    color:var(--on-accent);font-size:17px;font-weight:900}
+  #printSheet{display:none}
+  @media print{
+    @page{size:A4;margin:12mm}
+    html,body{background:#fff!important;color:#000!important}
+    body{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+    main,.modal-backdrop{display:none!important}
+    #printSheet{display:block!important;font-family:-apple-system,BlinkMacSystemFont,"Pretendard","Malgun Gothic","Apple SD Gothic Neo",sans-serif;
+      color:#111;font-size:11pt;line-height:1.5}
+    #printSheet h1{margin:0 0 2mm;font-size:20pt;font-weight:900;letter-spacing:-.02em}
+    #printSheet .ps-meta{margin:0 0 4mm;font-size:9.5pt;color:#333}
+    #printSheet .ps-call{margin:0 0 4mm;padding:3mm 4mm;border:2px solid #111;border-radius:3mm;font-size:11pt;font-weight:800}
+    #printSheet .ps-grid{display:grid;grid-template-columns:1fr 1fr;gap:3mm 5mm;margin:0 0 2mm}
+    #printSheet .ps-block{border:1px solid #888;border-radius:3mm;padding:3mm 4mm;break-inside:avoid}
+    #printSheet .ps-block.wide{grid-column:1/-1}
+    #printSheet .ps-block h2{margin:0 0 1.5mm;font-size:10.5pt;font-weight:900;color:#111}
+    #printSheet .ps-block p{margin:0;font-size:10.5pt;white-space:pre-wrap;word-break:break-word}
+    #printSheet table{width:100%;border-collapse:collapse;margin-top:1mm}
+    #printSheet th,#printSheet td{border:1px solid #888;padding:1.4mm 2mm;font-size:9.5pt;text-align:left;vertical-align:top;word-break:break-word}
+    #printSheet th{background:#eee;font-weight:800}
+    #printSheet .ps-empty{margin:4mm 0;padding:5mm;border:1px dashed #777;border-radius:3mm;font-size:11pt;text-align:center}
+    #printSheet .ps-foot{margin-top:3mm;font-size:8.5pt;color:#333;line-height:1.5}
+    #printSheet .ps-brand{margin:1.5mm 0 0;font-size:8pt;color:#555}
+  }
 </style>
 </head>
 <body>
 <main>
+  <nav class="toolbar" aria-label="앱 도구">
+    <button type="button" class="tool-btn" id="helpBtn">📖 사용법</button>
+    <a class="tool-btn" href="#healthMemo">📝 내 건강 메모</a>
+    <button type="button" class="tool-btn primary" id="printTopBtn">🖨 인쇄 / PDF</button>
+  </nav>
   <section aria-label="긴급전화">
     <div class="emergency">
       <a class="call red" href="tel:119" aria-label="119 응급전화 걸기">
@@ -210,6 +295,45 @@
     <div class="places" id="places"></div>
   </section>
 
+  <section class="card memo-card" id="healthMemo" aria-labelledby="memoTitle">
+    <h2 class="memo-title" id="memoTitle">📝 내 건강·응급 메모</h2>
+    <p class="memo-sub">알레르기·기저질환·복용 중인 약·최근 증상을 적어 두면 응급실에서 바로 보여 줄 수 있습니다.
+      입력한 내용은 로그인 없이 <strong>이 브라우저에만</strong> 저장됩니다(서버 전송 없음).</p>
+    <div class="memo-grid">
+      <label class="memo-field" for="memoAllergy"><span class="fl">알레르기</span>
+        <input type="text" id="memoAllergy" maxlength="200" placeholder="예: 페니실린, 견과류" autocomplete="off"></label>
+      <label class="memo-field" for="memoCondition"><span class="fl">기저질환</span>
+        <input type="text" id="memoCondition" maxlength="200" placeholder="예: 고혈압, 당뇨, 천식" autocomplete="off"></label>
+      <label class="memo-field wide" for="memoMedication"><span class="fl">복용 중인 약</span>
+        <textarea id="memoMedication" maxlength="600" placeholder="예: 혈압약 아침 1정 · 와파린 · 인슐린"></textarea></label>
+      <label class="memo-field wide" for="memoSymptom"><span class="fl">최근 증상·병력 메모</span>
+        <textarea id="memoSymptom" maxlength="600" placeholder="예: 3일 전부터 가슴 답답함 · 지난 달 수술 기록"></textarea></label>
+      <label class="memo-field wide" for="memoFamily"><span class="fl">응급 메모 (자유 기재)</span>
+        <textarea id="memoFamily" maxlength="2000" placeholder="예: 단골 병원 · 보호자에게 알릴 내용"></textarea></label>
+    </div>
+    <p class="memo-state" id="memoState" role="status">이 브라우저에 자동 저장됩니다.</p>
+
+    <h3 class="memo-title" style="font-size:19px;margin-top:16px">📞 비상 연락처</h3>
+    <form class="contact-form" id="contactForm" autocomplete="off">
+      <input type="text" id="ctName" maxlength="30" placeholder="이름" aria-label="비상 연락처 이름">
+      <input type="text" id="ctRelation" maxlength="20" placeholder="관계" aria-label="비상 연락처 관계">
+      <input type="tel" id="ctPhone" maxlength="24" inputmode="tel" placeholder="전화번호" aria-label="비상 연락처 전화번호">
+      <button type="submit" class="add-btn">추가</button>
+    </form>
+    <div class="contact-list" id="contactList"></div>
+
+    <div id="visitBox" hidden>
+      <h3 class="memo-title" style="font-size:19px;margin-top:16px">🗂 최근 진료·복약 기록</h3>
+      <div class="visit-list" id="visitList"></div>
+    </div>
+
+    <div class="memo-actions">
+      <button type="button" class="tool-btn primary" id="printMemoBtn">🖨 내 건강 메모 인쇄 / PDF</button>
+      <button type="button" class="tool-btn" id="exportJsonBtn">⬇ JSON 백업 내보내기</button>
+      <button type="button" class="tool-btn" id="exportTxtBtn">⬇ 텍스트로 저장</button>
+    </div>
+  </section>
+
   <footer>
     <p style="margin:0">이 앱의 응급처치 안내는 일반 정보이며 의료 조언을 대신하지 않습니다. 응급 상황에서는 119 상담원의 지시를
     가장 먼저 따르세요. 병원·약국 정보는 OpenStreetMap 공개 데이터를 거리순으로 보여주며, 전화번호·영업시간이
@@ -217,6 +341,52 @@
     <p class="maker">만든 곳 <a href="https://kmong.com/@%EA%B5%BF%EB%A8%BC%EB%8D%B0%EC%9D%B4%EC%A6%88%EB%9E%A9?utm_source=med24_jh&amp;utm_medium=footer" target="_blank" rel="noopener noreferrer">굿먼데이즈랩</a></p>
   </footer>
 </main>
+
+<div class="modal-backdrop" id="helpModal" hidden role="dialog" aria-modal="true" aria-labelledby="helpTitle">
+  <div class="modal-card" role="document">
+    <div class="modal-head">
+      <h2 id="helpTitle">📖 안심메디24 사용법</h2>
+      <button type="button" class="modal-x" id="helpCloseX" aria-label="사용법 닫기">✕</button>
+    </div>
+    <div class="help-step">
+      <h3>🚨 1. 지금이 위급할 때</h3>
+      <ul>
+        <li>생명이 위급하면 맨 위 <strong>119</strong> 카드를 눌러 바로 전화하세요. 경찰·범죄신고는 <strong>112</strong>, 응급의료 상담은 <strong>129</strong>입니다.</li>
+        <li>이 앱의 응급처치 안내는 일반 정보이며 <strong>의료 진단·처방을 대신하지 않습니다.</strong> 응급 상황에서는 119 상담원의 지시를 가장 먼저 따르세요.</li>
+      </ul>
+    </div>
+    <div class="help-step">
+      <h3>📍 2. 가까운 응급실·병원·약국 찾기</h3>
+      <ul>
+        <li><strong>◎ GPS 현재 위치</strong>를 누르거나 <strong>지역 직접 선택</strong>에서 시·군을 고르세요. 기본은 포항입니다.</li>
+        <li><strong>응급실 후보 · 병원·의원 · 약국 · 즐겨찾기</strong> 탭으로 종류를 바꾸고, 약국 탭에서는 <strong>전체 약국 · 지금 영업 중 · 야간·휴일</strong> 필터를 씁니다.</li>
+        <li>카드에서 <strong>📞 전화하기 · 🧭 카카오맵 길찾기 · 📍 네이버지도 보기</strong>를 누르고, <strong>☆</strong>를 누르면 즐겨찾기에 저장됩니다.</li>
+        <li>병원·약국 정보는 OpenStreetMap 공개 데이터입니다. 방문 전 <strong>전화로 운영 여부</strong>를 꼭 확인하세요.</li>
+      </ul>
+    </div>
+    <div class="help-step">
+      <h3>❤️ 3. 주요 응급상황 대처법</h3>
+      <ul>
+        <li>카드(심정지·기도폐쇄·뇌졸중·심근경색 등)를 눌러 단계를 열고 <strong>🔊 음성 안내 듣기</strong>를 누르면 한 단계씩 읽어 줍니다.</li>
+        <li>속도는 <strong>느리게 · 보통 · 빠르게</strong>로 바꿀 수 있고, <strong>■ 음성 중지</strong>로 멈춥니다.</li>
+      </ul>
+    </div>
+    <div class="help-step">
+      <h3>📝 4. 내 건강·응급 메모 · 인쇄 · 백업</h3>
+      <ul>
+        <li><strong>내 건강·응급 메모</strong>에 알레르기·기저질환·복용 중인 약·최근 증상을 적으면 입력하는 대로 이 브라우저에 자동 저장됩니다.</li>
+        <li><strong>🖨 내 건강 메모 인쇄 / PDF</strong>를 누르면 A4 한 장 요약표가 인쇄 창에 뜹니다. 인쇄 대상을 ‘PDF로 저장’으로 고르면 PDF 파일이 됩니다.</li>
+        <li><strong>⬇ JSON 백업 내보내기 · ⬇ 텍스트로 저장</strong>으로 기록을 파일에 받아 두세요. 기기를 바꾸기 전에 백업하면 안전합니다.</li>
+        <li>입력한 메모·즐겨찾기·최근 검색은 <strong>이 브라우저 저장소(localStorage)에만</strong> 남고 서버로 전송되지 않습니다. 브라우저 기록을 지우면 함께 사라집니다.</li>
+      </ul>
+    </div>
+    <div class="help-warn">⚠️ 이 앱은 의료 진단·처방을 대신하지 않는 생활 안내 도구입니다. 위급하면 망설이지 말고 119에 신고하세요.</div>
+    <div class="modal-foot"><button type="button" class="modal-close" id="helpCloseBtn">닫기</button></div>
+  </div>
+</div>
+
+<section id="printSheet" aria-hidden="true"></section>
+
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="anonymous"></script>
 <script>
 "use strict";
@@ -968,6 +1138,217 @@ function renderGuides() {
   });
 }
 
+/* ---- 2026-12-29 배치1: 내 건강·응급 메모(dd24.v1.*) · 인쇄/PDF · 백업 · 사용법 ---- */
+var MEMO_KEY = "dd24.v1.health";
+var LEGACY_FAMILY_KEY = "dd24.v1.family";
+var LEGACY_CONTACTS_KEY = "dd24.v1.contacts";
+var LEGACY_VISITS_KEY = "dd24.v1.visits";
+var memoSaveTimer = null;
+
+function readRaw(key, fallback) {
+  try { var raw = localStorage.getItem(key); return raw == null ? fallback : JSON.parse(raw); }
+  catch (e) { return fallback; }
+}
+function writeRaw(key, value) {
+  try { localStorage.setItem(key, JSON.stringify(value)); return true; } catch (e) { return false; }
+}
+function pad2(n) { return (n < 10 ? "0" : "") + n; }
+function memoStamp() {
+  var d = new Date();
+  return d.getFullYear() + "-" + pad2(d.getMonth() + 1) + "-" + pad2(d.getDate()) + " " + pad2(d.getHours()) + ":" + pad2(d.getMinutes());
+}
+function fileStamp() {
+  var d = new Date();
+  return "" + d.getFullYear() + pad2(d.getMonth() + 1) + pad2(d.getDate()) + "_" + pad2(d.getHours()) + pad2(d.getMinutes());
+}
+function setMemoState(msg) { var el = $("memoState"); if (el) el.textContent = msg; }
+
+var memo = {
+  health: (function () {
+    var h = readRaw(MEMO_KEY, null);
+    h = h && typeof h === "object" ? h : {};
+    return {
+      allergy: typeof h.allergy === "string" ? h.allergy.slice(0, 200) : "",
+      condition: typeof h.condition === "string" ? h.condition.slice(0, 200) : "",
+      medication: typeof h.medication === "string" ? h.medication.slice(0, 600) : "",
+      symptom: typeof h.symptom === "string" ? h.symptom.slice(0, 600) : ""
+    };
+  })(),
+  family: (function () { var f = readRaw(LEGACY_FAMILY_KEY, ""); return typeof f === "string" ? f.slice(0, 2000) : ""; })(),
+  contacts: (function () {
+    var c = readRaw(LEGACY_CONTACTS_KEY, []);
+    if (!Array.isArray(c)) return [];
+    return c.slice(0, 30).filter(function (x) { return x && typeof x === "object" && typeof x.name === "string" && x.name.trim(); })
+      .map(function (x, i) {
+        return {
+          id: typeof x.id === "string" && x.id ? x.id : "ct" + i,
+          name: String(x.name).trim().slice(0, 30),
+          relation: String(x.relation || "").trim().slice(0, 20),
+          phone: String(x.phone || "").trim().slice(0, 24)
+        };
+      });
+  })(),
+  visits: (function () {
+    var v = readRaw(LEGACY_VISITS_KEY, []);
+    if (!Array.isArray(v)) return [];
+    return v.filter(function (x) { return x && typeof x === "object"; }).slice(0, 100);
+  })()
+};
+
+function saveMemoField() {
+  memo.health.allergy = $("memoAllergy").value.trim().slice(0, 200);
+  memo.health.condition = $("memoCondition").value.trim().slice(0, 200);
+  memo.health.medication = $("memoMedication").value.trim().slice(0, 600);
+  memo.health.symptom = $("memoSymptom").value.trim().slice(0, 600);
+  memo.family = $("memoFamily").value.slice(0, 2000);
+  var ok = writeRaw(MEMO_KEY, memo.health) && writeRaw(LEGACY_FAMILY_KEY, memo.family);
+  setMemoState(ok ? "이 브라우저에 저장됨 · " + memoStamp() : "저장 공간을 쓸 수 없습니다 (브라우저 저장소가 막혀 있음)");
+}
+
+function renderContacts() {
+  var box = $("contactList");
+  box.innerHTML = "";
+  if (!memo.contacts.length) {
+    box.innerHTML = '<p class="memo-empty">저장된 비상 연락처가 없습니다. 이름·관계·전화번호를 넣고 <strong>추가</strong>를 누르세요.</p>';
+    return;
+  }
+  memo.contacts.forEach(function (c) {
+    var el = document.createElement("div");
+    el.className = "contact-item";
+    var label = esc(c.name) + (c.relation ? " (" + esc(c.relation) + ")" : "");
+    var tel = c.phone ? ' <a href="tel:' + esc(String(c.phone).replace(/[^0-9+]/g, "")) + '">' + esc(c.phone) + "</a>" : "";
+    el.innerHTML = '<span class="ci-main">' + label + tel + "</span>" +
+      '<button type="button" class="del" aria-label="' + esc(c.name) + ' 연락처 삭제">삭제</button>';
+    el.querySelector(".del").addEventListener("click", function () {
+      memo.contacts = memo.contacts.filter(function (x) { return x.id !== c.id; });
+      writeRaw(LEGACY_CONTACTS_KEY, memo.contacts);
+      renderContacts();
+      setMemoState("비상 연락처 저장됨 · " + memoStamp());
+    });
+    box.appendChild(el);
+  });
+}
+
+function sortedVisits() {
+  return memo.visits.slice().sort(function (a, b) { return String(b.date || "").localeCompare(String(a.date || "")); });
+}
+function renderVisits() {
+  var box = $("visitBox");
+  if (!memo.visits.length) { box.hidden = true; return; }
+  box.hidden = false;
+  var list = $("visitList");
+  list.innerHTML = "";
+  sortedVisits().slice(0, 5).forEach(function (v) {
+    var el = document.createElement("div");
+    el.className = "visit-item";
+    var head = [v.date || "", v.kind || "", v.place || ""].filter(Boolean).join(" · ");
+    el.innerHTML = "<b>" + esc(head) + "</b>" + (v.memo ? "<br>" + esc(String(v.memo).slice(0, 200)) : "") +
+      (v.next ? "<br>다음 예약일: " + esc(v.next) : "");
+    list.appendChild(el);
+  });
+}
+
+function memoRows() {
+  var rows = [];
+  if (memo.health.allergy) rows.push(["알레르기", memo.health.allergy]);
+  if (memo.health.condition) rows.push(["기저질환", memo.health.condition]);
+  if (memo.health.medication) rows.push(["복용 중인 약", memo.health.medication]);
+  if (memo.health.symptom) rows.push(["최근 증상·병력", memo.health.symptom]);
+  if (memo.family) rows.push(["응급 메모", memo.family]);
+  return rows;
+}
+function buildPrintSheet() {
+  var sheet = $("printSheet");
+  var rows = memoRows();
+  var h = "<h1>내 건강·응급 메모</h1>";
+  h += '<p class="ps-meta">출력일시 ' + esc(memoStamp()) + " · 안심메디24 (med24-jh.web.app)</p>";
+  h += '<div class="ps-call">🚨 응급: 119 (구조·구급) · 112 (경찰) · 129 (응급의료 상담)</div>';
+  if (!rows.length && !memo.contacts.length && !memo.visits.length) {
+    h += '<div class="ps-empty">저장된 건강 메모가 아직 없습니다.<br>앱의 ‘내 건강·응급 메모’에 입력한 뒤 다시 인쇄하세요.</div>';
+  } else {
+    h += '<div class="ps-grid">';
+    rows.forEach(function (r) {
+      var wide = (r[0] === "응급 메모" || r[0] === "최근 증상·병력" || r[0] === "복용 중인 약");
+      h += '<div class="ps-block' + (wide ? " wide" : "") + '"><h2>' + esc(r[0]) + "</h2><p>" + esc(r[1]) + "</p></div>";
+    });
+    if (memo.contacts.length) {
+      h += '<div class="ps-block wide"><h2>비상 연락처</h2><table><thead><tr><th>이름</th><th>관계</th><th>전화번호</th></tr></thead><tbody>';
+      memo.contacts.forEach(function (c) {
+        h += "<tr><td>" + esc(c.name) + "</td><td>" + esc(c.relation) + "</td><td>" + esc(c.phone) + "</td></tr>";
+      });
+      h += "</tbody></table></div>";
+    }
+    if (memo.visits.length) {
+      h += '<div class="ps-block wide"><h2>최근 진료·복약 기록</h2><table><thead><tr><th>날짜</th><th>구분</th><th>기관·약국</th><th>메모</th><th>다음 예약</th></tr></thead><tbody>';
+      sortedVisits().slice(0, 5).forEach(function (v) {
+        h += "<tr><td>" + esc(v.date || "") + "</td><td>" + esc(v.kind || "") + "</td><td>" + esc(v.place || "") + "</td><td>" + esc(v.memo || "") + "</td><td>" + esc(v.next || "") + "</td></tr>";
+      });
+      h += "</tbody></table></div>";
+    }
+    h += "</div>";
+  }
+  h += '<p class="ps-foot">이 메모는 참고용이며 의료 진단·처방을 대신하지 않습니다. 위급할 때는 119 상담원의 지시를 먼저 따르세요. 병원·약국 정보는 방문 전 전화로 확인하세요.</p>';
+  h += '<p class="ps-brand">안심메디24 · GoodMondays</p>';
+  sheet.innerHTML = h;
+  return sheet;
+}
+function printMemo() {
+  buildPrintSheet();
+  try { window.print(); } catch (e) {}
+}
+
+function collectBackup() {
+  var store = {};
+  try {
+    for (var i = 0; i < localStorage.length; i++) {
+      var k = localStorage.key(i);
+      if (k && (k.indexOf("dd24.v1.") === 0 || k.indexOf("ansimmedi24:") === 0)) {
+        var raw = localStorage.getItem(k);
+        try { store[k] = JSON.parse(raw); } catch (e) { store[k] = raw; }
+      }
+    }
+  } catch (e) {}
+  return { app: "안심메디24", site: "med24-jh.web.app", exportedAt: new Date().toISOString(), storage: store };
+}
+function downloadFile(name, text, mime) {
+  var blob = new Blob([text], { type: mime + ";charset=utf-8" });
+  var url = URL.createObjectURL(blob);
+  var a = document.createElement("a");
+  a.href = url; a.download = name; a.rel = "noopener";
+  document.body.appendChild(a); a.click();
+  setTimeout(function () { if (a.parentNode) a.parentNode.removeChild(a); URL.revokeObjectURL(url); }, 1500);
+}
+function exportJson() {
+  downloadFile("med24_backup_" + fileStamp() + ".json", JSON.stringify(collectBackup(), null, 2), "application/json");
+  setMemoState("JSON 백업 파일을 내려받았습니다 · " + memoStamp());
+}
+function exportTxt() {
+  saveMemoField();
+  var lines = [];
+  lines.push("안심메디24 · 내 건강·응급 메모");
+  lines.push("저장 시각: " + memoStamp());
+  lines.push("응급 전화: 119 (구조·구급) / 112 (경찰) / 129 (응급의료 상담)");
+  lines.push("");
+  memoRows().forEach(function (r) { lines.push("[" + r[0] + "]"); lines.push(r[1]); lines.push(""); });
+  if (memo.contacts.length) {
+    lines.push("[비상 연락처]");
+    memo.contacts.forEach(function (c) { lines.push("- " + c.name + (c.relation ? " (" + c.relation + ")" : "") + " " + c.phone); });
+    lines.push("");
+  }
+  if (memo.visits.length) {
+    lines.push("[최근 진료·복약 기록]");
+    sortedVisits().slice(0, 10).forEach(function (v) {
+      lines.push("- " + [v.date, v.kind, v.place, v.memo, v.next ? "다음 예약 " + v.next : ""].filter(Boolean).join(" · "));
+    });
+    lines.push("");
+  }
+  lines.push("이 메모는 참고용이며 의료 진단·처방을 대신하지 않습니다.");
+  downloadFile("med24_health_memo_" + fileStamp() + ".txt", lines.join("\n"), "text/plain");
+  setMemoState("텍스트 메모 파일을 내려받았습니다 · " + memoStamp());
+}
+function openHelp() { $("helpModal").hidden = false; try { $("helpCloseBtn").focus(); } catch (e) {} }
+function closeHelp() { $("helpModal").hidden = true; try { $("helpBtn").focus(); } catch (e) {} }
+
 /* ---- Init ---- */
 (function init() {
   var sel = $("region");
@@ -989,6 +1370,46 @@ function renderGuides() {
   window.addEventListener("beforeunload", function () {
     if ("speechSynthesis" in window) window.speechSynthesis.cancel();
   });
+  /* 2026-12-29 배치1: 내 건강·응급 메모 · 인쇄/PDF · 백업 · 사용법 */
+  $("memoAllergy").value = memo.health.allergy;
+  $("memoCondition").value = memo.health.condition;
+  $("memoMedication").value = memo.health.medication;
+  $("memoSymptom").value = memo.health.symptom;
+  $("memoFamily").value = memo.family;
+  ["memoAllergy", "memoCondition", "memoMedication", "memoSymptom", "memoFamily"].forEach(function (id) {
+    $(id).addEventListener("input", function () {
+      clearTimeout(memoSaveTimer);
+      memoSaveTimer = setTimeout(saveMemoField, 250);
+    });
+  });
+  $("contactForm").addEventListener("submit", function (ev) {
+    ev.preventDefault();
+    var name = $("ctName").value.trim();
+    if (!name) { $("ctName").focus(); return; }
+    memo.contacts.unshift({
+      id: "ct" + Date.now().toString(36),
+      name: name.slice(0, 30),
+      relation: $("ctRelation").value.trim().slice(0, 20),
+      phone: $("ctPhone").value.trim().slice(0, 24)
+    });
+    memo.contacts = memo.contacts.slice(0, 30);
+    writeRaw(LEGACY_CONTACTS_KEY, memo.contacts);
+    $("ctName").value = ""; $("ctRelation").value = ""; $("ctPhone").value = "";
+    renderContacts();
+    setMemoState("비상 연락처 저장됨 · " + memoStamp());
+  });
+  $("printTopBtn").addEventListener("click", printMemo);
+  $("printMemoBtn").addEventListener("click", printMemo);
+  $("exportJsonBtn").addEventListener("click", exportJson);
+  $("exportTxtBtn").addEventListener("click", exportTxt);
+  $("helpBtn").addEventListener("click", openHelp);
+  $("helpCloseBtn").addEventListener("click", closeHelp);
+  $("helpCloseX").addEventListener("click", closeHelp);
+  $("helpModal").addEventListener("click", function (ev) { if (ev.target === $("helpModal")) closeHelp(); });
+  document.addEventListener("keydown", function (ev) { if (ev.key === "Escape" && !$("helpModal").hidden) closeHelp(); });
+  renderContacts();
+  renderVisits();
+
   initMap();
   renderAll();
   renderGuides();

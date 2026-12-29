@@ -527,15 +527,44 @@ details.fold .fold-body{padding:0 14px 14px}
   .guest h2{font-size:19px}
 }
 @media print{
+  @page{size:A4;margin:12mm}
   body{background:#fff !important;color:#111 !important}
   body>*{display:none !important}
-  #guestPreview{display:block !important;position:static !important;inset:auto !important;overflow:visible !important;background:#fff !important;color:#111 !important}
+  #guestPreview:not([hidden]){display:block !important;position:static !important;inset:auto !important;overflow:visible !important;background:#fff !important;color:#111 !important}
   #guestPreview .guest-top .btn,#guestPreview .guest-top .iconbtn,#guestPreview .guest-actions,#printHint{display:none !important}
   #guestPreview .guest-in{max-width:none;padding:0}
   #guestPreview .guest-stop,#guestPreview .guest-stay{border-color:#bbb;background:#fff;break-inside:avoid}
   #guestPreview .guest-stop a{color:#111;border-color:#bbb}
   #guestPreview .guest-stop .gn{background:#222;color:#fff;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+  body>#ksPrintSheet{display:block !important;font-family:"Pretendard","Malgun Gothic","Apple SD Gothic Neo",sans-serif;color:#111;font-size:10pt;line-height:1.45}
+  #ksPrintSheet h1{margin:0 0 1.5mm;font-size:17pt;font-weight:800}
+  #ksPrintSheet .ks-ps-meta{margin:0 0 3mm;font-size:8.5pt;color:#444}
+  #ksPrintSheet .ks-ps-stay{margin:0 0 3mm;padding:2.5mm 3.5mm;border:1px solid #999;border-radius:2.5mm;font-size:9.5pt;font-weight:700}
+  #ksPrintSheet h2{margin:3mm 0 1.5mm;font-size:12pt;font-weight:800;border-bottom:1.5px solid #222;padding-bottom:1mm}
+  #ksPrintSheet ol{margin:0;padding-left:6mm}
+  #ksPrintSheet li{margin:0 0 1.5mm;font-size:10pt;break-inside:avoid}
+  #ksPrintSheet li b{font-weight:800}
+  #ksPrintSheet .ks-ps-note{color:#333;font-size:9pt;white-space:pre-wrap}
+  #ksPrintSheet table{width:100%;border-collapse:collapse;margin-top:1mm}
+  #ksPrintSheet th,#ksPrintSheet td{border:1px solid #888;padding:1.3mm 1.8mm;font-size:8.8pt;text-align:left;vertical-align:top;word-break:break-word}
+  #ksPrintSheet th{background:#eee;font-weight:800}
+  #ksPrintSheet .ks-ps-empty{margin:4mm 0;padding:5mm;border:1px dashed #777;border-radius:3mm;text-align:center;font-size:10pt}
+  #ksPrintSheet .ks-ps-foot{margin-top:3mm;font-size:7.8pt;color:#333;line-height:1.5}
+  #ksPrintSheet .ks-ps-brand{margin:1.5mm 0 0;font-size:7.8pt;color:#555}
 }
+
+/* ---------- 2026-12-29 배치1: 사용법 모달 · 내보내기 바 · 인쇄 시트 ---------- */
+.export-bar{display:flex;flex-wrap:wrap;gap:7px;margin-top:10px}
+.export-bar .btn,#builderActions .btn{min-height:44px}
+.btn[data-help]{min-height:44px}
+.modal-btns .btn{min-height:44px}
+.help-h{margin:0;font-size:19px;font-weight:800}
+.help-x{width:44px;height:44px}
+.help-sec{margin-top:14px}
+.help-sec h3{margin:0 0 4px;font-size:15px;font-weight:800}
+.help-sec ul{margin:0;padding-left:18px;display:grid;gap:4px;font-size:13.5px;line-height:1.65;color:var(--text2)}
+.help-warn{margin-top:14px;padding:10px 12px;border-radius:12px;background:var(--accent-soft);border:1px solid var(--accent-line);color:var(--notice-ink);font-size:12.5px;font-weight:700;line-height:1.6}
+#ksPrintSheet{display:none}
 </style>
 </head>
 <body>
@@ -575,6 +604,7 @@ details.fold .fold-body{padding:0 14px 14px}
   <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></symbol>
   <symbol id="i-route" viewBox="0 0 24 24"><circle cx="6" cy="18" r="2.2"/><circle cx="18" cy="6" r="2.2"/><path d="M8.2 18H14a3 3 0 0 0 0-6h-4a3 3 0 0 1 0-6h5.8"/></symbol>
   <symbol id="i-calendar" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4M16 3v4"/></symbol>
+  <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.4 9.3a2.7 2.7 0 1 1 4.5 2c-.9.7-1.9 1.2-1.9 2.5"/><circle cx="12" cy="17.3" r=".9"/></symbol>
 </svg>
 
 <header class="topbar">
@@ -614,6 +644,7 @@ details.fold .fold-body{padding:0 14px 14px}
         <button type="button" class="btn primary" data-goto="course"><svg class="si" aria-hidden="true"><use href="#i-route"/></svg><span data-i18n="ctaCourse">숙소 주변 코스 만들기</span></button>
         <button type="button" class="btn" data-goto="explore"><svg class="si" aria-hidden="true"><use href="#i-search"/></svg><span data-i18n="ctaExplore">명소 탐색</span></button>
         <button type="button" class="btn" data-goto="booking"><svg class="si" aria-hidden="true"><use href="#i-bed"/></svg><span data-i18n="ctaBooking">숙박 예약</span></button>
+        <button type="button" class="btn" data-help="1"><svg class="si" aria-hidden="true"><use href="#i-help"/></svg><span data-i18n="helpBtn">사용법</span></button>
       </div>
     </div>
     <div class="kpis" aria-label="요약" data-i18n-aria="kpiAria">
@@ -682,6 +713,9 @@ details.fold .fold-body{padding:0 14px 14px}
         <button type="button" class="btn" id="previewBtn"><svg class="si" aria-hidden="true"><use href="#i-expand"/></svg><span data-i18n="guestPreview">손님용 미리보기</span></button>
         <button type="button" class="btn" id="shareBtn"><svg class="si" aria-hidden="true"><use href="#i-copy"/></svg><span data-i18n="shareCopy">공유 링크 복사</span></button>
         <button type="button" class="btn" id="textCopyBtn"><svg class="si" aria-hidden="true"><use href="#i-copy"/></svg><span data-i18n="textCopy">문자·카톡 안내문 복사</span></button>
+        <button type="button" class="btn" id="courseCsvBtn"><svg class="si" aria-hidden="true"><use href="#i-download"/></svg><span data-i18n="expCourseCsv">코스 CSV</span></button>
+        <button type="button" class="btn" id="courseTxtBtn"><span data-i18n="expCourseTxt">코스 텍스트 저장</span></button>
+        <button type="button" class="btn" id="coursePrintBtn"><span data-i18n="printBtn">인쇄 / PDF</span></button>
       </div>
       <div class="copyfall" id="copyFallback" hidden>
         <p data-i18n="copyFail"></p>
@@ -693,6 +727,11 @@ details.fold .fold-body{padding:0 14px 14px}
       <h3 class="card-title"><svg class="si" aria-hidden="true"><use href="#i-list"/></svg><span data-i18n="savedTitle">저장한 코스</span></h3>
       <p class="small" data-i18n="savedLead"></p>
       <div id="savedList" class="course-list" style="margin-top:8px"></div>
+      <div class="export-bar" id="savedExportBar" role="group" data-i18n-aria="expSavedAria" aria-label="저장한 코스 내보내기">
+        <button type="button" class="btn" data-ks-export="saved-csv"><svg class="si" aria-hidden="true"><use href="#i-download"/></svg><span data-i18n="expSavedCsv">저장 코스 CSV</span></button>
+        <button type="button" class="btn" data-ks-export="saved-txt"><span data-i18n="expSavedTxt">저장 코스 텍스트</span></button>
+        <button type="button" class="btn" data-ks-export="saved-print"><span data-i18n="expSavedPrint">저장 코스 인쇄 / PDF</span></button>
+      </div>
     </div>
   </section>
 
@@ -755,6 +794,11 @@ details.fold .fold-body{padding:0 14px 14px}
         </div>
         <div class="prog"><div class="prog-bar"><i id="progFill"></i></div><span id="progText">0 / 10</span></div>
         <div id="checkList"></div>
+        <div class="export-bar" id="checkExportBar" role="group" aria-label="체크리스트 내보내기">
+          <button type="button" class="btn" data-ks-export="check-csv"><svg class="si" aria-hidden="true"><use href="#i-download"/></svg><span data-i18n="expCheckCsv">체크리스트 CSV</span></button>
+          <button type="button" class="btn" data-ks-export="check-txt"><span data-i18n="expCheckTxt">체크리스트 텍스트</span></button>
+          <button type="button" class="btn" data-ks-export="check-print"><span data-i18n="expCheckPrint">체크리스트 인쇄 / PDF</span></button>
+        </div>
       </div>
     </details>
     <details class="fold" id="stayTypeFold">
@@ -978,6 +1022,16 @@ details.fold .fold-body{padding:0 14px 14px}
     <div id="guestBody"></div>
   </div>
 </div>
+
+<div class="modal" id="helpModal" role="dialog" aria-modal="true" aria-labelledby="helpTitle" hidden>
+  <div class="modal-card" style="max-width:700px">
+    <div class="modal-top"><h2 class="help-h" id="helpTitle">📖 사용법</h2><button type="button" class="iconbtn help-x" id="helpCloseX" aria-label="사용법 닫기"><svg class="si" aria-hidden="true"><use href="#i-x"/></svg></button></div>
+    <div id="helpBody"></div>
+    <div class="modal-btns" style="margin-top:14px"><button type="button" class="btn primary" id="helpCloseBtn" data-i18n="modalClose">닫기</button></div>
+  </div>
+</div>
+
+<section id="ksPrintSheet" aria-hidden="true"></section>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <nav class="bottomnav" aria-label="주요 메뉴" data-i18n-aria="mainNavAria">
@@ -1252,6 +1306,12 @@ const UI = {
     makerHam: "숙소를 운영하신다면 — 단기임대 숙박 웰컴북·스테이데스크",
     makerGo: "보기",
     makerGoAria: "단기임대 숙박 웹앱 상품 보기 (새 창)",
+    helpBtn: "사용법",
+    expCourseCsv: "코스 CSV", expCourseTxt: "코스 텍스트 저장", expCoursePrint: "인쇄 / PDF",
+    expSavedCsv: "저장 코스 CSV", expSavedTxt: "저장 코스 텍스트", expSavedPrint: "저장 코스 인쇄 / PDF",
+    expSavedAria: "저장한 코스 내보내기",
+    expCheckCsv: "체크리스트 CSV", expCheckTxt: "체크리스트 텍스트", expCheckPrint: "체크리스트 인쇄 / PDF",
+    expDoneCsv: "CSV 파일로 내려받았어요", expDoneTxt: "텍스트 파일로 내려받았어요", expNeedData: "내보낼 코스나 체크리스트가 없어요",
     makerLink: "https://kmong.com/gig/959375?utm_source=kstay_jh&utm_medium=footer"
   },
   en: {
@@ -1509,6 +1569,12 @@ const UI = {
     makerHam: "Hosting a place? WelcomeBook Studio for hosts",
     makerGo: "View",
     makerGoAria: "View the short-stay hosting app (opens in a new tab)",
+    helpBtn: "How to use",
+    expCourseCsv: "Course CSV", expCourseTxt: "Save course text", expCoursePrint: "Print / PDF",
+    expSavedCsv: "Saved courses CSV", expSavedTxt: "Saved courses text", expSavedPrint: "Print saved courses",
+    expSavedAria: "Export saved courses",
+    expCheckCsv: "Checklist CSV", expCheckTxt: "Checklist text", expCheckPrint: "Print checklist",
+    expDoneCsv: "Downloaded as a CSV file", expDoneTxt: "Downloaded as a text file", expNeedData: "Nothing to export yet",
     makerLink: "https://goodmondays0.gumroad.com/l/welcomebook?utm_source=kstay_jh&utm_medium=footer"
   }
 };
@@ -1904,6 +1970,7 @@ function applyStatic() {
   document.querySelectorAll("[data-i18n-aria]").forEach(function (el) { el.setAttribute("aria-label", t(el.getAttribute("data-i18n-aria"))); });
   document.querySelectorAll("[data-i18n-ph]").forEach(function (el) { el.setAttribute("placeholder", t(el.getAttribute("data-i18n-ph"))); });
   document.querySelectorAll("[data-i18n-title]").forEach(function (el) { el.setAttribute("title", t(el.getAttribute("data-i18n-title"))); });
+  if ($("#helpModal") && !$("#helpModal").hidden) renderHelp();
   applyTheme();
   const qel = $("#q"); if (qel) qel.placeholder = t("searchPh");
   document.querySelectorAll("[data-lang]").forEach(function (b) { b.classList.toggle("on", b.getAttribute("data-lang") === state.lang); });
@@ -2784,6 +2851,260 @@ function renderChecklist() {
 }
 
 /* =========================================================
+   2026-12-29 배치1: 사용법 · 코스/체크리스트 CSV·텍스트 · A4 인쇄/PDF
+   ========================================================= */
+function ksPad(n){ return String(n).padStart(2, "0"); }
+function ksStamp(){ const d = new Date(); return "" + d.getFullYear() + ksPad(d.getMonth()+1) + ksPad(d.getDate()) + "_" + ksPad(d.getHours()) + ksPad(d.getMinutes()); }
+function ksNow(){ const d = new Date(); return d.getFullYear() + "-" + ksPad(d.getMonth()+1) + "-" + ksPad(d.getDate()) + " " + ksPad(d.getHours()) + ":" + ksPad(d.getMinutes()); }
+function ksCsvCell(v){ const s = String(v == null ? "" : v).replace(/"/g, '""'); return /[",\n\r]/.test(s) ? '"' + s + '"' : s; }
+function ksDownload(name, text, mime){
+  const blob = new Blob([text], { type: mime + ";charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url; a.download = name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(function(){ URL.revokeObjectURL(url); }, 3000);
+}
+function ksActiveCourse(){ return shared ? shared : state.draft; }
+function ksStayLine(st){
+  const name = st && st.name ? st.name : "";
+  const addr = st ? [regionShort(st.region), st.sggName, st.dong, st.addr].filter(Boolean).join(" ") : "";
+  const bits = [name, addr].filter(Boolean).join(" · ");
+  const dates = (st && (st.checkin || st.checkout)) ? ((st.checkin || "?") + " ~ " + (st.checkout || "?")) : "";
+  const guests = (st && st.guests) ? (t("guestsLabel") + ": " + t("guestsN", { n: st.guests })) : "";
+  return [bits, dates, guests].filter(Boolean).join(" · ");
+}
+function ksCourseLi(s){
+  const d = spotDistKm(s);
+  let h = "<li><b>" + esc(s.name) + "</b> [" + esc(typeLabel(s.type)) + (d != null ? " · " + (d < 10 ? d.toFixed(1) : d.toFixed(0)) + "km" : "") + "]";
+  if (s.addr) h += "<br>" + esc(s.addr);
+  if (s.note) h += '<br><span class="ks-ps-note">' + esc(String(s.note)) + "</span>";
+  return h + "</li>";
+}
+function exportCourseCsv(c){
+  if (!c || !c.days.some(function(d){ return d.length; })) { toast(t("expNeedData")); return; }
+  const head = ["코스 이름","일차","순서","구분","장소명","주소","메모","위도","경도","지도 링크"];
+  const lines = [head.map(ksCsvCell).join(",")];
+  c.days.forEach(function(day, di){
+    day.forEach(function(s, si){
+      lines.push([c.name || t("nameBaseDefault"), di + 1, si + 1, typeLabel(s.type), s.name, s.addr || "", s.note || "", s.lat != null ? s.lat : "", s.lng != null ? s.lng : "", mapLink(s)].map(ksCsvCell).join(","));
+    });
+  });
+  ksDownload("코리아트립보드_코스_" + ksStamp() + ".csv", "\uFEFF" + lines.join("\r\n"), "text/csv");
+  toast(t("expDoneCsv"));
+}
+function exportCourseTxt(c){
+  if (!c || !c.days.some(function(d){ return d.length; })) { toast(t("expNeedData")); return; }
+  const text = "코리아 트립보드 · 코스\n저장 시각: " + ksNow() + "\n\n" + buildGuestText(c) + "\n\n코리아 트립보드 (kstay-jh.web.app)";
+  ksDownload("코리아트립보드_코스_" + ksStamp() + ".txt", text, "text/plain");
+  toast(t("expDoneTxt"));
+}
+function printCourse(c){
+  if (!c || !c.days.some(function(d){ return d.length; })) { toast(t("expNeedData")); return; }
+  const st = c.stay || snapshotStay();
+  const sheet = $("#ksPrintSheet");
+  let h = "<h1>" + esc(c.name || t("nameBaseDefault")) + "</h1>";
+  h += '<p class="ks-ps-meta">' + esc("출력일시 " + ksNow() + " · 코리아 트립보드 (kstay-jh.web.app)") + "</p>";
+  const sl = ksStayLine(st);
+  if (sl) h += '<div class="ks-ps-stay">' + esc("기준 숙소 · " + sl) + "</div>";
+  c.days.forEach(function(day, di){
+    h += "<h2>" + esc(c.days.length > 1 ? (di + 1) + "일차" : "오늘의 코스") + "</h2>";
+    if (!day.length) { h += '<p class="ks-ps-note">' + esc(t("guestNoStops")) + "</p>"; return; }
+    h += "<ol>" + day.map(ksCourseLi).join("") + "</ol>";
+  });
+  h += '<p class="ks-ps-foot">' + esc(t("guestFootNote")) + "</p>";
+  h += '<p class="ks-ps-brand">코리아 트립보드 · GoodMondays</p>';
+  sheet.innerHTML = h;
+  try { window.print(); } catch (e) {}
+}
+function exportSavedCsv(){
+  if (!state.courses.length) { toast(t("expNeedData")); return; }
+  const head = ["코스 이름","숙소","일차","순서","구분","장소명","주소","메모","위도","경도","지도 링크","저장 시각"];
+  const lines = [head.map(ksCsvCell).join(",")];
+  state.courses.forEach(function(c){
+    const sl = ksStayLine(c.stay || {});
+    let when = ""; try { when = new Date(c.updated).toISOString(); } catch (e) {}
+    c.days.forEach(function(day, di){
+      day.forEach(function(s, si){
+        lines.push([c.name || t("nameBaseDefault"), sl, di + 1, si + 1, typeLabel(s.type), s.name, s.addr || "", s.note || "", s.lat != null ? s.lat : "", s.lng != null ? s.lng : "", mapLink(s), when].map(ksCsvCell).join(","));
+      });
+    });
+  });
+  ksDownload("코리아트립보드_저장코스_" + ksStamp() + ".csv", "\uFEFF" + lines.join("\r\n"), "text/csv");
+  toast(t("expDoneCsv"));
+}
+function exportSavedTxt(){
+  if (!state.courses.length) { toast(t("expNeedData")); return; }
+  const out = ["코리아 트립보드 · 저장한 코스 " + state.courses.length + "개", "저장 시각: " + ksNow(), ""];
+  state.courses.forEach(function(c, i){
+    out.push("=== " + (i + 1) + ". " + (c.name || t("nameBaseDefault")) + " ===");
+    const sl = ksStayLine(c.stay || {});
+    if (sl) out.push("기준 숙소: " + sl);
+    c.days.forEach(function(day, di){
+      if (c.days.length > 1) out.push((di + 1) + "일차");
+      day.forEach(function(s, si){
+        const d = spotDistKm(s);
+        out.push("  " + (si + 1) + ". " + s.name + " [" + typeLabel(s.type) + (d != null ? " · " + (d < 10 ? d.toFixed(1) : d.toFixed(0)) + "km" : "") + "]");
+        if (s.addr) out.push("     " + s.addr);
+        if (s.note) out.push("     메모: " + String(s.note).replace(/\n/g, " / "));
+      });
+    });
+    out.push("");
+  });
+  ksDownload("코리아트립보드_저장코스_" + ksStamp() + ".txt", out.join("\n"), "text/plain");
+  toast(t("expDoneTxt"));
+}
+function printSaved(){
+  if (!state.courses.length) { toast(t("expNeedData")); return; }
+  const sheet = $("#ksPrintSheet");
+  let h = "<h1>저장한 코스</h1>";
+  h += '<p class="ks-ps-meta">' + esc("출력일시 " + ksNow() + " · 코리아 트립보드 (kstay-jh.web.app) · " + state.courses.length + "개") + "</p>";
+  state.courses.forEach(function(c, i){
+    const sl = ksStayLine(c.stay || {});
+    h += "<h2>" + (i + 1) + ". " + esc(c.name || t("nameBaseDefault")) + "</h2>";
+    if (sl) h += '<p class="ks-ps-note">' + esc("기준 숙소: " + sl) + "</p>";
+    c.days.forEach(function(day, di){
+      if (c.days.length > 1) h += '<p class="ks-ps-note"><b>' + (di + 1) + "일차</b></p>";
+      h += "<ol>" + day.map(ksCourseLi).join("") + "</ol>";
+    });
+  });
+  h += '<p class="ks-ps-foot">' + esc(t("guestFootNote")) + "</p>";
+  h += '<p class="ks-ps-brand">코리아 트립보드 · GoodMondays</p>';
+  sheet.innerHTML = h;
+  try { window.print(); } catch (e) {}
+}
+function exportCheckCsv(){
+  if (!CHECKLIST.length) { toast(t("expNeedData")); return; }
+  const lines = [["번호","항목","상태","설명"].map(ksCsvCell).join(",")];
+  CHECKLIST.forEach(function(c, i){
+    lines.push([i + 1, L(c.title), state.checks[c.id] ? "완료" : "미완료", L(c.detail)].map(ksCsvCell).join(","));
+  });
+  ksDownload("코리아트립보드_체크리스트_" + ksStamp() + ".csv", "\uFEFF" + lines.join("\r\n"), "text/csv");
+  toast(t("expDoneCsv"));
+}
+function exportCheckTxt(){
+  const done = CHECKLIST.filter(function(c){ return !!state.checks[c.id]; }).length;
+  const out = ["코리아 트립보드 · 외국인 숙박 체크리스트", "저장 시각: " + ksNow(), "진행: " + done + " / " + CHECKLIST.length, ""];
+  CHECKLIST.forEach(function(c, i){
+    out.push((i + 1) + ". [" + (state.checks[c.id] ? "완료" : "미완료") + "] " + L(c.title));
+    if (L(c.detail)) out.push("   " + L(c.detail));
+  });
+  ksDownload("코리아트립보드_체크리스트_" + ksStamp() + ".txt", out.join("\n"), "text/plain");
+  toast(t("expDoneTxt"));
+}
+function printChecklist(){
+  const done = CHECKLIST.filter(function(c){ return !!state.checks[c.id]; }).length;
+  const sheet = $("#ksPrintSheet");
+  let h = "<h1>외국인 숙박 체크리스트</h1>";
+  h += '<p class="ks-ps-meta">' + esc("출력일시 " + ksNow() + " · 코리아 트립보드 (kstay-jh.web.app) · " + done + " / " + CHECKLIST.length + " 완료") + "</p>";
+  h += "<table><thead><tr><th>#</th><th>항목</th><th>상태</th><th>확인 내용</th></tr></thead><tbody>";
+  CHECKLIST.forEach(function(c, i){
+    h += "<tr><td>" + (i + 1) + "</td><td><b>" + esc(L(c.title)) + "</b></td><td>" + (state.checks[c.id] ? "완료" : "미완료") + "</td><td>" + esc(L(c.detail)) + "</td></tr>";
+  });
+  h += "</tbody></table>";
+  h += '<p class="ks-ps-foot">체크리스트는 예약·체크인 전에 확인할 일반 안내입니다. 실제 규정은 숙소 안내를 따르세요.</p>';
+  h += '<p class="ks-ps-brand">코리아 트립보드 · GoodMondays</p>';
+  sheet.innerHTML = h;
+  try { window.print(); } catch (e) {}
+}
+function ksExport(kind){
+  if (kind === "saved-csv") return exportSavedCsv();
+  if (kind === "saved-txt") return exportSavedTxt();
+  if (kind === "saved-print") return printSaved();
+  if (kind === "check-csv") return exportCheckCsv();
+  if (kind === "check-txt") return exportCheckTxt();
+  if (kind === "check-print") return printChecklist();
+}
+
+const HELP_KS = {
+  ko: {
+    title: "📖 코리아 트립보드 사용법",
+    warn: "공공 API(TourAPI) 데이터 기준입니다. 요금·운영시간·교통은 방문 전 공식 채널에서 확인하세요. 이 앱은 예약·결제를 대행하지 않으며, 입력한 내용은 이 브라우저에만 저장됩니다.",
+    sections: [
+      { h: "🧭 1. 숙소·코스 — 기준 숙소 주변 명소 코스 만들기", items: [
+        "‘기준 숙소’에 이름·시·도·시·군·구·읍·면·동·상세 주소·체크인/체크아웃·인원을 입력하고, 필요하면 ‘현재 GPS로 기준 숙소 위치 채우기’를 누릅니다.",
+        "반경(3·5·10·20km)을 고르고 ‘반나절 (3곳)’·‘1일 (5곳)’·‘1박 2일 (일차별 4곳)’ 중 하나를 누르면 주변 명소로 코스가 자동으로 만들어집니다.",
+        "코스 이름을 넣고 ‘코스 저장’을 누르면 아래 ‘저장한 코스’에 보관됩니다. 각 장소의 메모를 적고 ↑↓ 순서 변경·삭제를 할 수 있어요.",
+        "‘손님용 미리보기’·‘공유 링크 복사’·‘문자·카톡 안내문 복사’로 손님에게 코스를 보내고, ‘인쇄 / PDF’로 A4 요약본을 만들 수 있습니다."
+      ] },
+      { h: "🔎 2. 명소 탐색 — TourAPI 관광정보", items: [
+        "시·도 → 시·군·구 → 읍·면·동 → 관광 유형 순으로 좁혀 명소를 찾습니다. 검색어를 넣고 ‘명소 찾기’를 눌러도 됩니다.",
+        "명소 카드에서 ‘코스에 담기’를 누르면 지금 코스에 추가되고, ‘기준 숙소로’를 누르면 그 장소를 기준 숙소로 삼습니다."
+      ] },
+      { h: "🛏 3. 숙박 예약 — 공식 예약 사이트 연결", items: [
+        "지역·날짜·인원을 정하면 야놀자·여기어때·네이버·Airbnb·Booking.com·Agoda·33m2·리브애니웨어 공식 사이트로 검색어가 그대로 이어집니다.",
+        "이 앱은 예약·결제를 대행하지 않고 가격·예약 가능 여부를 표시하지 않습니다. ‘외국인 숙박 체크리스트’ 10항목을 예약·체크인 전에 확인하세요."
+      ] },
+      { h: "🚆 4. 교통·회화 — 이동 안내와 큰 글씨 회화 카드", items: [
+        "KTX·SRT, 공항버스, 지하철, 택시, 렌터카, 1330 관광통역안내와 역↔명소 팁을 정리했습니다.",
+        "회화 카드의 ‘발음 듣기’는 한국어 문장을 읽어 주고, ‘크게 보기’는 운전기사·호텔 프런트에 보여 줄 수 있는 큰 글씨 화면을 엽니다.",
+        "‘AI 실시간 번역’은 ⚙️ 설정에서 본인 AI API 키를 넣은 경우에만 동작합니다. 키는 이 탭 메모리에만 보관되고, 원하면 암호화해 이 브라우저에 저장할 수 있습니다."
+      ] },
+      { h: "⬇ 5. 내보내기 · 인쇄 / PDF", items: [
+        "코스 빌더의 ‘코스 CSV’·‘코스 텍스트 저장’·‘인쇄 / PDF’는 지금 편집 중인 코스를 파일로 저장하거나 A4 요약표로 인쇄합니다.",
+        "‘저장한 코스’의 ‘저장 코스 CSV’·‘저장 코스 텍스트’·‘저장 코스 인쇄 / PDF’는 보관해 둔 모든 코스를 내보냅니다.",
+        "숙박 예약 탭의 ‘외국인 숙박 체크리스트’에서 ‘체크리스트 CSV’·‘체크리스트 텍스트’·‘체크리스트 인쇄 / PDF’로 진행 상태를 저장할 수 있어요.",
+        "인쇄 창에서 인쇄 대상을 ‘PDF로 저장’으로 고르면 PDF 파일이 됩니다."
+      ] },
+      { h: "💾 6. 저장과 데이터 안내", items: [
+        "기준 숙소·코스·체크리스트·설정은 이 브라우저(localStorage)에만 저장되며 서버로 전송되지 않습니다. 브라우저 기록을 지우면 함께 사라집니다.",
+        "명소 정보는 한국관광공사 TourAPI 공공 API의 실제 데이터입니다. 승인 전이거나 조회에 실패하면 가짜 데이터로 채우지 않고 안내를 표시합니다.",
+        "설정에서 TourAPI 인증키를 직접 넣을 수 있고, 입력한 키는 기본적으로 탭 메모리에만 보관됩니다."
+      ] }
+    ]
+  },
+  en: {
+    title: "📖 Korea TripBoard quick guide",
+    warn: "Based on public TourAPI data. Confirm prices, hours and transport on official channels before you go. This app does not book or pay for you, and everything you enter stays in this browser only.",
+    sections: [
+      { h: "🧭 1. Stay & Courses", items: [
+        "Enter the base stay (name, province, city/district, town, address, check-in/out dates, guests), or tap ‘Fill the base location with current GPS’.",
+        "Pick a radius (3·5·10·20 km) and tap Half-day (3 places), 1-day (5 places) or 2-day (4 places per day) to build a course automatically.",
+        "Name the course and tap ‘Save course’ to keep it under ‘Saved courses’. Add notes, reorder with ↑↓ or remove stops.",
+        "Use ‘Guest preview’, ‘Copy share link’ or ‘Copy message / Kakao text’ to send it, and ‘Print / PDF’ for an A4 summary."
+      ] },
+      { h: "🔎 2. Explore — TourAPI attractions", items: [
+        "Narrow down by province → city/district → town → tour type, or type a keyword and search.",
+        "Tap ‘Add to course’ on a card to add it, or ‘Use as base stay’ to make it the base stay."
+      ] },
+      { h: "🛏 3. Stay Booking — official sites", items: [
+        "Your region, dates and guests are carried into the official sites (Yanolja, Yeogi Eottae, Naver, Airbnb, Booking.com, Agoda, 33m2, LiveAnywhere).",
+        "This app does not book or pay and shows no prices or availability. Tick the 10-item visitor checklist before booking and check-in."
+      ] },
+      { h: "🚆 4. Transit & Phrases", items: [
+        "KTX·SRT, airport buses, subway, taxis, rental cars, the 1330 helpline and station ↔ attraction tips.",
+        "‘Listen’ plays the Korean sentence; ‘Big view’ opens an extra-large phrase screen for drivers or front desks.",
+        "‘AI live translator’ works only after you enter your own AI API key in ⚙️ Settings. The key stays in this tab's memory and can be stored encrypted in this browser if you choose."
+      ] },
+      { h: "⬇ 5. Export · Print / PDF", items: [
+        "In the course builder, ‘Course CSV’, ‘Save course text’ and ‘Print / PDF’ export or print the course you are editing.",
+        "Under ‘Saved courses’, ‘Saved courses CSV / text / Print’ export every saved course.",
+        "In the visitor checklist under Stay Booking, use ‘Checklist CSV / text / Print’ to save your progress.",
+        "In the print dialog choose ‘Save as PDF’ to get a PDF file."
+      ] },
+      { h: "💾 6. Storage & data notes", items: [
+        "Base stay, courses, checklist and settings are saved only in this browser (localStorage) and never sent to a server. Clearing browser data removes them.",
+        "Attractions come from the Korea Tourism Organization TourAPI public API. If the API is not approved or fails, the app shows a notice instead of made-up data.",
+        "You can enter your own TourAPI key in Settings; keys are kept in tab memory by default."
+      ] }
+    ]
+  }
+};
+function renderHelp(){
+  const lang = state.lang === "en" ? "en" : "ko";
+  const H = HELP_KS[lang];
+  const ht = $("#helpTitle"); if (ht) ht.textContent = H.title;
+  const hb = $("#helpBody");
+  if (hb) {
+    hb.innerHTML = H.sections.map(function(sec){
+      return '<section class="help-sec"><h3>' + esc(sec.h) + "</h3><ul>" + sec.items.map(function(it){ return "<li>" + esc(it) + "</li>"; }).join("") + "</ul></section>";
+    }).join("") + '<div class="help-warn">' + esc(H.warn) + "</div>";
+  }
+}
+function openHelp(){ renderHelp(); const m = $("#helpModal"); if (m) m.hidden = false; }
+function closeHelp(){ const m = $("#helpModal"); if (m) m.hidden = true; }
+
+/* =========================================================
    TRANSPORT · PHRASES · AI 번역기
    ========================================================= */
 function renderTransport() {
@@ -3353,6 +3674,14 @@ document.addEventListener("click", function (e) {
   const go = tgt.closest("[data-goto]"); if (go) { setTab(go.getAttribute("data-goto")); return; }
   const lg = tgt.closest("[data-lang]"); if (lg) { setLang(lg.getAttribute("data-lang")); return; }
   if (tgt.closest("#themeBtn") || tgt.closest("#themeBtn2") || tgt.closest("[data-theme-toggle]")) { toggleTheme(); return; }
+  /* 2026-12-29 배치1 — 사용법 · 내보내기 · 인쇄/PDF */
+  if (tgt.closest("[data-help]")) { openHelp(); return; }
+  if (tgt.closest("#helpCloseBtn") || tgt.closest("#helpCloseX")) { closeHelp(); return; }
+  if (tgt.id === "helpModal") { closeHelp(); return; }
+  const kse = tgt.closest("[data-ks-export]"); if (kse) { ksExport(kse.getAttribute("data-ks-export")); return; }
+  if (tgt.closest("#courseCsvBtn")) { const c = ksActiveCourse(); if (!c) return; if (!shared) c.stay = snapshotStay(); exportCourseCsv(c); return; }
+  if (tgt.closest("#courseTxtBtn")) { const c = ksActiveCourse(); if (!c) return; if (!shared) c.stay = snapshotStay(); exportCourseTxt(c); return; }
+  if (tgt.closest("#coursePrintBtn")) { const c = ksActiveCourse(); if (!c) return; if (!shared) c.stay = snapshotStay(); printCourse(c); return; }
   const mc = tgt.closest("#mapPick [data-map]"); if (mc) { const mp = mc.getAttribute("data-map"); if (MAP_PROVIDERS.indexOf(mp) >= 0) { state.mapProvider = mp; save(); renderMapPick(); renderExplore(); renderCourse(); renderBooking(); toast(t("mapPickLabel") + ": " + mapProviderName(mp)); } return; }
   // ---- explore chips ----
   const chip = tgt.closest("[data-region]"); if (chip) { const v = chip.getAttribute("data-region"); state.sel = { region: v, sgg: "", sggName: "", dong: "" }; q = ""; const qel = $("#q"); if (qel) qel.value = ""; save(); runExplore(); return; }
@@ -3499,7 +3828,7 @@ document.addEventListener("input", function (e) {
   }
 });
 document.addEventListener("keydown", function (e) {
-  if (e.key === "Escape") { if (!$("#bigModal").hidden) closeBig(); else if (!$("#guestPreview").hidden) closeGuest(); }
+  if (e.key === "Escape") { if (!$("#bigModal").hidden) closeBig(); else if (!$("#guestPreview").hidden) closeGuest(); else if (!$("#helpModal").hidden) closeHelp(); }
 });
 window.addEventListener("hashchange", function () { applyHashShare(); });
 

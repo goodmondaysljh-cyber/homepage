@@ -313,6 +313,48 @@
   .site-footer .maker a{color:inherit;text-decoration:underline;text-underline-offset:2px;}
   @media(max-width:899px){ .site-footer{padding-bottom:calc(78px + env(safe-area-inset-bottom,0px));} }
   @media(min-width:900px){ .site-footer{padding-bottom:96px;} }
+
+  /* ---------- 2026-12-29 배치1: 사용법 · 목록 내보내기 · A4 인쇄/PDF ---------- */
+  .export-bar{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px;}
+  .export-bar .btn{min-height:44px;}
+  .help-modal{position:fixed;inset:0;z-index:95;background:rgba(15,23,42,.58);display:flex;align-items:flex-end;justify-content:center;}
+  .help-modal[hidden]{display:none;}
+  @media(min-width:640px){ .help-modal{align-items:center;padding:24px;} }
+  .help-card{background:var(--surface);color:var(--ink);width:100%;max-width:760px;max-height:88vh;overflow:auto;border-radius:20px 20px 0 0;padding:18px;box-shadow:0 -8px 30px rgba(15,23,42,.3);}
+  @media(min-width:640px){ .help-card{border-radius:20px;} }
+  .help-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;}
+  .help-head h2{margin:0;font-size:20px;font-weight:800;letter-spacing:-.3px;}
+  .help-head .icon-btn{font-size:20px;font-weight:800;}
+  .help-step{margin-top:14px;}
+  .help-step h3{margin:0 0 4px;font-size:15.5px;font-weight:800;}
+  .help-step ul{margin:0;padding-left:18px;display:grid;gap:4px;font-size:13.5px;line-height:1.65;color:var(--ink-soft);}
+  .help-warn{margin-top:14px;padding:10px 12px;border-radius:12px;background:var(--gold-soft);border:1px solid var(--gold-line);font-size:12.5px;font-weight:700;color:var(--gold);line-height:1.6;}
+  .help-foot{margin-top:14px;display:flex;justify-content:flex-end;}
+  .help-foot .btn{min-height:44px;}
+  #fpPrintSheet{display:none;}
+  @media print{
+    @page{size:A4;margin:10mm;}
+    html,body{background:#fff!important;color:#000!important;}
+    body > *{display:none!important;}
+    body > #fpPrintSheet{display:block!important;font-family:"Pretendard","Malgun Gothic","Apple SD Gothic Neo",sans-serif;color:#111;font-size:9.5pt;line-height:1.45;}
+    #fpPrintSheet h1{margin:0 0 1.5mm;font-size:17pt;font-weight:800;}
+    #fpPrintSheet .fp-ps-meta{margin:0;font-size:8.5pt;color:#444;}
+    #fpPrintSheet .fp-ps-sub{margin:1mm 0 3mm;font-size:9pt;font-weight:700;}
+    #fpPrintSheet table{width:100%;border-collapse:collapse;table-layout:fixed;}
+    #fpPrintSheet th,#fpPrintSheet td{border:1px solid #888;padding:1.2mm 1.5mm;font-size:8pt;text-align:left;vertical-align:top;word-break:break-word;}
+    #fpPrintSheet th{background:#eee;font-weight:800;}
+    #fpPrintSheet th:nth-child(1),#fpPrintSheet td:nth-child(1){width:6mm;text-align:center;}
+    #fpPrintSheet th:nth-child(2),#fpPrintSheet td:nth-child(2){width:30mm;}
+    #fpPrintSheet th:nth-child(3),#fpPrintSheet td:nth-child(3){width:24mm;}
+    #fpPrintSheet th:nth-child(4),#fpPrintSheet td:nth-child(4){width:48mm;}
+    #fpPrintSheet th:nth-child(5),#fpPrintSheet td:nth-child(5){width:30mm;}
+    #fpPrintSheet th:nth-child(6),#fpPrintSheet td:nth-child(6){width:26mm;}
+    #fpPrintSheet th:nth-child(7),#fpPrintSheet td:nth-child(7){width:22mm;}
+    #fpPrintSheet .fp-ps-dist{color:#555;font-weight:600;}
+    #fpPrintSheet .fp-ps-empty{margin:4mm 0;padding:5mm;border:1px dashed #777;border-radius:3mm;text-align:center;font-size:10pt;}
+    #fpPrintSheet .fp-ps-foot{margin-top:3mm;font-size:7.5pt;color:#333;line-height:1.5;}
+    #fpPrintSheet .fp-ps-brand{margin:1.5mm 0 0;font-size:7.5pt;color:#555;}
+  }
 </style>
 </head>
 <body>
@@ -343,6 +385,7 @@
   <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
   <symbol id="i-key" viewBox="0 0 24 24"><circle cx="8" cy="15" r="4"/><path d="M11 12 20 3M16 4l3 3M13 7l3 3"/></symbol>
   <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 4.5-2.9 8.1-7 10-4.1-1.9-7-5.5-7-10V6l7-3Z"/><path d="M9 12l2.2 2.2L15 10.5"/></symbol>
+  <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.4 9.3a2.7 2.7 0 1 1 4.5 2c-.9.7-1.9 1.2-1.9 2.5"/><circle cx="12" cy="17.3" r=".9"/></symbol>
 </svg>
 
 <header class="topbar">
@@ -355,6 +398,7 @@
       </span>
     </button>
     <div class="top-actions">
+      <button type="button" class="icon-btn" id="helpBtn" aria-label="사용법" title="사용법"><svg class="si"><use href="#i-help"/></svg></button>
       <button type="button" class="icon-btn" id="themeBtn" aria-label="화면 밝기 전환" aria-pressed="false" title="화면 밝기 전환 (라이트/다크)"><svg class="si" id="themeIcon"><use href="#i-moon"/></svg></button>
       <button type="button" class="icon-btn" id="shareBtn" aria-label="앱 공유" title="공유"><svg class="si"><use href="#i-share"/></svg></button>
     </div>
@@ -412,6 +456,11 @@
     </div>
     <div class="card-list" id="homeList"></div>
     <div class="more-wrap" id="homeMoreWrap"><button type="button" class="btn soft" id="homeMore">더 보기</button></div>
+    <div class="export-bar" role="group" aria-label="홈 목록 내보내기">
+      <button type="button" class="btn soft" data-export-csv="home"><svg class="si"><use href="#i-download"/></svg>현재 목록 CSV</button>
+      <button type="button" class="btn ghost" data-export-txt="home">텍스트 저장</button>
+      <button type="button" class="btn ghost" data-print-scope="home">🖨 인쇄 / PDF</button>
+    </div>
     <div class="notice-box" id="liveNotice">
       <strong>공공데이터포털 표준데이터</strong> · 전국주차장정보표준데이터·전국공중화장실표준데이터를 공공 API로 불러옵니다. API 승인 전이거나 조회에 실패하면 가짜 데이터로 채우지 않고 빈 상태를 보여 드립니다. 실제 무료 여부·운영시간은 현장 표지판과 지도 앱에서 꼭 확인하세요.
     </div>
@@ -433,6 +482,11 @@
         </select>
       </label>
     </div>
+    <div class="export-bar" role="group" aria-label="주차장 목록 내보내기">
+      <button type="button" class="btn soft" data-export-csv="parking"><svg class="si"><use href="#i-download"/></svg>현재 목록 CSV</button>
+      <button type="button" class="btn ghost" data-export-txt="parking">텍스트 저장</button>
+      <button type="button" class="btn ghost" data-print-scope="parking">🖨 인쇄 / PDF</button>
+    </div>
     <div class="card-list" id="parkList"></div>
     <div class="more-wrap" id="parkMoreWrap"><button type="button" class="btn soft" id="parkMore">더 보기</button></div>
   </section>
@@ -446,6 +500,11 @@
     <div class="filter-row">
       <select id="wcRegion" aria-label="지역 선택(화장실)"></select>
     </div>
+    <div class="export-bar" role="group" aria-label="화장실 목록 내보내기">
+      <button type="button" class="btn soft" data-export-csv="toilet"><svg class="si"><use href="#i-download"/></svg>현재 목록 CSV</button>
+      <button type="button" class="btn ghost" data-export-txt="toilet">텍스트 저장</button>
+      <button type="button" class="btn ghost" data-print-scope="toilet">🖨 인쇄 / PDF</button>
+    </div>
     <div class="card-list" id="wcList"></div>
     <div class="more-wrap" id="wcMoreWrap"><button type="button" class="btn soft" id="wcMore">더 보기</button></div>
     <p class="notice-box" style="margin-top:10px;">전국공중화장실표준데이터에는 위도·경도가 제공되지 않아(2025년 2월 제외) 거리순 정렬 대신 주소로 안내합니다.</p>
@@ -456,6 +515,11 @@
     <div class="section-head">
       <h2 class="section-title">즐겨찾기</h2>
       <span class="section-note">저장한 곳 <strong id="savedCount">0</strong>곳</span>
+    </div>
+    <div class="export-bar" role="group" aria-label="즐겨찾기 내보내기">
+      <button type="button" class="btn soft" data-export-csv="saved"><svg class="si"><use href="#i-download"/></svg>즐겨찾기 CSV</button>
+      <button type="button" class="btn ghost" data-export-txt="saved">텍스트 저장</button>
+      <button type="button" class="btn ghost" data-print-scope="saved">🖨 즐겨찾기 인쇄 / PDF</button>
     </div>
     <div class="card-list" id="savedList"></div>
 
@@ -675,6 +739,52 @@
 <aside class="drawer" id="drawer" role="dialog" aria-modal="true" aria-labelledby="dTitle" aria-hidden="true"></aside>
 
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+<div class="help-modal" id="helpModal" hidden role="dialog" aria-modal="true" aria-labelledby="helpTitle">
+  <div class="help-card" role="document">
+    <div class="help-head">
+      <h2 id="helpTitle">📖 열린주차 사용법</h2>
+      <button type="button" class="icon-btn" id="helpCloseX" aria-label="사용법 닫기">✕</button>
+    </div>
+    <section class="help-step">
+      <h3>🔎 1. 찾기 — 검색 · 내 주변 · 원탭 필터</h3>
+      <ul>
+        <li>맨 위 검색창에 지역·장소·주소·이름을 넣으세요(예: 영일대).</li>
+        <li><strong>📍 내 주변</strong>을 누르고 위치를 허용하면 내 위치를 기준으로 거리를 표시하고 가까운 순으로 정렬합니다. 위치는 브라우저 안에서만 쓰고 서버로 보내지 않아요.</li>
+        <li>검색창 아래 원탭 필터 칩 — 주차장은 <strong>무료만 · 24시간 · 공영 · 장애인주차</strong>, 화장실은 <strong>개방화장실 · 비상벨 · 기저귀교환대 · 남녀공용</strong>. 여러 개를 함께 켤 수 있어요.</li>
+      </ul>
+    </section>
+    <section class="help-step">
+      <h3>🗺️ 2. 목록 · 지도 · 상세 · 즐겨찾기</h3>
+      <ul>
+        <li>하단 메뉴는 <strong>홈 · 주차장 · 화장실 · 즐겨찾기 · 설정</strong> 5개입니다. 주차장 탭에서는 지역·정렬(내 위치 가까운 순·기본 순서·이름 가나다순)을 고르세요.</li>
+        <li>카드의 <strong>길찾기</strong>는 설정에서 고른 기본 지도 앱(카카오맵·Google Maps·네이버지도)으로 열립니다. <strong>상세</strong>에서는 주차 요금 시뮬레이터·혼잡도 메모·지도 앱 4종(티맵 포함)을 볼 수 있어요.</li>
+        <li>카드의 <strong>♡ 하트</strong>를 누르면 <strong>즐겨찾기</strong> 탭에 모입니다. 즐겨찾기 탭에서 내 주차 위치 메모(층·구역·기둥 번호·주차 시각)와 제보·등록, JSON 백업·복원을 쓸 수 있어요.</li>
+      </ul>
+    </section>
+    <section class="help-step">
+      <h3>⬇ 3. 목록 내보내기 · A4 인쇄 / PDF</h3>
+      <ul>
+        <li>주차장 탭·화장실 탭·홈의 <strong>현재 목록 CSV</strong>·<strong>텍스트 저장</strong>은 지금 검색어·지역·원탭 필터가 적용된 결과 전체를 파일로 저장합니다.</li>
+        <li><strong>🖨 인쇄 / PDF</strong>는 그 목록을 A4 요약표로 인쇄 창에 띄웁니다. 인쇄 대상을 ‘PDF로 저장’으로 고르면 PDF 파일이 됩니다.</li>
+        <li>즐겨찾기 탭의 <strong>즐겨찾기 CSV · 텍스트 저장 · 즐겨찾기 인쇄 / PDF</strong>는 하트로 저장한 곳만 따로 내보냅니다.</li>
+      </ul>
+    </section>
+    <section class="help-step">
+      <h3>📡 4. 데이터에 대해 알아두세요</h3>
+      <ul>
+        <li>주차장은 <strong>전국주차장정보표준데이터</strong>, 화장실은 <strong>전국공중화장실표준데이터</strong>(공공데이터포털)를 공공 API로 불러온 실제 데이터입니다.</li>
+        <li>API 승인 전이거나 조회에 실패하면 <strong>가짜 데이터로 채우지 않고</strong> 빈 상태와 이유를 표시합니다. 표준데이터는 요청당 일부(최대 200곳)만 확인해 검색어·지역으로 거르므로 전국 전체를 한 번에 담지는 못합니다.</li>
+        <li>설정에서 공공데이터포털 인증키를 넣으면 Worker 없이 직접 조회할 수 있어요. 키는 이 탭 메모리에만 보관하며 원하면 암호화해 기기에 저장할 수 있습니다.</li>
+        <li>저장한 곳·제보·메모·즐겨찾기는 이 브라우저(localStorage)에만 저장되고 어디로도 전송되지 않습니다.</li>
+      </ul>
+    </section>
+    <div class="help-warn">⚠️ 실제 무료 여부·운영시간·요금은 현장 표지판과 지도 앱에서 꼭 확인하세요. 이 앱은 지자체·공공기관 공식 서비스가 아닙니다.</div>
+    <div class="help-foot"><button type="button" class="btn primary" id="helpCloseBtn">닫기</button></div>
+  </div>
+</div>
+
+<section id="fpPrintSheet" aria-hidden="true"></section>
 
 <script>
 (function(){
@@ -2130,6 +2240,125 @@
   }
 
   /* =========================================================
+     12.5 사용법 · 목록 CSV/텍스트 · A4 인쇄/PDF (2026-12-29 배치1)
+     ========================================================= */
+  function fpStamp(){
+    const d = new Date();
+    return '' + d.getFullYear() + String(d.getMonth()+1).padStart(2,'0') + String(d.getDate()).padStart(2,'0') + '_' + String(d.getHours()).padStart(2,'0') + String(d.getMinutes()).padStart(2,'0');
+  }
+  function fpNowText(){
+    const d = new Date();
+    return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0') + ' ' + String(d.getHours()).padStart(2,'0') + ':' + String(d.getMinutes()).padStart(2,'0');
+  }
+  function filterSummary(){
+    const parts = [];
+    parts.push('검색어: ' + (S.q.trim() ? S.q.trim() : '없음'));
+    parts.push('지역: ' + (S.region || '전체'));
+    const qs = Array.from(S.quick).map(function(id){ const q = QUICK_BY_ID[id]; return q ? q.label : id; });
+    parts.push('원탭 필터: ' + (qs.length ? qs.join('·') : '없음'));
+    parts.push('정렬: ' + (S.sort === 'name' ? '이름 가나다순' : (S.sort === 'distance' && S.geo) ? '내 위치 가까운 순' : '기본 순서'));
+    return parts.join(' · ');
+  }
+  function scopeTitle(scope){
+    if(scope === 'saved') return '즐겨찾기';
+    if(scope === 'parking') return '주차장 · 현재 필터 결과';
+    if(scope === 'toilet') return '화장실 · 현재 필터 결과';
+    return '홈 · 현재 필터 결과(주차장+화장실)';
+  }
+  function scopeModels(scope){
+    if(scope === 'saved'){
+      return KINDS.reduce(function(acc, k){ return acc.concat(allModels(k)); }, []).filter(function(m){ return isFav(m.id); });
+    }
+    if(scope === 'parking') return sortModels(filteredModels('park', quickNeedFor('park')));
+    if(scope === 'toilet') return sortModels(filteredModels('wc', quickNeedFor('wc')));
+    const pk = filteredModels('park', quickNeedFor('home')), wc = filteredModels('wc', quickNeedFor('home'));
+    const mixed = pk.concat(wc);
+    if(S.sort === 'distance' && S.geo) mixed.sort(function(a,b){ return distOf(a) - distOf(b); });
+    else mixed.sort(function(a,b){ return (b.custom ? 1 : 0) - (a.custom ? 1 : 0); });
+    return mixed;
+  }
+  function scopeSub(scope){
+    if(scope === 'saved') return '하트로 저장한 곳 ' + scopeModels('saved').length + '곳 · 내 위치 거리 표시 · 주차 위치 메모 포함';
+    return filterSummary();
+  }
+  function downloadTextFile(name, text, mime){
+    const blob = new Blob([text], { type: mime + ';charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = name;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function(){ URL.revokeObjectURL(url); }, 3000);
+  }
+  function csvCell(v){ const s = String(v == null ? '' : v).replace(/"/g, '""'); return /[",\n\r]/.test(s) ? '"' + s + '"' : s; }
+  const FP_CSV_HEAD = ['종류','이름','분류','지역','주소','운영·개방시간','요금·개방정보','관리기관','전화','내 위치 거리','위도','경도','비고'];
+  function modelRowCells(m){
+    return [
+      m.kind === 'wc' ? '화장실' : '주차장', m.name, m.kindLabel || '', m.region || '', m.address || '',
+      m.hours || '', m.feeText || '', m.org || '', m.phone || '',
+      (m.coords && S.geo) ? distText(distOf(m)) : '',
+      m.coords ? Number(m.coords[0]).toFixed(5) : '', m.coords ? Number(m.coords[1]).toFixed(5) : '',
+      m.note || ''
+    ];
+  }
+  function exportScopeCsv(scope){
+    const list = scopeModels(scope);
+    if(!list.length){ toast('내보낼 목록이 없어요 — 검색·필터를 바꾸거나 즐겨찾기를 먼저 저장해 주세요'); return; }
+    const lines = [FP_CSV_HEAD.map(csvCell).join(',')];
+    list.forEach(function(m){ lines.push(modelRowCells(m).map(csvCell).join(',')); });
+    downloadTextFile('열린주차_' + scope + '_' + fpStamp() + '.csv', '\uFEFF' + lines.join('\r\n'), 'text/csv');
+    toast(list.length + '곳을 CSV 파일로 내려받았어요');
+  }
+  function exportScopeTxt(scope){
+    const list = scopeModels(scope);
+    if(!list.length){ toast('내보낼 목록이 없어요 — 검색·필터를 바꾸거나 즐겨찾기를 먼저 저장해 주세요'); return; }
+    const out = [];
+    out.push('열린주차 · ' + scopeTitle(scope));
+    out.push('저장 시각: ' + fpNowText());
+    out.push(scopeSub(scope));
+    out.push('총 ' + list.length + '곳');
+    out.push('');
+    list.forEach(function(m, i){
+      out.push((i + 1) + '. ' + m.name + ' [' + (m.kind === 'wc' ? '화장실' : '주차장') + (m.kindLabel ? ' · ' + m.kindLabel : '') + ']');
+      out.push('   주소: ' + (m.address || '정보 없음'));
+      out.push('   운영: ' + (m.hours || '정보 없음') + ' · 요금/개방: ' + (m.feeText || '정보 없음'));
+      if(m.phone) out.push('   전화: ' + m.phone);
+      if(m.coords && S.geo) out.push('   거리: ' + distText(distOf(m)));
+      if(m.note) out.push('   메모: ' + m.note);
+      out.push('   지도: ' + MAPS[settings.mapApp || 'kakao'].url(m));
+      out.push('');
+    });
+    out.push('공공데이터포털 표준데이터 기준 · 방문 전 현장 표지판과 지도 앱에서 확인하세요.');
+    downloadTextFile('열린주차_' + scope + '_' + fpStamp() + '.txt', out.join('\n'), 'text/plain');
+    toast(list.length + '곳을 텍스트 파일로 내려받았어요');
+  }
+  function buildFpPrintSheet(scope){
+    const list = scopeModels(scope);
+    const sheet = $('#fpPrintSheet');
+    let h = '<h1>' + esc(scopeTitle(scope)) + '</h1>';
+    h += '<p class="fp-ps-meta">' + esc('출력일시 ' + fpNowText() + ' · 열린주차 (freepark-jh.web.app)') + '</p>';
+    h += '<p class="fp-ps-sub">' + esc(scopeSub(scope) + ' · 총 ' + list.length + '곳') + '</p>';
+    if(!list.length){
+      h += '<div class="fp-ps-empty">내보낼 목록이 아직 없습니다.<br>검색·필터를 바꾸거나 카드의 하트로 즐겨찾기를 저장한 뒤 다시 인쇄하세요.</div>';
+    } else {
+      h += '<table><thead><tr><th>#</th><th>이름</th><th>종류·분류</th><th>주소</th><th>운영·개방</th><th>요금·개방정보</th><th>전화</th></tr></thead><tbody>';
+      list.forEach(function(m, i){
+        const kindTxt = (m.kind === 'wc' ? '화장실' : '주차장') + (m.kindLabel ? ' · ' + m.kindLabel : '');
+        h += '<tr><td>' + (i + 1) + '</td><td><b>' + esc(m.name) + '</b>' + (m.coords && S.geo ? ' <span class="fp-ps-dist">' + esc(distText(distOf(m))) + '</span>' : '') + '</td><td>' + esc(kindTxt) + '</td><td>' + esc(m.address || '') + '</td><td>' + esc(m.hours || '') + '</td><td>' + esc(m.feeText || '') + '</td><td>' + esc(m.phone || '') + '</td></tr>';
+      });
+      h += '</tbody></table>';
+    }
+    h += '<p class="fp-ps-foot">주차장·화장실 정보는 공공데이터포털 전국주차장정보표준데이터·전국공중화장실표준데이터 공공 API 결과입니다. 실제 무료 여부·운영시간·요금은 현장 표지판과 지도 앱에서 꼭 확인하세요. 이 앱은 지자체·공공기관 공식 서비스가 아닙니다.</p>';
+    h += '<p class="fp-ps-brand">열린주차 · GoodMondays</p>';
+    sheet.innerHTML = h;
+  }
+  function printScope(scope){
+    buildFpPrintSheet(scope);
+    try { window.print(); } catch(e){}
+  }
+  function openHelp(){ const el = $('#helpModal'); if(el) el.hidden = false; }
+  function closeHelp(){ const el = $('#helpModal'); if(el) el.hidden = true; }
+
+  /* =========================================================
      13. 이벤트
      ========================================================= */
   document.addEventListener('click', function(e){
@@ -2228,6 +2457,17 @@
     if(t.closest('#backupBtn')){ exportBackup(); return; }
     if(t.closest('#restoreBtn')){ $('#restoreInput').click(); return; }
 
+    /* 2026-12-29 배치1 — 사용법 · 내보내기 · 인쇄 */
+    const expCsv = t.closest('[data-export-csv]');
+    if(expCsv){ exportScopeCsv(expCsv.getAttribute('data-export-csv')); return; }
+    const expTxt = t.closest('[data-export-txt]');
+    if(expTxt){ exportScopeTxt(expTxt.getAttribute('data-export-txt')); return; }
+    const prtScope = t.closest('[data-print-scope]');
+    if(prtScope){ printScope(prtScope.getAttribute('data-print-scope')); return; }
+    if(t.closest('#helpBtn')){ openHelp(); return; }
+    if(t.closest('#helpCloseBtn') || t.closest('#helpCloseX')){ closeHelp(); return; }
+    if(t.id === 'helpModal'){ closeHelp(); return; }
+
     /* 설정 — API 키 */
     if(t.closest('#parkKeyShow')){ KEYS.park.show = !KEYS.park.show; renderKeyButtons('park'); return; }
     if(t.closest('#wcKeyShow')){ KEYS.wc.show = !KEYS.wc.show; renderKeyButtons('wc'); return; }
@@ -2321,6 +2561,8 @@
 
   document.addEventListener('keydown', function(e){
     if(e.key === 'Escape' && S.modalId) closeDrawer();
+    const hm = $('#helpModal');
+    if(e.key === 'Escape' && hm && !hm.hidden) closeHelp();
   });
 
   /* =========================================================
