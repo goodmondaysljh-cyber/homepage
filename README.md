@@ -995,3 +995,32 @@ python3 -m http.server 8765
   python3 personal-homepage/verify_no_plaintext.py
   python3 personal-homepage/qa/batch4_live_verify.py
   ```
+
+## 배치5 — 마지막 5종(rideon·tm10·stay·play11·typearcade) 필수 기능 보완 (2026-12-30)
+
+정호 님이 12-30 23:27 KST 뮤제 회의실 `#1846` **`"한도 많이 남았으니 비서실 마져 진행 마치자"`** 로 비서실 웹앱 배치5(**마지막 5종: `rideon · tm10 · stay · play11 · typearcade`**) 보완·배포·등록 최신화를 승인했습니다. 배치1~4와 같은 품질 기준 — 잠금/공개 상태·기존 데이터·저장 키·계산식·게임 로직 무변경, 가짜 수치·거짓 성공 금지, 평문 비밀키 0건 — 으로 진행했습니다.
+
+### 앱별 보완 요약
+
+| 앱 | 주소 | 상태 | sw.js | 라이브 크기 | sha256 앞 16 | QA | 추가·보완 |
+|---|---|---|---|---|---|---|---|
+| RideOn Korea (`rideon`) | https://rideon-jh.web.app/ | 공개 유지 | `rideon-v3-6-batch5` | 288,763 B | `33e0942798ef00e0` | 31/31 | 📖 **사용법** 모달(헤더 · 빠른 시작·4탭·저장 위치 IndexedDB `rideon_pro_db`·한계) · 기록함 **🖨 A4 1장 주행 요약 인쇄/PDF** · **⇩ TXT 요약**(기록 없으면 안내만 · 거짓 성공 없음) |
+| 데이터 확인 프로그램 (`tm10`) | https://tm10-jh.web.app/ | 잠금 유지 | `tm10-root-v2` | 282,062 B | `5c7120ae7474b10b` | 30/30 | 📖 **사용법** 모달(빠른 순서·계산식·판정·저장 위치 `SLEEVE_859541_TM10_SLOTS_V3`·한계) · 전달표 **⇩ TXT 보정 요약** · 인쇄 표 머리글 대비(#d3d9e1) · 인쇄 시 동기화 배지(`#gm-sync`)·잠금 껍데기 머리글 숨김 · 모바일 헤더/전달표 버튼 44px |
+| 단기임대 관리 (`stay`) | https://goodmondaysljh-cyber.github.io/JH-web-project/ | 로그인 게이트 유지 | `jh-pms-v2` | 422,599 B | `e347028e44e4ab05` | 25/25 | 📖 **사용법 · 앱 안내** 모달(로그인 화면 + 로그인 후 상단 헤더 진입) — 시작하기·로그인 유지·5탭·문자 템플릿·Firestore(`jh-rental-manager`) 저장·백업·한계. 정적 레이어만 추가, 인증 로직·`data.json`·저장 구조 무변경 |
+| 미니게임 아케이드 (`play11`) | https://goodmondaysljh-cyber.github.io/play11-site/ | 공개 유지 | `play11-v4` | 3,030,209 B | `bc0be5a1c9eab6b3` | 23/23 | 허브 **📖 사용법 · 게임별 조작 안내** 패널 — 16종 게임 조작 한눈에·시작 방법·소리·기록 미저장/마이크·한계. 기존 ‘ⓘ 이용 안내 · 이미지 출처’ 보존 |
+| 타자 아케이드 PRO (`typearcade`) | https://legendary-muffin-0e609a.netlify.app/ | 공개 유지 | `typearcade-v13-batch5` | 726,669 B | `f62da468e0cec397` | 32/32 | 📖 **사용법** 모달 · 학습 리포트 **🖨 A4 1장 인쇄/PDF · ⇩ TXT 요약 · ⇩ JSON 백업** · **모바일 390px 보강**(헤더 압착·83px 가로 넘침 해소 → 세로 스크롤) |
+
+- 검증: 라이브 Playwright `personal-homepage/qa/batch5_live_verify.py` **141/141 PASS** (2026-12-30 23:58 KST) — HTTP 200 · 잠금/공개 상태 유지 · **라이브 sha256 = 로컬 빌드 일치** · sw.js 버전 범프 · 사용법 열기/닫기(X·Esc·확인)·내용/깨진 값 0 · 인쇄 전용 시트만 표시·A4 1장 높이(rideon 267px · tm10 가로 351px · typearcade 511px)·표 머리글 대비 13.18:1 · TXT/JSON 다운로드 내용 · 390px 가로 넘침 0 · 터치 타깃 ≥ 44px · 콘솔 오류 0.
+- 배포: Firebase Hosting `tm10·rideon` · GitHub Pages `JH-web-project`(main `b4ca7ac`) · `play11-site`(main `1c65aa1`, **gh-pages `7f59248`** — Pages 소스가 gh-pages 브랜치라 함께 반영) · Netlify `typearcade-pro`(main `6bffb29` → Netlify 자동 배포, 라이브 일치 확인) · `homepage-repo`(app.js `pros` 5종 갱신 + 재빌드 `index.html` · `rideon/` · `tm10.html`).
+- 등록 최신화: `personal-homepage/app.js` `webApps.{stay, play11, typearcade, tm10, rideon}.pros` 1항목씩 추가 → `build_single.py` 재빌드 → `verify_no_plaintext.py` 통과.
+- 산출물: `downloads/batch5_5apps_20261230/` (스크린샷 24장 + `qa_batch5_result.json`), 백업 `backups/batch5_20261230/`.
+- 미검증·한계: (1) `stay` 는 실계정 로그인을 하지 않아 로그인 화면·모달까지만 라이브 검증 — 로그인 후 헤더의 📖 사용법 버튼은 코드 경로(정적 포함)만 확인. (2) `typearcade` 는 Netlify 공개 API로 `repo_url`·게시 배포가 `typearcade-pro` GitHub 저장소와 이어짐을 확인하고 push 뒤 라이브 일치로 자동 배포를 확인했습니다(Netlify 토큰 불필요). (3) 실제 프린터 출력·‘PDF로 저장’ 대화상자는 헤드리스에서 확인 불가 → print 미디어 렌더·시트 높이·머리글 대비까지만 확인. (4) `rideon` 텍스트 내보내기는 시드 QA 기록(실제 2건+데모 1건) 기준. (5) `build_sites.py` 가 보고한 daehang-jh·pilji-jh 경고는 작업 전부터 있던 범위 밖 항목이라 손대지 않았습니다.
+- 재빌드:
+  ```bash
+  python3 scratch/patch_batch5_tm10.py && python3 personal-homepage/build_tm10_page.py && cp personal-homepage/tm10.html homepage-repo/tm10.html
+  python3 personal-homepage/firebase-hosting/build_sites.py tm10 rideon
+  cd personal-homepage/firebase-hosting && HOME=/workspace/tooling/home firebase deploy --only hosting:tm10,hosting:rideon --project vault-jh
+  python3 personal-homepage/build_single.py --password "$(cat secrets/homepage_vault_password.txt)" && cp tmp/drive_homepage/index.html homepage-repo/index.html
+  python3 personal-homepage/verify_no_plaintext.py
+  python3 personal-homepage/qa/batch5_live_verify.py
+  ```

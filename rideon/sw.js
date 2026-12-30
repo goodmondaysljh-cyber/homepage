@@ -12,7 +12,7 @@
    오프라인에서 안 되는 것: 지도 타일·날씨·공공데이터(네트워크 필요).
    화면 배너에도 "지도·날씨는 온라인 시 갱신"으로 안내한다.
    ========================================================================== */
-const VERSION = 'rideon-v3-5-nationwide';
+const VERSION = 'rideon-v3-6-batch5';
 const STATIC_CACHE = VERSION + '-static';
 const RUNTIME_CACHE = VERSION + '-runtime';
 
