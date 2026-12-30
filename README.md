@@ -1024,3 +1024,32 @@ python3 -m http.server 8765
   python3 personal-homepage/verify_no_plaintext.py
   python3 personal-homepage/qa/batch5_live_verify.py
   ```
+
+## 배치6 — 비서실 마지막 4종(kiosk·med24pro·rideonOffline·welcome) 정리 · **33/33 완주** (2026-12-31)
+
+정호 님이 12-31 00:07 KST **`"남은것도 마무리 하자"`** 로 비서실 웹앱 33개 중 마지막 남은 특수/보류 4종(`kiosk · med24pro · rideonOffline · welcome`)의 정리·보완을 승인했습니다. 기존 데이터·로직·잠금/공개 상태·저장 키 무변경, 가짜 수치·거짓 성공 금지, 평문 비밀키 0건 원칙으로 진행해 **비서실 33/33(100%) 완주**를 마쳤습니다.
+
+### 4종 요약
+
+| 앱 | 대상/URL | 상태 | 배포 | 크기 | sha256 앞 16 | QA | 추가·보완 |
+|---|---|---|---|---|---|---|---|
+| 스마트 공구 관리 키오스크 (`kiosk`) | 드라이브 폴더 `17qzoZKeu5rgfJ92cLvfcu0Sk-l-NoIru` 안 `smart_tool_kiosk_v3-1/tool_management_kiosk.html` (파일 ID `1ioT95arFnqataeA7szZTCylvvB9-8IwP`) — 웹 배포 URL 없음 | **드라이브 전용 유지** (공개 배포 안 함) | Google Drive 파일 교체 (`--replace`, version 8→10, md5 `39f1bc0117b155aa8ef5738b3f72540e`) | 368,776 B | `216b6574d777c584` | 32/32 (파일) | 헤더 **📖 사용법** 버튼 → 자체 스타일 모달(무엇을 하는 파일인지 · 현장 PC에서 `start_kiosk_server.bat`→`server.py` `http://localhost:8000`·SQLite DB 로컬 실행 · HTML 단독 열기/오프라인 한계 · 데이터 저장·백업 · 드라이브 전용·임시 터널·초기 비번 주의). 좁은 화면(≤767px) 헤더 2줄 접힘·세로 스크롤 허용·파비콘 404 제거. 공구·생산·소모품 로직·저장 키 무변경 |
+| 안심메디24 PRO (`med24pro`) | https://med24-pro-jh.web.app/ | **잠금 유지** (비밀번호 잠금 껍데기 + 암호문) | Firebase Hosting `hosting:med24pro` 재배포 · sw `med24pro-root-v2-batch6` | 97,195 B | `7305717a46f11c42` | 25/25 | 상단 **정식 최신판: med24-jh.web.app** 이동 배너(새 창·noopener, `이 주소는 별존 백업`) + **📖 사용법** 모달(이 앱은 · 사용 순서 · 저장되는 것 `ansimmedi24:favorites`·`recents` · 한계/주의 · OSM 데이터·의료 조언 아님). 검색·지도·음성·즐겨찾기 로직 무변경 |
+| RideOn 오프라인 지도 (데모) (`rideonOffline`) | https://rideon-jh.web.app/offline-demo/ | **공개 유지** (데모) | Firebase Hosting `hosting:rideon` 재배포 · sw `offline-demo-v3-batch6` | 35,553 B (app.css 27,981 B) | `6995a90e426bd06d` | 23/23 | 상단 **🧪 오프라인 데모 전용** 띠 + **정식 RideOn Korea `rideon-jh.web.app`** 링크 + 헤더 **📖 사용법** 모달(이 페이지는 · 되는 것 · 사용 순서 · 저장 위치 IndexedDB `rideon_offline_demo_db`·localStorage 설정·Cache Storage 타일 · 한계: 벡터 줌 0–10·온라인 타일·데모 별도 저장). 데모 로직·지도 데이터 무변경 |
+| 대도동 스테이 웰컴북 (`welcome`, 구버전) | https://goodmondaysljh-cyber.github.io/homepage/welcome/ | **게스트 공개 유지** (비번 없음) | GitHub Pages `homepage-repo` `ec3377d` (welcome/index.html) | 49,776 B | `69969f5bd27047ae` | 23/23 | 상단 **최신판: welcomebook-jh.web.app (호스트용 편집 스튜디오 · 비밀번호 잠금)** 안내 띠 + 헤더 **📖 사용법·안내** 버튼 → 모달(이 페이지는 · 사용 방법 · 최신판 안내 · 한계/주의, 국문·영문 전환 시 함께 번역). 기존 웰컴북 내용(체크인·주차·객실·분리수거·화재·옵션·주변 장소) 무변경 |
+
+- 검증: `personal-homepage/qa/batch6_live_verify.py` **71/71 PASS** (라이브 3종, 2026-12-31) + `scratch/check_batch6_kiosk.py` **32/32 PASS** (kiosk 파일, 로컬 HTTP+/api/state 스텁) = **103/103**. HTTP 200 · 잠금/공개 상태 유지 · **라이브 sha256 = 로컬 빌드 일치** · sw.js 버전 범프 · 평문 비밀키 0건 · 📖 사용법 열기/닫기(X·Esc·확인)·내용/깨진 값 0 · 새 안내/링크(href·target `_blank`·rel `noopener`) · 기존 기능 보존 · 390px 가로 넘침 0 · 새 버튼 터치 타깃 ≥44px · 콘솔 오류 0.
+- 배포: Drive 파일 교체(kiosk, 원본은 `backups/batch6_20261231/`에 보존) · Firebase Hosting `med24pro·rideon` (release complete) · GitHub Pages `homepage-repo` `ec3377d` (welcome/index.html · index.html · med24pro.html) → 라이브 `69969f5bd27047ae`·`900e9dd700c02ec6` 확인.
+- 등록 최신화: `personal-homepage/app.js` `webApps.{kiosk, med24pro, rideonOffline, welcome}.pros` 1항목씩 추가 → `build_single.py` 재빌드 → `verify_no_plaintext.py` 통과(104 private strings · 6 tabs). **누적 33/33** — 비서실 webApps 33개 모두 배치1~6 처리 완료.
+- 산출물: `downloads/batch6_last4_20261231/` (스크린샷 15장 + `qa_batch6_result.json` + `qa_batch6_kiosk_file.json`), 백업 `backups/batch6_20261231/` (원본 4종 + `sha256-before.txt`). 패치 스크립트: `scratch/patch_batch6_{kiosk,med24pro,rideonoffline,welcome,appjs}.py`.
+- 미검증·한계: (1) `kiosk` 는 드라이브 전용 파일이라 웹 라이브 검증 대상이 없습니다 — 로컬 HTTP 서버에 `/api/state` 스텁을 붙여 파일·모달을 검증했고, Drive 재다운로드 sha256 일치로 업로드를 확인했습니다. `server.py`·DB·`start_kiosk_server.bat` 등 다른 파일은 건드리지 않았습니다. (2) `med24pro`·`welcome` 의 OSM 조회·외부 지도 링크는 헤드리스에서 초기 조회 1회 기준 콘솔 오류 0만 확인했습니다(기관 데이터 품질은 OpenStreetMap 원천에 따름). (3) `welcome` 의 `welcomebook-jh.web.app` 은 호스트용 편집 스튜디오(비밀번호 잠금)이고 게스트 공개 웰컴북은 여전히 이 페이지이며 예약 안내 문자도 이 주소를 씁니다 — 그래서 안내 띠에 "호스트용 편집 스튜디오 · 비밀번호 잠금"을 함께 적었습니다. (4) `build_sites.py` 가 보고하는 daehang-jh·pilji-jh 경고는 작업 전부터 있던 범위 밖 항목이라 손대지 않았습니다. 다른 29종 앱 파일 무변경.
+- 재빌드:
+  ```bash
+  python3 scratch/patch_batch6_kiosk.py && python3 scratch/check_batch6_kiosk.py   # kiosk 드라이브 파일 검증 → gog drive upload --replace 로 교체
+  python3 personal-homepage/build_free_hub_pages.py med24pro && python3 personal-homepage/firebase-hosting/build_sites.py med24pro
+  python3 scratch/patch_batch6_rideonoffline.py
+  cd personal-homepage/firebase-hosting && PATH=/workspace/tooling/npm-global/bin:/workspace/tooling/node-v20.18.1-linux-x64/bin:$PATH HOME=/workspace/tooling/home firebase deploy --only hosting:med24pro,hosting:rideon --project vault-jh
+  python3 scratch/patch_batch6_welcome.py && python3 scratch/patch_batch6_appjs.py
+  python3 personal-homepage/build_single.py --password "$(cat secrets/homepage_vault_password.txt)" && cp tmp/drive_homepage/index.html homepage-repo/index.html
+  python3 personal-homepage/verify_no_plaintext.py && python3 personal-homepage/qa/batch6_live_verify.py
+  ```
