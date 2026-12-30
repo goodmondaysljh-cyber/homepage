@@ -924,3 +924,38 @@ python3 -m http.server 8765
   python3 personal-homepage/verify_no_plaintext.py
   python3 personal-homepage/qa/batch2_live_verify.py
   ```
+
+## 배치3 — 부동산·세무·경영 웹앱 5종 필수 기능 보완 (2026-12-30)
+
+정호 님이 12-30 08:15 KST 선택 카드(`#54923`)로 **`부동산·세무·경영 5종 (bidtax · estate · dues · pipeline · prompts)`**를 골라 비서실 웹앱 배치3 보완·배포·등록 최신화를 승인했습니다. 배치1(`d7e21e2`)·배치2(`2ce4b0b`)와 같은 표준으로 5종에 빠진 필수 기능(📖 사용법 · 🌙 다크모드 · 🖨 A4 1장 요약 인쇄/PDF · 내보내기)을 넣고 빌드·Firebase Hosting 배포·라이브 검증까지 마쳤습니다. 원본·빌드·사이트·repo 사본 백업은 `backups/batch3_20261230/`(src·app·repo·sites)에 있습니다. **잠금/공개 상태 그대로**(bidtax·estate·pipeline·prompts = AES-256-GCM 2겹 잠금, dues = 공개 + 관리자 PIN), 기존 localStorage 키·Firebase 동기화 키·계산식 보존, 실데이터 무수정(sha256 대조), 가짜·예시 데이터 추가 0건, 외부 CDN 추가 0건, 평문 비밀키·개인정보 0건.
+
+### 앱별 보완 요약
+
+| 앱 | 주소 | 상태 | sw.js | 추가·보완 |
+|---|---|---|---|---|
+| 경매 낙찰가·세무손익 계산기 (`bid`) | https://bidtax-jh.web.app/ | 잠금 유지 | `bidtax-root-v2` | 📖 사용법(기본정보 입력·손익 계산 흐름·저장 위치·세무/법적/투자 한계) · 🌙 다크모드(`gm_bidtax_theme_v1`) · 🖨 A4 1장 분석 요약(사건·물건 요약 / 손익 대사표 / 세무 명세·한계 입찰가, 인쇄 높이 652px) · **신규** CSV·TXT 요약·JSON 전체 |
+| 부동산 수익률 계산기 (`estate`) | https://estate-jh.web.app/ | 잠금 유지 | `estate-root-v2` | 📖 사용법(입력·분석·데이터 모드·저장 위치·투자 한계) · 🌙 다크모드(`gm_estate_theme_v1`, 차트 색상까지) · 🖨 A4 1장 매물 분석 요약(적정 매매가 / 실거래 통계·10년 시세 / 호가 비교·입력 조건, 425px) · **신규** CSV 요약·TXT·JSON 백업 (기존 `분석결과 CSV 저장` 보존) |
+| 회비·영수증 자동 정산기 (`dues`) | https://dues-jh.web.app/ | 공개 유지(관리자 PIN) | `dues-v2` | 📖 사용법(화면 구성·관리자 PIN·localStorage+Firestore 저장 위치·한계) · 🌙 다크모드 토글 버튼(기존 `eunseong_theme` 테마 상태에 연결, dark: 짝 없는 흰 카드·회색 글자 보강) · 🖨 A4 1장 연도 요약(KPI / 월별 수입·지출 / 회원별 납부 / 최근 지출, 894px) · **신규** CSV·TXT 요약 (기존 JSON 백업·엑셀 .xlsx 보존) |
+| 현금 파이프라인 아이디어 허브 (`pipeline`) | https://pipeline-jh.web.app/ | 잠금 유지 | `pipeline-root-v2` | 📖 사용법(화면 구성·카드/상태·저장 위치·동기화·한계) · 🌙 다크모드(`gm_pipeline_theme_v1`) · 🖨 A4 1장 요약(상태별 8칸 요약 + 아이디어 카드 상위 12건, 468px) · **신규** TXT 요약 (기존 CSV·JSON 보존) |
+| 웹앱 제작 프롬프트 모음 (`prompts`) | https://prompts-jh.web.app/ | 잠금 유지 | `prompts-root-v2` | 📖 사용법(앱 찾기·프롬프트 쓰기·저장 위치·한계) · 🌙 다크모드(`gm_prompts_theme_v1`) · 🖨 A4 1장 요약(카테고리별 요약 + 24종 목록, 591px) · **신규** CSV(목록)·TXT(요약)·JSON(프롬프트 본문 전체) |
+
+- 잠금 껍데기(4종)에 **인쇄용 CSS** 추가 — 인쇄할 때 `다시 잠그기` 머리글을 숨기고 앱 화면(A4 요약 시트)만 출력되게 했습니다.
+- 빌드 파일(홈페이지 사본, `homepage-repo/*.html`): bid-tax 233,200B `83f968f5ec4677d8…` · estate 890,784B `ec2b0f00545ddadd…` · dues 296,787B `08483652ce71c0cb…` · pipeline 249,272B `166a4c96d43dacc7…` · prompts 122,414B `43d206f2d571ad15…` (사이트 `index.html`은 여기에 PWA 태그·매니페스트·아이콘 링크만 더해진 껍데기, 암호문 payload 동일).
+- 등록 최신화: `personal-homepage/app.js`의 `webApps.{bid, estate, dues, pipeline, prompts}` `pros`에 보완 기능 1항목씩 추가 · `index.html` 재빌드(`build_single.py`) · `verify_no_plaintext.py` 통과 · `homepage-repo` 커밋·푸시.
+- 검증: 라이브 Playwright `personal-homepage/qa/batch3_live_verify.py` **160/160 PASS** (bidtax 32 · estate 33 · dues 31 · pipeline 32 · prompts 32) — HTTP 200 · 잠금/공개 상태 유지 · 라이브 sha256 = 로컬 빌드 일치 · sw.js 버전 범프 · 사용법 열기/닫기(버튼·X·Esc·확인)와 내용(핵심 흐름·저장 위치·한계 고지) · 다크모드 토글과 새로고침 유지 · 다크 대비 WCAG ≥ 4.5:1 · 인쇄 미디어에서 전용 시트만 표시(편집 UI 숨김)와 내용·높이(≤1047px) · 내보내기 다운로드 파일명·내용 · 데스크톱·모바일 390px 가로 넘침 0 · 툴바 터치 타깃 44px 이상 · 콘솔 오류 0 · 평문 비밀키·원문 표식 0건. 산출물 `downloads/batch3_5apps_20261230/`(스크린샷 29장 + `qa_batch3_result.json`).
+- 미검증·한계: 실제 프린터 출력과 브라우저 ‘PDF로 저장’ 대화상자는 헤드리스에서 누를 수 없어 print 미디어 CSS 렌더·시트 높이(≤A4 1장)까지만 확인했습니다. 클라우드 동기화 실쓰기(Firestore `vault_data/*`·`dues_ledger/*`)는 검증 중 Firestore 요청을 가로채 실문서를 건드리지 않았으므로 실쓰기 경로는 이번에 다시 검증하지 않았습니다(기존 동기화 코드·키 변경 없음). dues 공개 페이지에는 원래부터 공개용 Firebase 웹 식별자(apiKey) 1건이 들어 있으며 비밀키가 아닙니다.
+- 재빌드:
+  ```bash
+  python3 personal-homepage/build_bid_tax_page.py
+  python3 personal-homepage/build_estate_page.py
+  python3 personal-homepage/build_dues_public.py
+  python3 personal-homepage/build_pipeline_page.py
+  python3 personal-homepage/build_prompts_page.py
+  cp personal-homepage/bid-tax.html personal-homepage/estate.html homepage-repo/
+  python3 personal-homepage/firebase-hosting/build_sites.py bidtax estate dues pipeline prompts
+  cd personal-homepage/firebase-hosting && HOME=/workspace/tooling/home firebase deploy --only hosting:bidtax,hosting:estate,hosting:dues,hosting:pipeline,hosting:prompts --project vault-jh
+  python3 personal-homepage/build_single.py --password "$(cat secrets/homepage_vault_password.txt)"
+  cp tmp/drive_homepage/index.html homepage-repo/index.html
+  python3 personal-homepage/verify_no_plaintext.py
+  python3 personal-homepage/qa/batch3_live_verify.py
+  ```

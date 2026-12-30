@@ -60,9 +60,165 @@
     .dark ::-webkit-scrollbar-thumb { background: #374151; }
     .dark ::-webkit-scrollbar-thumb:hover { background: #4B5563; }
   </style>
+  <style id="b3-style">
+    /* ---------- 배치3 보완: 도구 버튼 · 사용법 · 다크모드 보강 · A4 1장 요약 인쇄 ---------- */
+    .b3-tools{display:flex;flex-wrap:wrap;gap:6px;padding:0 0 8px}
+    .b3-tbtn{appearance:none;display:inline-flex;align-items:center;justify-content:center;gap:5px;min-height:36px;
+      padding:6px 12px;border-radius:999px;border:1px solid #d1d5db;background:#fff;color:#374151;font:inherit;
+      font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap;line-height:1}
+    .b3-tbtn:hover{background:#f3f4f6}
+    .b3-tbtn:focus-visible{outline:2px solid #0f766e;outline-offset:2px}
+    .b3-tbtn[aria-pressed="true"]{background:#1d4ed8;border-color:#1d4ed8;color:#fff}
+    @media(max-width:640px){.b3-tbtn{min-height:44px;font-size:12px;padding:8px 11px}}
+    #b3-help-modal{position:fixed;inset:0;z-index:120;display:flex;align-items:center;justify-content:center;background:rgba(8,15,28,.55);padding:16px}
+    #b3-help-modal[hidden]{display:none!important}
+    #b3-help-modal .b3-modal-card{width:min(700px,100%);max-height:88vh;display:flex;flex-direction:column;background:#fff;color:#111827;
+      border:1px solid #e5e7eb;border-radius:14px;box-shadow:0 24px 60px rgba(2,8,20,.4);overflow:hidden}
+    #b3-help-modal .b3-modal-head{display:flex;align-items:center;gap:10px;padding:14px 18px;border-bottom:1px solid #e5e7eb;flex:none}
+    #b3-help-modal .b3-modal-head h2{margin:0;font-size:17px;font-weight:800;flex:1;min-width:0}
+    #b3-help-modal .b3-modal-x{border:0;background:transparent;font-size:18px;line-height:1;color:#6b7280;min-width:44px;min-height:44px;cursor:pointer;border-radius:8px}
+    #b3-help-modal .b3-modal-x:hover{background:#f3f4f6}
+    #b3-help-modal .b3-modal-body{padding:14px 18px;overflow-y:auto;flex:1 1 auto;display:grid;gap:14px}
+    #b3-help-modal .help-sec h3{margin:0 0 5px;font-size:14px;font-weight:800;color:#111827}
+    #b3-help-modal .help-sec ul{margin:0;padding-left:18px;display:grid;gap:4px;font-size:13px;line-height:1.65;color:#4b5563}
+    #b3-help-modal .help-sec p{margin:0;font-size:13px;line-height:1.65;color:#4b5563}
+    #b3-help-modal .help-sec code{font-size:12px;background:#eef2f7;color:#25384c;padding:1px 5px;border-radius:5px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+    #b3-help-modal .help-note{border:1px solid #efd9a8;background:#fdf7e6;color:#6b4a00;border-radius:10px;padding:10px 12px;font-size:12.5px;line-height:1.6}
+    #b3-help-modal .b3-modal-foot{display:flex;justify-content:flex-end;padding:12px 18px;border-top:1px solid #e5e7eb;flex:none}
+    #b3-help-modal .b3-ok{min-height:44px;padding:0 22px;border-radius:10px;border:1px solid #0f766e;background:#0f766e;color:#fff;font:inherit;font-size:14px;font-weight:700;cursor:pointer}
+    @media(max-width:600px){#b3-help-modal{padding:0;align-items:flex-end}#b3-help-modal .b3-modal-card{width:100%;max-height:92dvh;border-radius:14px 14px 0 0}}
+    html.dark #b3-help-modal .b3-modal-card{background:#161b24;color:#e8edf5;border-color:#2b3544}
+    html.dark #b3-help-modal .b3-modal-head,html.dark #b3-help-modal .b3-modal-foot{border-color:#2b3544}
+    html.dark #b3-help-modal .b3-modal-x{color:#94a2b5}
+    html.dark #b3-help-modal .b3-modal-x:hover{background:#232a36}
+    html.dark #b3-help-modal .help-sec h3{color:#e8edf5}
+    html.dark #b3-help-modal .help-sec ul,html.dark #b3-help-modal .help-sec p{color:#b3c0d0}
+    html.dark #b3-help-modal .help-sec code{background:#232a36;color:#dbe5f1}
+    html.dark #b3-help-modal .help-note{background:#33280f;color:#f5c07a;border-color:#5c4717}
+    html.dark .b3-tbtn{background:#1b212b;border-color:#3a4759;color:#dbe5f1}
+    html.dark .b3-tbtn:hover{background:#232a36}
+    html.dark .b3-tbtn[aria-pressed="true"]{background:#1d4ed8;border-color:#1d4ed8;color:#fff}
+    /* 다크모드 — 아직 dark: 짝이 없는 흰 카드·회색 글자를 어둡게 보강 */
+    html.dark .bg-white:not([class*="dark:"]){background-color:#161b24!important}
+    html.dark .bg-gray-50:not([class*="dark:"]){background-color:#1b212b!important}
+    html.dark .bg-gray-100:not([class*="dark:"]){background-color:#232a36!important}
+    html.dark .bg-gray-200:not([class*="dark:"]){background-color:#2a3342!important}
+    html.dark .text-gray-900:not([class*="dark:"]){color:#e8edf5!important}
+    html.dark .text-gray-800:not([class*="dark:"]){color:#dde4ee!important}
+    html.dark .text-gray-700:not([class*="dark:"]){color:#cbd6e3!important}
+    html.dark .text-gray-600:not([class*="dark:"]){color:#b3c0d0!important}
+    html.dark .text-gray-500:not([class*="dark:"]){color:#94a2b5!important}
+    html.dark .text-gray-400:not([class*="dark:"]){color:#8494a8!important}
+    html.dark .text-gray-300:not([class*="dark:"]){color:#6f8095!important}
+    html.dark .border-gray-100:not([class*="dark:"]){border-color:#232b37!important}
+    html.dark .border-gray-200:not([class*="dark:"]){border-color:#2b3544!important}
+    html.dark .border-gray-300:not([class*="dark:"]){border-color:#3a4759!important}
+    html.dark .divide-gray-100:not([class*="dark:"]) > :not([hidden]) ~ :not([hidden]){border-color:#232b37!important}
+    html.dark .divide-gray-200:not([class*="dark:"]) > :not([hidden]) ~ :not([hidden]){border-color:#2b3544!important}
+    html.dark .text-blue-600:not([class*="dark:"]){color:#7ab3ff!important}
+    html.dark .text-blue-700:not([class*="dark:"]){color:#9cc4ff!important}
+    html.dark .text-blue-800:not([class*="dark:"]){color:#b5d3ff!important}
+    html.dark .text-emerald-600:not([class*="dark:"]){color:#4ecf9c!important}
+    html.dark .text-emerald-700:not([class*="dark:"]){color:#6ee7b7!important}
+    html.dark .text-red-500:not([class*="dark:"]){color:#fb7185!important}
+    html.dark .text-red-600:not([class*="dark:"]){color:#f87171!important}
+    html.dark .text-red-700:not([class*="dark:"]){color:#fca5a5!important}
+    html.dark .text-amber-700:not([class*="dark:"]){color:#fcd34d!important}
+    html.dark .bg-amber-50:not([class*="dark:"]){background-color:#33280f!important}
+    html.dark .border-amber-200:not([class*="dark:"]){border-color:#5c4717!important}
+    html.dark .bg-emerald-50:not([class*="dark:"]){background-color:#103026!important}
+    html.dark .border-emerald-200:not([class*="dark:"]){border-color:#1f5c47!important}
+    html.dark .border-emerald-300:not([class*="dark:"]){border-color:#2a7a5e!important}
+    html.dark .bg-red-50:not([class*="dark:"]){background-color:#3a1620!important}
+    html.dark .border-red-200:not([class*="dark:"]){border-color:#6b2a33!important}
+    html.dark .border-red-100:not([class*="dark:"]){border-color:#4b2028!important}
+    html.dark .bg-blue-50\/60:not([class*="dark:"]){background-color:#182a44!important}
+    html.dark .bg-blue-50\/40:not([class*="dark:"]){background-color:#182a44!important}
+    html.dark .bg-gray-50\/40:not([class*="dark:"]){background-color:#1b212b!important}
+    html.dark .bg-gray-50\/50:not([class*="dark:"]){background-color:#1b212b!important}
+    html.dark .bg-gray-50\/70:not([class*="dark:"]){background-color:#1b212b!important}
+    html.dark .bg-gray-100\/70:not([class*="dark:"]){background-color:#232a36!important}
+    html.dark .border-blue-100:not([class*="dark:"]){border-color:#2f4a72!important}
+    html.dark select:not([class*="dark:"]),html.dark input:not([class*="dark:"]):not([type="checkbox"]):not([type="radio"]),html.dark textarea:not([class*="dark:"]){background-color:#1b212b;color:#e8edf5;border-color:#3a4759}
+    /* A4 1장 요약 인쇄 / PDF */
+    #duesPrintSheet{display:none}
+    @media print{
+      @page{size:A4;margin:10mm}
+      html,body{background:#fff!important;color:#000!important}
+      body>*{display:none!important}
+      body>#duesPrintSheet{display:block!important;font-family:"Malgun Gothic","Apple SD Gothic Neo","Noto Sans KR",sans-serif;
+        color:#111;font-size:8.5pt;line-height:1.35}
+      #duesPrintSheet h1{margin:0 0 1mm;font-size:15pt;font-weight:800;color:#111}
+      #duesPrintSheet .dues-pr-meta{margin:0 0 2.2mm;font-size:8pt;color:#333}
+      #duesPrintSheet h2{margin:2.4mm 0 .9mm;font-size:10pt;font-weight:800;color:#111;border-bottom:1px solid #777;padding-bottom:.5mm}
+      #duesPrintSheet table{width:100%;border-collapse:collapse;table-layout:fixed}
+      #duesPrintSheet th,#duesPrintSheet td{border:1px solid #888;padding:.75mm 1.1mm;font-size:7.8pt;text-align:left;vertical-align:middle;word-break:break-word}
+      #duesPrintSheet th{background:#e9e9e9;font-weight:800;color:#111}
+      #duesPrintSheet td.c{text-align:center}
+      #duesPrintSheet td.num{text-align:right;font-variant-numeric:tabular-nums}
+      #duesPrintSheet tr.tot td{font-weight:800;background:#f0f0f0}
+      #duesPrintSheet table.pr-kpi td{font-size:9.5pt}
+      #duesPrintSheet .dues-pr-foot{margin:2.2mm 0 0;font-size:7.5pt;color:#333;line-height:1.45}
+    }
+  </style>
 </head>
 <body class="bg-[#F8F9FA] text-gray-900 dark:bg-[#0F1115] dark:text-gray-100 selection:bg-gray-900 selection:text-white dark:selection:bg-gray-100 dark:selection:text-gray-900 transition-colors duration-150">
   <div id="root"></div>
+
+<!-- 배치3: 사용법 (React 밖 고정 DOM) -->
+<div id="b3-help-modal" hidden role="dialog" aria-modal="true" aria-labelledby="b3-help-title">
+  <div class="b3-modal-card">
+    <div class="b3-modal-head">
+      <h2 id="b3-help-title">회비·영수증 자동 정산기 사용법</h2>
+      <button type="button" class="b3-modal-x" id="b3-help-close" aria-label="사용법 닫기">✕</button>
+    </div>
+    <div class="b3-modal-body">
+      <div class="help-sec">
+        <h3>① 화면 구성</h3>
+        <ul>
+          <li>위쪽 <b>연도·기준월</b> 선택으로 그 해 장부를 봅니다. 탭은 <b>대시보드 · 회비 입금 · 지출·영수증</b>, 관리자 모드에서는 <b>회원 관리 · 설정</b>이 더 나옵니다.</li>
+          <li><b>대시보드</b>: 현재 잔액 · 전년도 이월 · 당해 입금 · 총 지출, 연말 마감정산표(12월 31일 기준), 월별 미납 현황을 한눈에 봅니다.</li>
+          <li><b>회비 입금</b>: 회원별 12개월 회비·찬조 입금을 월별 표로 채웁니다. <b>지출·영수증</b>: 지출을 기록하고 영수증 사진을 붙입니다(영수증 인쇄/새 창 가능).</li>
+        </ul>
+      </div>
+      <div class="help-sec">
+        <h3>② 관리자 PIN · 저장 위치</h3>
+        <ul>
+          <li>이 페이지는 스터디원 누구나 링크로 열람할 수 있고, <b>관리(O) 버튼 → 관리자 PIN</b>을 넣어야 입력·수정·삭제가 열립니다. 처음 PIN은 <code>설정 → 관리자 비밀번호(PIN)</code>에서 바꿀 수 있습니다.</li>
+          <li>장부는 이 브라우저 <code>localStorage</code>(<code>eunseong_ledger_v5</code>)에 저장되고, 같은 내용이 <b>Firestore 공유 장부</b>(<code>dues_ledger/main_state</code>)에 자동 저장되어 스터디원 모두가 같은 내용을 봅니다. 영수증 사진은 <code>dues_receipts</code>에 따로 올라갑니다.</li>
+          <li>화면 설정(다크 모드)은 <code>eunseong_theme</code>에 저장되고 새로고침해도 유지됩니다. Gemini API 키는 이 기기에만 저장됩니다.</li>
+        </ul>
+      </div>
+      <div class="help-sec">
+        <h3>③ 내보내기 · 인쇄</h3>
+        <ul>
+          <li><b>CSV 요약 · TXT 요약</b>(이 상단 도구 줄)은 지금 선택한 연도의 요약·월별·회원별·지출 내역을 내려받습니다.</li>
+          <li><b>JSON 백업</b>은 설정·회원·장부 전체를 파일로 보관합니다(설정 탭의 백업/복원과 같은 기능). <b>설정 → 외부로 자료 출력</b>의 <b>엑셀(.xlsx)</b>은 시트 5장으로 전체를 내보냅니다.</li>
+          <li><b>🖨 인쇄 / PDF</b>는 지금 연도의 요약을 A4 1장으로 인쇄합니다.</li>
+        </ul>
+      </div>
+      <div class="help-sec">
+        <h3>④ 한계 고지</h3>
+        <div class="help-note">이 정산기는 스터디 회비·지출을 기록하고 정산을 돕는 도구이며, 세무 신고·회계 감사를 대신하지 않습니다. 연말 마감 확정은 되돌릴 수 있는 범위가 제한되므로 백업(JSON·엑셀)을 먼저 받아 두세요. 회비·계좌 정보는 링크를 아는 사람에게 보이므로 외부 공개하지 마세요.</div>
+      </div>
+    </div>
+    <div class="b3-modal-foot"><button type="button" class="b3-ok" id="b3-help-ok">확인</button></div>
+  </div>
+</div>
+
+<!-- 배치3: A4 1장 요약 인쇄 시트 -->
+<div id="duesPrintSheet" aria-hidden="true">
+  <h1 id="duesPrTitle">회비·지출 장부 요약</h1>
+  <p class="dues-pr-meta" id="duesPrMeta"></p>
+  <div id="duesPrKpi"></div>
+  <h2>월별 수입·지출</h2>
+  <div id="duesPrMonthly"></div>
+  <h2>회원별 연간 납부 현황</h2>
+  <div id="duesPrMembers"></div>
+  <h2>지출 내역 (최근)</h2>
+  <div id="duesPrExpenses"></div>
+  <p class="dues-pr-foot">출처: 은성 스터디 회비·지출 장부 (dues-jh.web.app) · 회비 정산 기록 도구이며 세무 신고·회계 감사를 대신하지 않습니다.<br>금액 단위: 원 · 기준일 · 기준월은 위 머리말 참조.</p>
+</div>
 
   <script type="text/babel">
     const { useState, useEffect, useMemo, useRef, useCallback } = React;
@@ -2103,6 +2259,68 @@ ${recentExp || '- 내역 없음'}
         showToast('백업 파일이 다운로드되었습니다.', 'success');
       };
 
+      // =========================================================================
+      // 배치3 보완 — 사용법 · 인쇄 요약 · CSV/TXT 요약 내보내기
+      // =========================================================================
+      const b3today = () => {
+        const d = new Date();
+        const p = (n) => (n < 10 ? '0' : '') + n;
+        return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate());
+      };
+      const b3Snapshot = () => {
+        const lg = currentLedger || {};
+        const memberRows = members.map((m) => {
+          const months = (lg.depositsByMember || {})[m.name] || {};
+          const paid = Object.values(months).reduce((a, v) => a + Number(v || 0), 0);
+          return { name: m.name, status: m.status, hidden: !!m.hidden, paid };
+        });
+        const monthly = MONTHS.map((mo) => {
+          let mem = 0;
+          Object.values(lg.depositsByMember || {}).forEach((ms) => { mem += Number((ms || {})[mo] || 0); });
+          const other = Number((lg.otherDeposits || {})[mo] || 0);
+          const exp = (lg.expenses || [])
+            .filter((e) => Number(String(e.date || '').slice(5, 7)) === mo)
+            .reduce((a, e) => a + Number(e.amount || 0), 0);
+          return { month: mo, member: mem, other, expense: exp };
+        });
+        const expenses = (lg.expenses || [])
+          .slice()
+          .sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
+        const catTotals = {};
+        (lg.expenses || []).forEach((e) => {
+          const c = e.category || '기타';
+          catTotals[c] = (catTotals[c] || 0) + Number(e.amount || 0);
+        });
+        return {
+          today: b3today(), year: selectedYear, month: selectedMonth,
+          studyName: settings.studyName || '은성 스터디',
+          monthlyFee: settings.monthlyFee,
+          closingCaption, isClosed: !!(selectedCloseRow && selectedCloseRow.isClosed),
+          carryIn: carryOverBalance, memberDeposit: yearSummary.memberDeposit, otherDeposit: yearSummary.otherDeposit,
+          totalDeposit: yearSummary.totalDeposit, totalExpense: yearSummary.totalExpense,
+          netChange: yearSummary.netChange, closing: currentBalance,
+          members: memberRows, monthly,
+          expenses: expenses.slice(0, 8), expenseCount: (lg.expenses || []).length, catTotals
+        };
+      };
+      const handleOpenHelp = () => { if (window.DuesBatch3) window.DuesBatch3.openHelp(); };
+      const handlePrintSummary = () => {
+        try { if (window.DuesBatch3) window.DuesBatch3.build(b3Snapshot()); } catch (e) { console.warn(e); }
+        window.print();
+      };
+      const handleExportCsvSummary = () => {
+        if (!window.DuesBatch3) return;
+        const s = b3Snapshot();
+        window.DuesBatch3.download('은성스터디_회비요약_' + s.year + '_' + b3today() + '.csv', 'text/csv', '\ufeff' + window.DuesBatch3.csvText(s));
+        showToast('요약 CSV를 내려받았습니다.', 'success');
+      };
+      const handleExportTxtSummary = () => {
+        if (!window.DuesBatch3) return;
+        const s = b3Snapshot();
+        window.DuesBatch3.download('은성스터디_회비요약_' + s.year + '_' + b3today() + '.txt', 'text/plain', window.DuesBatch3.txtText(s));
+        showToast('요약 TXT를 내려받았습니다.', 'success');
+      };
+
       const handleImportJson = (e) => {
         const file = e.target.files?.[0];
         if (!file) return;
@@ -3213,6 +3431,24 @@ ${recentExp || '- 내역 없음'}
                     <span>{isAdmin ? '잠금' : '관리'}</span>
                   </button>
                 </div>
+              </div>
+
+              {/* 배치3: 도구 버튼 */}
+              <div className="b3-tools" role="group" aria-label="도구">
+                <button type="button" className="b3-tbtn" id="btnHelp" onClick={handleOpenHelp}>📖 사용법</button>
+                <button
+                  type="button"
+                  className="b3-tbtn"
+                  id="btnTheme"
+                  aria-pressed={theme === 'dark'}
+                  onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
+                >
+                  {theme === 'dark' ? '☀️ 라이트' : '🌙 다크'}
+                </button>
+                <button type="button" className="b3-tbtn" id="btnPrint" onClick={handlePrintSummary}>🖨 인쇄 / PDF</button>
+                <button type="button" className="b3-tbtn" id="btnExportCsv" onClick={handleExportCsvSummary}>⇩ CSV 요약</button>
+                <button type="button" className="b3-tbtn" id="btnExportTxt" onClick={handleExportTxtSummary}>⇩ TXT 요약</button>
+                <button type="button" className="b3-tbtn" id="btnExportJson" onClick={handleExportJson}>⇩ JSON 백업</button>
               </div>
 
               {/* 하단 탭 바 */}
@@ -4547,6 +4783,166 @@ ${recentExp || '- 내역 없음'}
 
     const root = ReactDOM.createRoot(document.getElementById('root'));
     root.render(<App />);
+  </script>
+
+  <!-- 배치3: 사용법 모달 · A4 요약 시트 · CSV/TXT 요약 도우미 (React 밖) -->
+  <script>
+    (function () {
+      'use strict';
+      var $ = function (id) { return document.getElementById(id); };
+      var modal = $('b3-help-modal');
+
+      function escHtml(s) {
+        return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) {
+          return {'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c];
+        });
+      }
+      function escCsv(v) {
+        var s = String(v == null ? '' : v);
+        return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+      }
+      function won(n) { return Number(n || 0).toLocaleString('ko-KR'); }
+      var STATUS_KO = { active: '활동', exempt: '면제', withdrawn: '탈퇴' };
+
+      function openHelp() {
+        modal.hidden = false;
+        document.body.style.overflow = 'hidden';
+        $('b3-help-ok').focus();
+      }
+      function closeHelp() {
+        modal.hidden = true;
+        document.body.style.overflow = '';
+      }
+      $('b3-help-close').addEventListener('click', closeHelp);
+      $('b3-help-ok').addEventListener('click', closeHelp);
+      modal.addEventListener('click', function (ev) { if (ev.target === modal) closeHelp(); });
+      document.addEventListener('keydown', function (ev) {
+        if (ev.key === 'Escape' && !modal.hidden) { ev.preventDefault(); ev.stopPropagation(); closeHelp(); }
+      }, true);
+
+      function download(name, mime, text) {
+        var blob = new Blob([text], { type: mime + ';charset=utf-8' });
+        var url = URL.createObjectURL(blob);
+        var a = document.createElement('a');
+        a.href = url;
+        a.download = name;
+        document.body.appendChild(a);
+        a.click();
+        setTimeout(function () { URL.revokeObjectURL(url); a.remove(); }, 500);
+      }
+
+      function build(s) {
+        $('duesPrTitle').textContent = (s.studyName || '은성 스터디') + ' 회비·지출 장부 · ' + s.year + '년 요약';
+        $('duesPrMeta').textContent = '기준일 ' + s.today + ' · 기준월 ' + s.year + '년 ' + s.month + '월 · 마감 상태: ' +
+          s.closingCaption + ' · 월 회비 기준 ' + won(s.monthlyFee) + '원';
+
+        $('duesPrKpi').innerHTML =
+          '<table class="pr-kpi"><colgroup><col style="width:25%"><col style="width:25%"><col style="width:25%"><col style="width:25%"></colgroup>' +
+          '<tr><th>전년도 이월</th><th>' + s.year + '년 당해 입금</th><th>' + s.year + '년 총 지출</th><th>잔액 (' + escHtml(s.closingCaption) + ')</th></tr>' +
+          '<tr><td class="num"><b>' + won(s.carryIn) + '원</b></td><td class="num"><b>' + won(s.totalDeposit) + '원</b><br>(회비 ' +
+          won(s.memberDeposit) + ' · 기타 ' + won(s.otherDeposit) + ')</td><td class="num"><b>' + won(s.totalExpense) + '원</b></td>' +
+          '<td class="num"><b>' + won(s.closing) + '원</b></td></tr></table>';
+
+        var mh = '<table><colgroup><col style="width:10%"><col style="width:26%"><col style="width:20%"><col style="width:20%"><col style="width:24%"></colgroup>' +
+          '<tr><th>월</th><th>회비 입금</th><th>기타 입금</th><th>지출</th><th>월 순증</th></tr>';
+        s.monthly.forEach(function (m) {
+          mh += '<tr><td class="c">' + m.month + '월</td><td class="num">' + won(m.member) + '</td><td class="num">' + won(m.other) +
+            '</td><td class="num">' + won(m.expense) + '</td><td class="num">' + won(m.member + m.other - m.expense) + '</td></tr>';
+        });
+        mh += '<tr class="tot"><td class="c">합계</td><td class="num">' + won(s.memberDeposit) + '</td><td class="num">' + won(s.otherDeposit) +
+          '</td><td class="num">' + won(s.totalExpense) + '</td><td class="num">' + won(s.netChange) + '</td></tr></table>';
+        $('duesPrMonthly').innerHTML = mh;
+
+        var list = (s.members || []).filter(function (m) { return !m.hidden; });
+        var half = Math.ceil(list.length / 2);
+        var mem = '<table><colgroup><col style="width:5%"><col style="width:16%"><col style="width:9%"><col style="width:20%">' +
+          '<col style="width:5%"><col style="width:16%"><col style="width:9%"><col style="width:20%"></colgroup>' +
+          '<tr><th>#</th><th>회원</th><th>구분</th><th>연간 납부</th><th>#</th><th>회원</th><th>구분</th><th>연간 납부</th></tr>';
+        for (var i = 0; i < half; i++) {
+          var a = list[i];
+          var b = list[i + half];
+          mem += '<tr><td class="c">' + (i + 1) + '</td><td>' + escHtml(a.name) + '</td><td class="c">' + (STATUS_KO[a.status] || '기타') +
+            '</td><td class="num">' + won(a.paid) + '</td>';
+          if (b) {
+            mem += '<td class="c">' + (i + half + 1) + '</td><td>' + escHtml(b.name) + '</td><td class="c">' + (STATUS_KO[b.status] || '기타') +
+              '</td><td class="num">' + won(b.paid) + '</td>';
+          } else {
+            mem += '<td></td><td></td><td></td><td></td>';
+          }
+          mem += '</tr>';
+        }
+        mem += '</table>';
+        $('duesPrMembers').innerHTML = mem;
+
+        var exp = s.expenses || [];
+        var eh = '<table><colgroup><col style="width:16%"><col style="width:16%"><col style="width:40%"><col style="width:28%"></colgroup>' +
+          '<tr><th>일자</th><th>분류</th><th>사용처</th><th>금액</th></tr>';
+        if (!exp.length) {
+          eh += '<tr><td colspan="4" class="c">지출 내역이 없습니다.</td></tr>';
+        }
+        exp.forEach(function (e) {
+          eh += '<tr><td class="c">' + escHtml(e.date || '-') + '</td><td>' + escHtml(e.category || '-') + '</td><td>' +
+            escHtml(e.vendor || '') + (e.memo ? ' · ' + escHtml(e.memo) : '') + '</td><td class="num">' + won(e.amount) + '</td></tr>';
+        });
+        eh += '</table>';
+        if (s.expenseCount > exp.length) {
+          eh += '<p style="margin:.8mm 0 0;font-size:7.5pt;color:#333">※ 전체 지출 ' + s.expenseCount + '건 중 최근 ' + exp.length + '건만 표시</p>';
+        }
+        $('duesPrExpenses').innerHTML = eh;
+      }
+
+      function csvText(s) {
+        var rows = [['구분', '항목', '값']];
+        [['요약', '모임명', s.studyName], ['요약', '연도', s.year], ['요약', '기준월', s.month],
+         ['요약', '마감 상태', s.closingCaption], ['요약', '전년도 이월', s.carryIn], ['요약', '회비 입금', s.memberDeposit],
+         ['요약', '기타 입금', s.otherDeposit], ['요약', '당해 입금 합계', s.totalDeposit], ['요약', '총 지출', s.totalExpense],
+         ['요약', '잔액', s.closing], ['요약', '기준일', s.today]
+        ].forEach(function (r) { rows.push(r); });
+        s.monthly.forEach(function (m) {
+          rows.push(['월별', m.month + '월 회비입금', m.member]);
+          rows.push(['월별', m.month + '월 기타입금', m.other]);
+          rows.push(['월별', m.month + '월 지출', m.expense]);
+        });
+        (s.members || []).forEach(function (m) {
+          rows.push(['회원', m.name + (m.hidden ? ' (숨김)' : ' · ' + (STATUS_KO[m.status] || '기타')), m.paid]);
+        });
+        s.expenses.forEach(function (e) {
+          rows.push(['지출', (e.date || '') + ' ' + (e.category || '') + ' ' + (e.vendor || '') + (e.memo ? ' ' + e.memo : ''), e.amount]);
+        });
+        return rows.map(function (r) { return r.map(escCsv).join(','); }).join('\r\n');
+      }
+
+      function txtText(s) {
+        var t = '[' + (s.studyName || '은성 스터디') + ' 회비·지출 장부 요약]\n';
+        t += '기준일: ' + s.today + ' · 기준월: ' + s.year + '년 ' + s.month + '월 · 마감 상태: ' + s.closingCaption + '\n';
+        t += '---------------------------------------\n';
+        t += '전년도 이월: ' + won(s.carryIn) + '원\n';
+        t += s.year + '년 회비 입금: ' + won(s.memberDeposit) + '원 / 기타 입금: ' + won(s.otherDeposit) + '원 / 당해 입금 합계: ' + won(s.totalDeposit) + '원\n';
+        t += s.year + '년 총 지출: ' + won(s.totalExpense) + '원\n';
+        t += '잔액 (' + s.closingCaption + '): ' + won(s.closing) + '원\n';
+        t += '---------------------------------------\n[월별 수입·지출]\n';
+        s.monthly.forEach(function (m) {
+          t += '  ' + m.month + '월: 회비 ' + won(m.member) + ' / 기타 ' + won(m.other) + ' / 지출 ' + won(m.expense) + ' / 순증 ' + won(m.member + m.other - m.expense) + '\n';
+        });
+        t += '---------------------------------------\n[회원별 연간 납부]\n';
+        (s.members || []).forEach(function (m) {
+          t += '  ' + m.name + ' (' + (STATUS_KO[m.status] || '기타') + (m.hidden ? ' · 숨김' : '') + '): ' + won(m.paid) + '원\n';
+        });
+        t += '---------------------------------------\n[지출 내역 최근 ' + s.expenses.length + '건 / 전체 ' + s.expenseCount + '건]\n';
+        s.expenses.forEach(function (e) {
+          t += '  ' + (e.date || '-') + ' · ' + (e.category || '-') + ' · ' + (e.vendor || '') + (e.memo ? ' · ' + e.memo : '') + ' · ' + won(e.amount) + '원\n';
+        });
+        var cats = Object.keys(s.catTotals || {}).sort(function (a, b) { return s.catTotals[b] - s.catTotals[a]; });
+        if (cats.length) {
+          t += '---------------------------------------\n[분류별 지출 합계]\n';
+          cats.forEach(function (c) { t += '  ' + c + ': ' + won(s.catTotals[c]) + '원\n'; });
+        }
+        t += '---------------------------------------\n※ 회비 정산 기록 도구이며 세무 신고·회계 감사를 대신하지 않습니다.\n';
+        return t;
+      }
+
+      window.DuesBatch3 = { openHelp: openHelp, closeHelp: closeHelp, build: build, csvText: csvText, txtText: txtText, download: download };
+    })();
   </script>
 
   <!-- 서비스 워커: 화면은 열 때마다 서버 최신본, 장부·영수증 데이터(Firestore)는 그대로 -->
