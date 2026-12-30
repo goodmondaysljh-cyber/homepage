@@ -20,7 +20,7 @@
    - /homepage/ 루트와 다른 하위 앱은 scope 밖이라 관여하지 않는다.
    - 예전 SW 처럼 다른 앱의 캐시를 지우지 않는다 — 지울 때도 card- 접두사만 지운다.
    ========================================================================== */
-const VERSION = 'card-v2';
+const VERSION = 'card-v3';
 const PAGES = VERSION + '-pages';
 const STATIC = VERSION + '-static';
 const SCOPE_PATH = '/homepage/card-studio/';

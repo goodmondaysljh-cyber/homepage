@@ -15,7 +15,7 @@
    - Gemini(generativelanguage.googleapis.com) 등 API 요청은 그대로 네트워크로 통과시킨다.
    - 마이크(getUserMedia)는 SW와 무관하다.
    ========================================================================== */
-const VERSION = 'lecture-v1';
+const VERSION = 'lecture-v2';
 const PAGES = VERSION + '-pages';
 const STATIC = VERSION + '-static';
 

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ko">
+<html lang="ko" data-theme="light">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -73,9 +73,197 @@
       .svn-text-large .sm\:text-3xl { font-size: 2.1rem; }
     }
   </style>
+
+  <!-- ===== 배치4 보완: 떠 있는 도구 막대 · 사용법 모달 · 다크 테마 · A4 1장 요약 인쇄 ===== -->
+  <style id="b4-css">
+  #b4-tools{position:fixed;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:60;display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;max-width:calc(100vw - 24px);}
+  .b4-tool{display:inline-flex;align-items:center;gap:4px;min-height:44px;min-width:44px;justify-content:center;padding:0 12px;border-radius:999px;border:1px solid #d8d8d4;background:rgba(255,255,255,.96);color:#37352F;font-size:12.5px;font-weight:700;cursor:pointer;box-shadow:0 6px 18px -8px rgba(15,23,42,.35);white-space:nowrap;font-family:inherit;}
+  .b4-tool:focus-visible{outline:2px solid #2383E2;outline-offset:2px;}
+  @media(max-width:560px){ .b4-tool-label{display:none} .b4-tool{padding:0 8px} }
+  .b4-modal{position:fixed;inset:0;z-index:70;display:flex;align-items:center;justify-content:center;background:rgba(8,15,28,.55);padding:16px;}
+  .b4-modal[hidden]{display:none !important;}
+  .b4-modal-card{width:min(680px,100%);max-height:88vh;display:flex;flex-direction:column;background:#fff;color:#37352F;border:1px solid #e3e3e0;border-radius:16px;box-shadow:0 24px 60px rgba(2,8,20,.4);overflow:hidden;}
+  .b4-modal-head{display:flex;align-items:center;gap:10px;padding:13px 16px;border-bottom:1px solid #e9e9e7;flex:none;}
+  .b4-modal-head h2{margin:0;font-size:16px;font-weight:800;flex:1;min-width:0;}
+  .b4-modal-x{border:0;background:transparent;font-size:17px;color:#787774;min-width:44px;min-height:44px;border-radius:10px;cursor:pointer;}
+  .b4-modal-body{padding:14px 16px;overflow-y:auto;flex:1 1 auto;display:grid;gap:13px;}
+  .b4-sec h3{margin:0 0 5px;font-size:13.5px;font-weight:800;}
+  .b4-sec ul{margin:0;padding-left:18px;display:grid;gap:4px;font-size:12.5px;line-height:1.65;color:#5A5852;}
+  .b4-sec code{font-size:11.5px;background:#F7F7F5;border:1px solid #E9E9E7;color:#37352F;padding:0 5px;border-radius:5px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;}
+  .b4-note{border:1px solid #E7D9A8;background:#FBF3DB;color:#5A4210;border-radius:10px;padding:10px 12px;font-size:12px;line-height:1.6;font-weight:600;}
+  .b4-modal-foot{display:flex;justify-content:flex-end;padding:11px 16px;border-top:1px solid #e9e9e7;flex:none;}
+  .b4-ok{min-height:44px;padding:0 20px;border-radius:10px;border:1px solid #2383E2;background:#2383E2;color:#fff;font-size:13.5px;font-weight:700;cursor:pointer;}
+  @media(max-width:600px){ .b4-modal{padding:0;align-items:flex-end} .b4-modal-card{width:100%;max-height:92dvh;border-radius:16px 16px 0 0} }
+  /* 다크 테마 */
+  html[data-theme="dark"]{color-scheme:dark;}
+  html[data-theme="dark"] body{background-color:#191a1c !important;color:#e8e8e4;}
+  html[data-theme="dark"] .b4-tool{background:rgba(31,33,36,.96);border-color:#3b3e45;color:#e8e8e4;}
+  html[data-theme="dark"] .b4-modal-card{background:#1f2124;color:#e8e8e4;border-color:#33363c;}
+  html[data-theme="dark"] .b4-modal-head{border-bottom-color:#33363c;}
+  html[data-theme="dark"] .b4-modal-foot{border-top-color:#33363c;}
+  html[data-theme="dark"] .b4-modal-x{color:#a6a6a0;}
+  html[data-theme="dark"] .b4-sec ul{color:#c9c9c3;}
+  html[data-theme="dark"] .b4-sec code{background:#26282c;border-color:#33363c;color:#e8e8e4;}
+  html[data-theme="dark"] .b4-note{background:#3a3218;border-color:#6c5b2c;color:#f0d693;}
+  html[data-theme="dark"] ::-webkit-scrollbar-thumb{background:#3a3d44;}
+  @media print{
+    @page{size:A4 portrait;margin:10mm;}
+    html,body{background:#fff !important;color:#000 !important;}
+    body>*{display:none !important;}
+    body>#b4PrintSheet{display:block !important;font-family:"Malgun Gothic","Apple SD Gothic Neo","Noto Sans KR",sans-serif;color:#111;font-size:8.6pt;line-height:1.42;}
+    #b4PrintSheet h1{margin:0 0 1mm;font-size:15pt;font-weight:800;color:#000;}
+    #b4PrintSheet .pr-meta{margin:0 0 2.4mm;font-size:8pt;color:#222;}
+    #b4PrintSheet h2{margin:3mm 0 1.2mm;font-size:10.5pt;font-weight:800;color:#000;border-bottom:1.2pt solid #444;padding-bottom:.5mm;}
+    #b4PrintSheet table{width:100%;border-collapse:collapse;table-layout:fixed;}
+    #b4PrintSheet th,#b4PrintSheet td{border:.6pt solid #777;padding:.9mm 1.2mm;font-size:7.9pt;text-align:left;vertical-align:middle;word-break:break-word;color:#111;}
+    #b4PrintSheet th{background:#d3d9e1;font-weight:800;color:#000;}
+    #b4PrintSheet td.c,#b4PrintSheet th.c{text-align:center;}
+    #b4PrintSheet .pr-kpi{display:grid;grid-template-columns:repeat(4,1fr);gap:2mm;margin:1.5mm 0 1mm;}
+    #b4PrintSheet .pr-kpi>div{border:.6pt solid #888;border-left:2pt solid #333;border-radius:1mm;padding:1.4mm 1.8mm;}
+    #b4PrintSheet .pr-kpi b{display:block;font-size:7pt;font-weight:700;color:#333;}
+    #b4PrintSheet .pr-kpi span{display:block;font-size:10.5pt;font-weight:800;margin-top:.3mm;}
+    #b4PrintSheet .pr-foot{margin:2.6mm 0 0;font-size:7.4pt;color:#222;line-height:1.5;}
+  }
+html[data-theme="dark"] .bg-white{background-color:#1f2124}
+html[data-theme="dark"] .bg-white\/95{background-color:rgba(31,33,36,.95)}
+html[data-theme="dark"] .bg-white\/80{background-color:rgba(31,33,36,.86)}
+html[data-theme="dark"] .bg-white\/70{background-color:rgba(31,33,36,.72)}
+html[data-theme="dark"] .bg-\[\#F7F7F5\]{background-color:#26282c}
+html[data-theme="dark"] .bg-\[\#F7F7F5\]\/60{background-color:rgba(38,40,44,.6)}
+html[data-theme="dark"] .bg-\[\#FBFBFA\]{background-color:#222428}
+html[data-theme="dark"] .bg-\[\#F1F1EF\]{background-color:#2a2c31}
+html[data-theme="dark"] .bg-\[\#EFEFED\]{background-color:#303338}
+html[data-theme="dark"] .bg-\[\#E9E9E7\]{background-color:#363940}
+html[data-theme="dark"] .bg-\[\#E2E2DF\]{background-color:#3e4148}
+html[data-theme="dark"] .bg-\[\#C7C7C4\]{background-color:#4c4f57}
+html[data-theme="dark"] .bg-\[\#D3D3D0\]{background-color:#494c54}
+html[data-theme="dark"] .bg-\[\#37352F\]{background-color:#3a3d44}
+html[data-theme="dark"] .bg-\[\#2383E2\]{background-color:#2f6fd0}
+html[data-theme="dark"] .bg-\[\#E03E3E\]{background-color:#b93a3a}
+html[data-theme="dark"] .bg-\[\#8A6116\]{background-color:#6a4a12}
+html[data-theme="dark"] .bg-\[\#D9730D\]{background-color:#b35f0b}
+html[data-theme="dark"] .bg-\[\#FBF3DB\]{background-color:#3a3218}
+html[data-theme="dark"] .bg-\[\#EBF4FC\]{background-color:#1e3149}
+html[data-theme="dark"] .bg-emerald-50{background-color:#15332b}
+html[data-theme="dark"] .bg-rose-50{background-color:#3d1d24}
+html[data-theme="dark"] .bg-blue-50{background-color:#1c2f4a}
+html[data-theme="dark"] .text-\[\#37352F\]{color:#e8e8e4}
+html[data-theme="dark"] .text-\[\#5A5852\]{color:#c9c9c3}
+html[data-theme="dark"] .text-\[\#787774\]{color:#a6a6a0}
+html[data-theme="dark"] .text-\[\#9B9A97\]{color:#9a9a94}
+html[data-theme="dark"] .text-\[\#D3D3D0\]{color:#6f7176}
+html[data-theme="dark"] .text-\[\#2383E2\]{color:#74aef5}
+html[data-theme="dark"] .text-\[\#1B6EC2\]{color:#82b6f8}
+html[data-theme="dark"] .text-\[\#8A6116\]{color:#e6bd6a}
+html[data-theme="dark"] .text-\[\#E03E3E\]{color:#f08f8f}
+html[data-theme="dark"] .text-emerald-600{color:#4ade80}
+html[data-theme="dark"] .text-emerald-700{color:#6ee7a8}
+html[data-theme="dark"] .text-emerald-800{color:#a7f3cf}
+html[data-theme="dark"] .text-rose-800{color:#f5b1bd}
+html[data-theme="dark"] .text-rose-900{color:#fbc7d0}
+html[data-theme="dark"] .border-\[\#E9E9E7\]{border-color:#33363c}
+html[data-theme="dark"] .border-\[\#F1F1EF\]{border-color:#2c2f34}
+html[data-theme="dark"] .border-\[\#D3D3D0\]{border-color:#4a4d55}
+html[data-theme="dark"] .border-\[\#37352F\]{border-color:#b0b0aa}
+html[data-theme="dark"] .border-\[\#2383E2\]{border-color:#74aef5}
+html[data-theme="dark"] .border-\[\#E7D9A8\]{border-color:#6c5b2c}
+html[data-theme="dark"] .border-white{border-color:#2c2f34}
+html[data-theme="dark"] .divide-\[\#F1F1EF\]{border-color:#2c2f34}
+html[data-theme="dark"] .hover\:bg-\[\#EFEFED\]:hover{background-color:#303338}
+html[data-theme="dark"] .hover\:bg-\[\#EFEFED\]\/70:hover{background-color:rgba(48,51,56,.7)}
+html[data-theme="dark"] .hover\:bg-\[\#F7F7F5\]:hover{background-color:#26282c}
+html[data-theme="dark"] .hover\:bg-\[\#F1F1EF\]:hover{background-color:#2a2c31}
+html[data-theme="dark"] .hover\:bg-\[\#E9E9E7\]:hover{background-color:#363940}
+html[data-theme="dark"] .hover\:bg-\[\#E2E2DF\]:hover{background-color:#3e4148}
+html[data-theme="dark"] .hover\:bg-\[\#E4E4E0\]:hover{background-color:#363940}
+html[data-theme="dark"] .hover\:bg-\[\#F7ECC8\]:hover{background-color:#3a3218}
+html[data-theme="dark"] .hover\:bg-\[\#1B6EC2\]:hover{background-color:#3a7ed2}
+html[data-theme="dark"] .hover\:bg-white\/70:hover{background-color:rgba(40,43,48,.7)}
+html[data-theme="dark"] .hover\:text-\[\#37352F\]:hover{color:#e8e8e4}
+html[data-theme="dark"] .hover\:text-\[\#2383E2\]:hover{color:#8cc0fa}
+html[data-theme="dark"] .hover\:text-\[\#5A5852\]:hover{color:#c9c9c3}
+html[data-theme="dark"] .hover\:text-\[\#E03E3E\]:hover{color:#f08f8f}
+html[data-theme="dark"] .hover\:border-\[\#37352F\]:hover{border-color:#b0b0aa}
+html[data-theme="dark"] .hover\:border-\[\#8A6116\]:hover{border-color:#e6bd6a}
+html[data-theme="dark"] .hover\:border-\[\#D9C68A\]:hover{border-color:#6c5b2c}
+html[data-theme="dark"] .focus\:bg-\[\#F7F7F5\]:focus{background-color:#26282c}
+html[data-theme="dark"] .focus\:bg-white:focus{background-color:#1f2124}
+html[data-theme="dark"] .focus\:border-\[\#37352F\]:focus{border-color:#b0b0aa}
+html[data-theme="dark"] .focus\:border-\[\#C7C7C4\]:focus{border-color:#55585f}
+html[data-theme="dark"] .placeholder\:text-\[\#9B9A97\]::placeholder{color:#8f8f89}
+html[data-theme="dark"] .placeholder\:text-\[\#D3D3D0\]::placeholder{color:#5b5e65}
+html[data-theme="dark"] .disabled\:bg-\[\#C7C7C4\]:disabled{background-color:#3e4148}
+html[data-theme="dark"] .disabled\:bg-\[\#E9E9E7\]:disabled{background-color:#2f3237}
+html[data-theme="dark"] .disabled\:text-\[\#9B9A97\]:disabled{color:#7c7c76}
+html[data-theme="dark"] .group:hover .group-hover\:text-\[\#2383E2\]{color:#8cc0fa}
+  </style>
 </head>
 <body class="antialiased selection:bg-[#D3E5EF] selection:text-[#37352F]">
   <div id="root"></div>
+
+  <!-- 배치4: 떠 있는 도구 막대 (React 앱 밖 · 다시 그려져도 사라지지 않는다) -->
+  <div id="b4-tools" role="group" aria-label="도움·보기·내보내기">
+    <button type="button" class="b4-tool" id="b4-btn-help" title="사용법" aria-label="사용법">📖<span class="b4-tool-label">사용법</span></button>
+    <button type="button" class="b4-tool" id="b4-btn-theme" title="다크 모드로 전환" aria-label="다크 모드 전환" aria-pressed="false">🌙<span class="b4-tool-label">다크</span></button>
+    <button type="button" class="b4-tool" id="b4-btn-print" title="A4 1장 요약 인쇄 / PDF" aria-label="A4 1장 요약 인쇄">🖨<span class="b4-tool-label">A4 요약</span></button>
+    <button type="button" class="b4-tool" id="b4-btn-json" title="최근 노트 요약 JSON 내려받기" aria-label="요약 JSON 내려받기">⇩<span class="b4-tool-label">JSON</span></button>
+  </div>
+
+  <!-- 배치4: 사용법 모달 -->
+  <div class="b4-modal" id="b4-help-modal" hidden role="dialog" aria-modal="true" aria-labelledby="b4-help-title">
+    <div class="b4-modal-card">
+      <div class="b4-modal-head">
+        <h2 id="b4-help-title">강의 녹음기 사용법</h2>
+        <button type="button" class="b4-modal-x" id="b4-help-close" aria-label="사용법 닫기">✕</button>
+      </div>
+      <div class="b4-modal-body">
+        <div class="b4-sec">
+          <h3>① 녹음하고 받아쓰기</h3>
+          <ul>
+            <li><b>🎙 녹음 시작</b>을 누르면 브라우저 음성인식으로 한국어·영어를 실시간으로 받아씁니다. 마이크가 없거나 막히면 <b>+ 샘플 발화</b>로 기능을 먼저 체험할 수 있습니다.</li>
+            <li><b>🔇 보이스 포커스</b>·<b>태그</b>·<b>🏛 경매 스터디 요약</b>·<b>✨ AI 심화 정리</b>로 강조점과 요약을 보강합니다.</li>
+            <li>녹음은 최대 3시간까지 이어지고, 녹음을 멈추면 노트가 자동으로 저장됩니다.</li>
+          </ul>
+        </div>
+        <div class="b4-sec">
+          <h3>② 노션형 요약 · 브리핑</h3>
+          <ul>
+            <li><b>노션 요약</b> 탭 — 한 줄 요약 · 핵심 요약 · 주제별 정리 · 결정 사항 · 할 일(To-Do)이 자동으로 정리됩니다.</li>
+            <li><b>실시간 스크립트</b> 탭 — 받아쓴 문장과 시각. <b>핵심 · 퀴즈</b> 탭에서 복습 퀴즈를 풉니다.</li>
+            <li><b>정리해서 읽어주기</b> — 요약·전체·핵심만 골라 여러 음성과 속도로 읽어 줍니다.</li>
+          </ul>
+        </div>
+        <div class="b4-sec">
+          <h3>③ 저장 위치 · 내보내기</h3>
+          <ul>
+            <li>노트(제목·스크립트·요약·오디오)는 이 브라우저의 <code>IndexedDB</code>(<code>SmartVoiceNoteDB_v1</code> · recordings)에만 저장됩니다. 서버로 보내지 않으며 계정도 없습니다.</li>
+            <li>화면 설정(글자 크기·음성·언어 등)은 <code>localStorage</code>(<code>svn_*</code>)에 저장됩니다. AI 요약에 넣는 개인 키도 이 브라우저에만 있고 화면·로그에 표시하지 않습니다.</li>
+            <li>상단 <b>내보내기</b>로 Markdown(.md)·텍스트(.txt)·오디오(.webm)를, <b>노션 복사</b>로 마크다운을 복사합니다.</li>
+            <li>화면 오른쪽 아래 <b>⇩ JSON</b>은 가장 최근 노트의 요약을 JSON으로, <b>🖨 A4 요약</b>은 1장 요약 인쇄/PDF입니다.</li>
+          </ul>
+        </div>
+        <div class="b4-sec">
+          <h3>④ 알아둘 한계</h3>
+          <div class="b4-note">음성인식·AI 요약은 기기·브라우저·인터넷 상태에 따라 정확도가 달라지며, 강의·회의의 공식 기록을 대신하지 않습니다. 자동 요약에는 오류가 있을 수 있으니 중요한 내용은 스크립트 원문과 함께 확인하세요. 노트는 이 브라우저에만 있으므로 기기를 바꾸면 내보내기 파일로 옮겨야 합니다.</div>
+        </div>
+      </div>
+      <div class="b4-modal-foot"><button type="button" class="b4-ok" id="b4-help-ok">확인</button></div>
+    </div>
+  </div>
+
+  <!-- 배치4: A4 1장 요약 인쇄 시트 -->
+  <div id="b4PrintSheet" aria-hidden="true">
+    <h1>강의 녹음기 · 노트 1장 요약</h1>
+    <p class="pr-meta" id="b4PrMeta"></p>
+    <div class="pr-kpi" id="b4PrKpi"></div>
+    <h2>한 줄 요약 · 핵심 요약</h2>
+    <div id="b4PrSummary"></div>
+    <h2>주제별 정리</h2>
+    <div id="b4PrSections"></div>
+    <h2>할 일 · 결정 사항</h2>
+    <div id="b4PrTodo"></div>
+    <p class="pr-foot" id="b4PrFoot"></p>
+  </div>
 
   <script type="text/babel">
     const { useState, useEffect, useRef, useCallback, useMemo } = React;
@@ -5920,6 +6108,232 @@ ${tagSummary || '(태그 없음)'}`;
         navigator.serviceWorker.register('./sw.js', { scope: './', updateViaCache: 'none' }).catch(function () {});
       });
     }
+  </script>
+  <script>
+  /* ==========================================================================
+     배치4 보완 — 사용법 모달 · 다크 테마 · A4 1장 요약 인쇄/PDF · 요약 JSON
+     · IndexedDB(SmartVoiceNoteDB_v1/recordings)는 읽기만 한다.
+     ========================================================================== */
+  (function () {
+    'use strict';
+    var THEME_KEY = 'svn_theme_v1';
+    var $ = function (id) { return document.getElementById(id); };
+    var modal = $('b4-help-modal'), btnHelp = $('b4-btn-help'), btnTheme = $('b4-btn-theme'),
+        btnPrint = $('b4-btn-print'), btnJson = $('b4-btn-json');
+
+    function esc(s) {
+      return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) {
+        return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c];
+      });
+    }
+    function today() {
+      var d = new Date();
+      var p = function (n) { return (n < 10 ? '0' : '') + n; };
+      return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate());
+    }
+    function clip(s, n) { s = String(s == null ? '' : s).replace(/\s+/g, ' ').trim(); return s.length > n ? s.slice(0, n) + '…' : s; }
+    function fmtDur(sec) {
+      sec = Math.max(0, Math.round(Number(sec) || 0));
+      var h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), s = sec % 60;
+      var p = function (n) { return (n < 10 ? '0' : '') + n; };
+      return p(h) + ':' + p(m) + ':' + p(s);
+    }
+    function download(name, mime, text) {
+      var blob = new Blob([text], { type: mime + ';charset=utf-8' });
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement('a');
+      a.href = url; a.download = name;
+      document.body.appendChild(a); a.click();
+      setTimeout(function () { URL.revokeObjectURL(url); a.remove(); }, 500);
+    }
+
+    /* ---------- 다크 테마 ---------- */
+    function applyTheme(t) {
+      var dark = t === 'dark';
+      document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
+      if (btnTheme) {
+        btnTheme.setAttribute('aria-pressed', dark ? 'true' : 'false');
+        btnTheme.title = dark ? '라이트 모드로 전환' : '다크 모드로 전환';
+      }
+    }
+    var savedTheme = 'light';
+    try { savedTheme = localStorage.getItem(THEME_KEY) === 'dark' ? 'dark' : 'light'; } catch (e) {}
+    applyTheme(savedTheme);
+    if (btnTheme) btnTheme.addEventListener('click', function () {
+      var next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+      applyTheme(next);
+      try { localStorage.setItem(THEME_KEY, next); } catch (e) {}
+    });
+
+    /* ---------- 사용법 모달 ---------- */
+    function openHelp() { modal.hidden = false; document.body.style.overflow = 'hidden'; var ok = $('b4-help-ok'); if (ok) ok.focus(); }
+    function closeHelp() { modal.hidden = true; document.body.style.overflow = ''; if (btnHelp) btnHelp.focus(); }
+    if (btnHelp) btnHelp.addEventListener('click', openHelp);
+    var hx = $('b4-help-close'), hok = $('b4-help-ok');
+    if (hx) hx.addEventListener('click', closeHelp);
+    if (hok) hok.addEventListener('click', closeHelp);
+    if (modal) modal.addEventListener('click', function (ev) { if (ev.target === modal) closeHelp(); });
+    document.addEventListener('keydown', function (ev) {
+      if (ev.key === 'Escape' && modal && !modal.hidden) { ev.preventDefault(); ev.stopPropagation(); closeHelp(); }
+    }, true);
+
+    /* ---------- 최근 노트 읽기 (IndexedDB · 읽기 전용) ---------- */
+    function readLatestNote() {
+      return new Promise(function (resolve) {
+        try {
+          var req = indexedDB.open('SmartVoiceNoteDB_v1', 1);
+          req.onupgradeneeded = function (e) {
+            var db = e.target.result;
+            if (!db.objectStoreNames.contains('recordings')) db.createObjectStore('recordings', { keyPath: 'id' });
+          };
+          req.onerror = function () { resolve(null); };
+          req.onsuccess = function () {
+            var db = req.result;
+            try {
+              if (!db.objectStoreNames.contains('recordings')) { resolve(null); return; }
+              var tx = db.transaction('recordings', 'readonly');
+              var get = tx.objectStore('recordings').getAll();
+              get.onsuccess = function () {
+                var list = get.result || [];
+                list.sort(function (a, b) { return new Date(b.createdAt) - new Date(a.createdAt); });
+                resolve(list.length ? list[0] : null);
+              };
+              get.onerror = function () { resolve(null); };
+            } catch (e) { resolve(null); }
+          };
+        } catch (e) { resolve(null); }
+      });
+    }
+
+    function noteView(rec) {
+      var ai = (rec && rec.aiAnalysis) || {};
+      var transcript = Array.isArray(rec && rec.transcript) ? rec.transcript : [];
+      var tags = Array.isArray(rec && rec.tags) ? rec.tags : [];
+      var summary = Array.isArray(ai.summary) ? ai.summary : [];
+      var sections = Array.isArray(ai.sections) ? ai.sections : [];
+      var decisions = Array.isArray(ai.decisions) ? ai.decisions : [];
+      var actions = Array.isArray(ai.actionItems) ? ai.actionItems : [];
+      var lines = [];
+      transcript.forEach(function (t) { if (t && t.text) lines.push(String(t.text)); });
+      return {
+        rec: rec || {}, ai: ai, transcript: transcript, tags: tags, summary: summary, sections: sections,
+        decisions: decisions, actions: actions,
+        title: (rec && rec.title) || '제목 없는 노트',
+        created: (rec && rec.createdAt) ? String(rec.createdAt).slice(0, 10) : '—',
+        dur: rec ? rec.durationSec : 0,
+        lineCount: transcript.length, charCount: lines.join(' ').length, tagCount: tags.length
+      };
+    }
+
+    function buildPrintSheet() {
+      return readLatestNote().then(function (rec) {
+        var v = noteView(rec);
+        $('b4PrMeta').textContent = '기준일 ' + today() + ' · 노트: ' + v.title + ' (' + v.created + ')' +
+          ' · 저장 위치 IndexedDB SmartVoiceNoteDB_v1/recordings · 가장 최근에 저장된 노트 1개 기준';
+        $('b4PrKpi').innerHTML =
+          '<div><b>녹음 시간</b><span>' + esc(fmtDur(v.dur)) + '</span></div>' +
+          '<div><b>스크립트 문장</b><span>' + v.lineCount + '개</span></div>' +
+          '<div><b>스크립트 글자</b><span>' + v.charCount.toLocaleString('ko-KR') + '자</span></div>' +
+          '<div><b>태그</b><span>' + v.tagCount + '개</span></div>';
+
+        var sum = '';
+        if (!rec) {
+          sum = '<table><tbody><tr><td class="c">저장된 녹음 노트가 아직 없습니다. 녹음을 시작하거나 + 샘플 발화로 체험한 뒤 다시 인쇄해 주세요.</td></tr></tbody></table>';
+          $('b4PrSummary').innerHTML = sum;
+          $('b4PrSections').innerHTML = '<table><tbody><tr><td class="c">—</td></tr></tbody></table>';
+          $('b4PrTodo').innerHTML = '<table><tbody><tr><td class="c">—</td></tr></tbody></table>';
+        } else {
+          sum = '<table><colgroup><col style="width:14%"><col style="width:86%"></colgroup><tbody>';
+          if (v.ai.oneLineSummary) sum += '<tr><th>한 줄 요약</th><td>' + esc(clip(v.ai.oneLineSummary, 220)) + '</td></tr>';
+          if (v.summary.length) {
+            var sHtml = v.summary.slice(0, 4).map(function (s, i) { return (i + 1) + '. ' + esc(clip(s, 150)); }).join('<br>');
+            sum += '<tr><th>핵심 요약</th><td>' + sHtml + '</td></tr>';
+          }
+          if (!v.ai.oneLineSummary && !v.summary.length) {
+            sum += '<tr><th>요약</th><td>' + esc(clip(v.transcript.slice(0, 3).map(function (t) { return t.text; }).join(' '), 260) || '스크립트/요약이 비어 있습니다.') + '</td></tr>';
+          }
+          sum += '</tbody></table>';
+          $('b4PrSummary').innerHTML = sum;
+
+          var sec = '<table><colgroup><col style="width:18%"><col style="width:82%"></colgroup><thead><tr><th>구분</th><th>내용</th></tr></thead><tbody>';
+          if (v.sections.length) {
+            v.sections.slice(0, 4).forEach(function (s) {
+              var items = (s.items || []).slice(0, 3).map(function (it) { return esc(clip(it.text || it, 120)); }).join('<br>');
+              sec += '<tr><td>' + esc(s.heading || '주제') + '</td><td>' + items + '</td></tr>';
+            });
+          } else {
+            sec += '<tr><td colspan="2" class="c">주제별 정리 항목이 없습니다.</td></tr>';
+          }
+          sec += '</tbody></table>';
+          $('b4PrSections').innerHTML = sec;
+
+          var todo = '<table><colgroup><col style="width:8%"><col style="width:62%"><col style="width:14%"><col style="width:16%"></colgroup>' +
+            '<thead><tr><th class="c">No</th><th>할 일</th><th>담당</th><th>기한</th></tr></thead><tbody>';
+          if (v.actions.length) {
+            v.actions.slice(0, 6).forEach(function (a, i) {
+              todo += '<tr><td class="c">' + (i + 1) + '</td><td>' + esc(clip(a.task, 110)) + '</td><td>' + esc(a.owner || '—') + '</td><td>' + esc(a.due || '—') + '</td></tr>';
+            });
+          } else {
+            todo += '<tr><td colspan="4" class="c">추출된 할 일이 없습니다.</td></tr>';
+          }
+          if (v.decisions.length) {
+            todo += '<tr><td class="c">결정</td><td colspan="3">' + v.decisions.slice(0, 5).map(function (d) { return esc(clip(d, 120)); }).join('<br>') + '</td></tr>';
+          }
+          todo += '</tbody></table>';
+          $('b4PrTodo').innerHTML = todo;
+        }
+
+        $('b4PrFoot').textContent = '출처: 강의 녹음기 (lecture-jh.web.app) · 받아쓰기·자동 요약은 기기·브라우저·인터넷 상태에 따라 정확도가 달라지며 공식 기록을 대신하지 않습니다. ' +
+          '중요한 내용은 스크립트 원문과 함께 확인하세요. 노트는 이 브라우저(IndexedDB)에만 저장됩니다.';
+      });
+    }
+
+    if (btnPrint) btnPrint.addEventListener('click', function () {
+      buildPrintSheet().then(function () { window.print(); });
+    });
+
+    /* ---------- 요약 JSON (최근 노트 1개 · 오디오 원본 제외) ---------- */
+    function noteJson(rec) {
+      if (!rec) return null;
+      return {
+        id: rec.id, title: rec.title, createdAt: rec.createdAt, durationSec: rec.durationSec,
+        mode: rec.mode || null, pdfFileName: rec.pdfFileName || null,
+        transcript: rec.transcript || [], tags: rec.tags || [],
+        aiAnalysis: rec.aiAnalysis || null, checkedTasks: rec.checkedTasks || null,
+        customTodos: rec.customTodos || null, speakers: rec.speakers || null
+      };
+    }
+    if (btnJson) btnJson.addEventListener('click', function () {
+      readLatestNote().then(function (rec) {
+        if (!rec) { b4Toast('저장된 녹음 노트가 없습니다. 먼저 녹음하고 저장해 주세요.'); return; }
+        var out = {
+          app: 'voice-note-lecture-recorder',
+          exportedAt: new Date().toISOString(),
+          note: noteJson(rec)
+        };
+        download('강의노트_요약_' + today() + '.json', 'application/json', JSON.stringify(out, null, 2));
+      });
+    });
+
+    function b4Toast(text) {
+      var el = document.getElementById('b4-toast');
+      if (!el) {
+        el = document.createElement('div');
+        el.id = 'b4-toast';
+        el.setAttribute('role', 'status');
+        el.style.cssText = 'position:fixed;left:50%;bottom:72px;transform:translateX(-50%);z-index:80;padding:9px 14px;border-radius:10px;font-size:12.5px;font-weight:700;box-shadow:0 10px 28px rgba(0,0,0,.35);max-width:90vw;text-align:center;';
+        document.body.appendChild(el);
+      }
+      el.textContent = text;
+      el.style.background = document.documentElement.getAttribute('data-theme') === 'dark' ? '#33363c' : '#37352F';
+      el.style.color = '#fff';
+      el.style.display = 'block';
+      clearTimeout(el._t);
+      el._t = setTimeout(function () { el.style.display = 'none'; }, 2600);
+    }
+
+    window.LectureBatch4 = { buildPrintSheet: buildPrintSheet, applyTheme: applyTheme, readLatestNote: readLatestNote };
+  })();
   </script>
 </body>
 </html>

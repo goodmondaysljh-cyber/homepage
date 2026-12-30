@@ -959,3 +959,39 @@ python3 -m http.server 8765
   python3 personal-homepage/verify_no_plaintext.py
   python3 personal-homepage/qa/batch3_live_verify.py
   ```
+
+## 배치4 — 보안·도구·콘텐츠 웹앱 6종 필수 기능 보완 (2026-12-30)
+
+정호 님이 12-30 21:40 KST 채팅 **`"진행해"`**로 비서실 웹앱 배치4(**보안·도구·콘텐츠 6종: `vault · card · lecture · jhopass · excelapp · ebooklab`**) 보완·재배포·비서실/아카이브 등록 최신화를 승인했습니다. 배치1~3과 같은 품질 기준(📖 사용법 · 다크/테마 · 🖨 A4 1장 요약 인쇄/PDF · 내보내기 · 한계 고지 · 모바일 390px)을 앱 성격에 맞게 선별해 채웠고, 빌드 → sw.js 범프 → Firebase Hosting 재배포 → 라이브 Playwright 검증 → `homepage-repo` 커밋·푸시까지 마쳤습니다. 원본·빌드·사이트·repo 사본 백업은 `backups/batch4_20261230/`(src·sites·vault·repo·data). **잠금/공개 상태 그대로**(vault = Firebase 이메일 로그인 + 간편 PIN·생체 잠금, card·jhopass·excelapp·ebooklab = AES-256-GCM 2겹 잠금 유지, lecture = 무료 공개 유지), 기존 저장 키·Firebase 동기화·계산식·`srcdoc` shim·PWA 구조 보존, 실데이터 무수정, 외부 CDN 추가 0건, 평문 비밀키·개인정보 0건. **vault 는 가장 보수적으로** — 사용법 · 보안 안내 모달만 추가하고 원문 모듈 스크립트(암호화·PIN·생체인증·계정·내보내기)는 한 글자도 바꾸지 않았습니다(백업 대비 diff: 추가 108줄 · 삭제/수정 0줄).
+
+### 앱별 보완 요약
+
+| 앱 | 주소 | 상태 | sw.js | 추가·보완 |
+|---|---|---|---|---|
+| Secure Vault (`vault`) | https://vault-jh.web.app/ | 로그인 게이트 유지(이메일 로그인 + 간편 PIN·생체 잠금) | `sv-shell-v3` · `sv-assets-v3` | 📖 **사용법 · 보안 안내** 모달(로그인 화면 · 간편 잠금 화면 · 보관함 상단 📖) — 시작하기(로그인·간편 PIN 4~6자리·5회 오입력 자동 로그아웃·자동 잠금 시점) / 계정 추가·찾기 / 저장·암호화 방식(AES-256-GCM · `vault_data` · `vault_data/vault_key` · PBKDF2-SHA256 PIN 해시) / .xlsx·CSV 가져오기·내보내기(평문 파일 주의) / 공용 기기 주의. **다크·인쇄·새 내보내기 없음(의도된 보수 적용)**. 모달 열린 동안 숫자 키패드 등 키 입력이 앱으로 새지 않게 캡처 단계 차단 |
+| 명함 스튜디오 CardCraft (`card`) | https://card-jh.web.app/ | 잠금 유지 | `card-root-v3` (+ repo 사본 `card-v3`) | 📖 사용법(명함 스튜디오 · 개인 로고 · 크기·용량 조정 및 전송 · 저장 위치 · 한계) · 🌙 다크 테마(`cardcraft_theme_v1`) · 🖨 A4 1장 제작 요약(명함 정보 / 면별 구성, 389px) · **신규** ⇩ TXT 제작 요약 · ⇩ JSON 전체 백업(현재 명함·프로젝트·로고) — 기존 PNG·JPG·WebP·PDF·SVG·.vcf 내보내기 보존 |
+| 강의 녹음기 (`lecture`) | https://lecture-jh.web.app/ | 공개 유지(무료 공개 앱) | `lecture-jh-v2` (+ repo 사본 `lecture-v2`) | 떠 있는 도구 막대(React 앱 밖 body 직계): 📖 사용법(녹음·받아쓰기 · 노션형 요약 · 저장 위치 IndexedDB `SmartVoiceNoteDB_v1` · 한계) · 🌙 다크 모드(`svn_theme_v1`, Tailwind 색 클래스 오버라이드) · 🖨 A4 1장 요약(한 줄·핵심 요약 / 주제별 정리 / 할 일·결정 사항, 436px) · **신규** ⇩ 최근 노트 요약 JSON(오디오 원본 제외) — 기존 MD·TXT·webm·노션 복사 보존, 공개 페이지 검사(`verify_lecture_public.py`) 통과 |
+| J_HO Pass (`jhopass`) | https://pass-jh.web.app/ | 잠금 유지 | `jhopass-root-v2` | 📖 사용법(4탭 구성 · 등급과 크레딧 · 저장 위치 · 한계 · PG 미연동) · ☀️ 라이트 모드 전환(`gm_jhopass_theme_v1`, 기본 다크 유지) · 🖨 A4 1장 요약(구독 상태 · 최근 원장 12건, 321px) · **신규** ⇩ TXT 요약 — 기존 CSV·JSON 백업·복원 보존 |
+| 엑셀 → 1화면 웹앱 스튜디오 (`excelapp`) | https://excelapp-jh.web.app/ | 잠금 유지 | `excelapp-root-v2` | 📖 사용법 **모달**(파일 형식 · 대시보드 · 저장 위치 · 한계) · **신규** ⇩ TXT 1화면 요약 · ⇩ JSON 현재 필터 결과(열 이름·값) · 인쇄 표 머리글 진한 대비(`#d3d9e1` · 글자 `#0b1220` · 800) · 모바일 상단 버튼 44px·넘침 0 — 기존 CSV·인쇄·테마(`excelapp.studio.theme.v1`) 보존, 요약 탭에 모바일용 TXT·JSON 버튼 추가 |
+| AI 상세페이지 전자책 뷰어 (`ebooklab`) | https://ebooklab-jh.web.app/ | 잠금 유지 | `ebooklab-root-v2` | 📖 사용법 **모달**(읽기 · 프롬프트 120 · 체크리스트 9항목 · 메모 · 저장 위치 · 한계) · 🖨 A4 1장 학습 요약(체크리스트 9항목 / 카테고리별 프롬프트 / 챕터별 메모 / 지금 읽는 곳, 565px) — 기존 테마(`ebooklab.reader.theme.v1`)·JSON/MD/TXT 내보내기 보존 |
+
+- 잠금 껍데기(4종: card·jhopass·excelapp·ebooklab)에 **인쇄용 CSS** 추가 — 인쇄할 때 `다시 잠그기` 머리글·상단 바를 숨기고 앱 화면(A4 요약 시트)만 출력되게 했습니다(`lock_page.py` · `build_jho_pass_page.py` · `build_kmong_pages.py`의 `RELOCK_CSS`). `build_kmong_pages.strip_top_bar()`는 최신 `build_free_hub_pages.SHELL`의 언어 전환 블록까지 제거하도록 보강(no_bar 검증 실패 수정).
+- 빌드 파일: vault 126,798B `a4fb945740314de8…` · card 519,816B `c700362e3a967c26…` · lecture 340,356B `ff512b195a6c81bc…` · jhopass 203,631B `a8c9c10b2116773b…` · excelapp 1,607,023B `3ad16a795131840c…` · ebooklab 382,995B `338a08f0ed104571…` (사이트 `index.html` = 라이브 sha256 일치; `homepage-repo/*.html` 사본 jho-pass 203,143B `96bbf9e72b8a9758…` · excelapp 1,606,537B `76f880be9094b849…` · ebooklab 382,509B `b4517da161864aea…` · card-studio 519,816B · lecture-recorder 340,218B `affc664fcc098a2d…` · index.html 2,513,588B `5f4fca57a44d707d…`).
+- 등록 최신화: `personal-homepage/app.js`의 `webApps.{vault, card, lecture, jhopass, excelapp, ebooklab}` `pros`에 보완 기능 1항목씩 추가 · `build_single.py`로 `index.html` 재빌드 · `verify_no_plaintext.py` 통과 · `homepage-repo` 커밋·푸시.
+- 검증: 라이브 Playwright `personal-homepage/qa/batch4_live_verify.py` **208/208 PASS** (vault 33 · card 35 · lecture 34 · jhopass 35 · excelapp 38 · ebooklab 33) — HTTP 200 · 잠금/공개 상태 유지 · 라이브 sha256 = 로컬 빌드 일치 · sw.js 버전 범프 · 사용법 열기/닫기(버튼·X·Esc·확인)와 내용(핵심 흐름·저장 위치·한계 고지) · 테마 토글과 새로고침 유지 · 대비 WCAG ≥ 4.5:1 · 인쇄 미디어에서 전용 시트만 표시(편집 UI 숨김)와 내용·높이(≤1047px)·표 머리글 대비 ≥ 7:1 · 내보내기 다운로드 파일명·내용 · 빈 상태에서 가짜 성공 없이 안내 · 데스크톱·모바일 390px 가로 넘침 0 · 툴바 터치 타깃 44px 이상 · 콘솔 오류 0 · 평문 비밀키·원문 표식 0건. **vault 추가**: 틀린 비밀번호 차단(오류 메시지 · 보관함 미진입) · 간편 PIN 설정 → 잠금 → 틀린 PIN 차단 → 맞는 PIN 재진입(모의 항목 유지) · 원문 모듈 스크립트 무변경·저장 키 구조 보존·백업 대비 삭제 0줄. 산출물 `downloads/batch4_6apps_20261230/`(스크린샷 34장 + `qa_batch4_result.json`).
+- 미검증·한계: (1) 실제 프린터 출력과 브라우저 ‘PDF로 저장’ 대화상자는 헤드리스에서 누를 수 없어 print 미디어 CSS 렌더·시트 높이(≤A4 1장)까지만 확인했습니다. (2) **vault 는 실계정 로그인을 하지 않았습니다** — Firebase 인증은 모의 응답(가짜 ID 토큰), Firestore 는 차단(오프라인 캐시 경로: 모의 암호문 + 기기 키로 보관함 열림·간편 PIN 잠금/재진입)으로만 검증했고, 실제 클라우드 동기화·실데이터 읽기/쓰기는 이번에 다시 검증하지 않았습니다(암호화·인증·동기화 코드 무변경). 그 검증에서 모의 Firestore 차단으로 생긴 SDK 연결 오류 로그와, 5종 잠금 앱에서 QA 가 차단한 모의 로그인 400 응답의 브라우저 리소스 로그만 콘솔 오류 집계에서 제외했습니다. (3) lecture 의 JSON 내보내기는 가장 최근에 저장된 노트 1개 기준이고 오디오 원본은 포함하지 않습니다. card 의 인쇄 요약은 기본 내장 샘플 명함 데이터(김서연·스튜디오 온) 기준으로 확인했습니다. (4) `build_sites.py` 가 보고한 **daehang-jh(4건) · pilji-jh(6건) 경고는 이번 작업 전부터 있던 것**으로 배치4 범위 밖이라 손대지 않았습니다.
+- 재빌드:
+  ```bash
+  python3 personal-homepage/build_card_studio_page.py
+  python3 personal-homepage/build_jho_pass_page.py
+  python3 personal-homepage/build_kmong_pages.py excelapp
+  python3 personal-homepage/build_kmong_pages.py ebooklab
+  python3 personal-homepage/build_lecture_public.py
+  python3 personal-homepage/firebase-hosting/build_sites.py card lecture pass excelapp ebooklab
+  cd personal-homepage/firebase-hosting && HOME=/workspace/tooling/home firebase deploy --only hosting:card,hosting:lecture,hosting:pass,hosting:excelapp,hosting:ebooklab --project vault-jh
+  cd /workspace/secure-vault-repo && HOME=/workspace/tooling/home firebase deploy --only hosting --project vault-jh
+  python3 personal-homepage/build_single.py --password "$(cat secrets/homepage_vault_password.txt)"
+  cp tmp/drive_homepage/index.html homepage-repo/index.html
+  python3 personal-homepage/verify_no_plaintext.py
+  python3 personal-homepage/qa/batch4_live_verify.py
+  ```
