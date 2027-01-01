@@ -616,7 +616,7 @@ python3 -m http.server 8765
 |---|---|---|---|---|
 | 안심메디24 | https://med24-jh.web.app/ | `med24` | `med24-src.html` → `build_free_hub_pages.py` → `med24.html` | 라이트/다크 전환 토글 추가 · 모바일 하단 4탭 확인 |
 | 지원금 레이더 | https://jiwon-jh.web.app/ | `jiwon` | `jiwon-src.html` → `jiwon.html` | (이미 다크 토글·하단 4탭 포함) |
-| 필지 스튜디오 3D | https://pilji-jh.web.app/ | `pilji` | `pilji-src.html` → `pilji.html` | 1440px 뷰어 하단 `태양 시각`과 `드래그 회전` 문구 겹침 수정(`.viewer-hint bottom:54px`) |
+| 건축 3D | https://pilji-jh.web.app/ | `pilji` | `pilji-src.html` → `pilji.html` | 1440px 뷰어 하단 `태양 시각`과 `드래그 회전` 문구 겹침 수정(`.viewer-hint bottom:54px`) |
 | 열린주차 (디자인 기준) | https://freepark-jh.web.app/ | `freepark` | `freepark-src.html` → `freepark.html` | 기존 디자인 그대로 + 라이트/다크 전환 토글 추가 |
 | 코리아 트립보드 | https://kstay-jh.web.app/ | `kstay` | `kstay-src.html` → `kstay.html` | (이미 다크 토글·하단 4탭 포함) |
 
@@ -676,7 +676,7 @@ python3 -m http.server 8765
 | 판매·검증 | 6 | 엑셀 → 1화면 웹앱 스튜디오 · 웰컴북 스튜디오 · AI 상세페이지 전자책 뷰어 · 수익 대시보드 · 현금 파이프라인 아이디어 허브 · J_HO Pass 통합 구독 포털 |
 | 부동산·경매·입찰 | 6 | 대항력 소멸 판별기 · 전자입찰 · 경매 낙찰가·세무손익 계산기 · 보유 부동산·월세 통합관리 · 매도·세금 관리 · 부동산 수익률 계산기 |
 | 단기임대·숙박 | 2 | 단기임대 관리 · 대도동 스테이 웰컴북 |
-| 생활·공공 | 6 | 안심메디24 · 지원금 레이더 · 필지 스튜디오 3D · 열린주차 · 코리아 트립보드 · RideOn Korea |
+| 생활·공공 | 6 | 안심메디24 · 지원금 레이더 · 건축 3D · 열린주차 · 코리아 트립보드 · RideOn Korea |
 | 도구·보안·게임 | 9 | Secure Vault · 웹앱 제작 프롬프트 모음 · 회비·영수증 자동 정산기 · 명함 제작 스튜디오 · 강의 녹음기 · 타자 아케이드 PRO · 미니게임 아케이드 · 데이터 확인 프로그램 · 스마트 공구 관리 키오스크 |
 | **합계** | **29** | 누락 0 · 중복 0 (`app.js` `VAULT_CATS` — 목록에 없는 새 앱은 자동으로 「기타」 그룹) |
 

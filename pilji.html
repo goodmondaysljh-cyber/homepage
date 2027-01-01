@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>필지 스튜디오 3D — 대지·건축 3D 가설계 워크벤치</title>
+<title>건축 3D — 대지·건축 3D 가설계 워크벤치</title>
 <meta name="description" content="용도지역 21종 법정 한도와 지자체 도시계획조례를 반영해 대지의 건축 규모를 3D 매스로 검토하는 무료 가설계 웹앱. 건폐율·용적률·일조권·공사비·리포트 내보내기.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2314212e'/%3E%3Cpath d='M32 12 52 23v20L32 54 12 43V23z' fill='none' stroke='%23d9b26a' stroke-width='3'/%3E%3Cpath d='M32 12v21l20 10M32 33 12 44' fill='none' stroke='%23d9b26a' stroke-width='3'/%3E%3C/svg%3E">
 <style>
@@ -590,7 +590,7 @@ input.invalid, input[aria-invalid="true"]{border-color:#dc2626!important;box-sha
       </span>
       <div class="brand-txt">
         <div class="brand-row">
-          <h1>필지 스튜디오 3D</h1>
+          <h1>건축 3D</h1>
           <span class="brand-badge">가설계</span>
         </div>
         <p class="brand-sub">대지·건축 3D 가설계 워크벤치</p>
@@ -1150,7 +1150,7 @@ input.invalid, input[aria-invalid="true"]{border-color:#dc2626!important;box-sha
     </div>
     <div class="modal-body" id="guideBody">
       <h3>가설계 참고 도구 안내</h3>
-      <p>필지 스튜디오 3D는 상담·기획·규모 검토용 <b>3D 가설계 참고 도구</b>입니다. 실제 건축 인허가·시공용 도면(구조·설비·정밀 일조권·지구단위계획·세부 조례)은 건축사사무소 검토와 건축사 날인이 필요합니다. 화면의 수치는 입력값과 공개 법령·조례의 기본 한도로 계산한 개략값입니다.</p>
+      <p>건축 3D는 상담·기획·규모 검토용 <b>3D 가설계 참고 도구</b>입니다. 실제 건축 인허가·시공용 도면(구조·설비·정밀 일조권·지구단위계획·세부 조례)은 건축사사무소 검토와 건축사 날인이 필요합니다. 화면의 수치는 입력값과 공개 법령·조례의 기본 한도로 계산한 개략값입니다.</p>
 
       <h3>정북 일조권 사선 제한 (건축법 제61조, 2026.11.12 시행)</h3>
       <p>전용주거지역·일반주거지역 안에서는 건축물 높이에 따라 <b>정북 방향 인접 대지경계선에서 아래 거리 이상</b>을 띄웁니다. 이 도구는 두 주거지역에서 옵션이 켜졌을 때만 반영합니다.</p>
@@ -3169,7 +3169,7 @@ input.invalid, input[aria-invalid="true"]{border-color:#dc2626!important;box-sha
     ctx.fillStyle = g; ctx.fillRect(0, h-96, w, 96);
     ctx.fillStyle = '#f1ead9'; ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'left';
     ctx.font = '800 27px "Pretendard","Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif';
-    ctx.fillText('필지 스튜디오 3D', 38, h-46);
+    ctx.fillText('건축 3D', 38, h-46);
     ctx.font = '500 15px "Pretendard","Noto Sans KR","Malgun Gothic",sans-serif';
     ctx.fillStyle = '#bfcbd5';
     ctx.fillText('대지·건축 3D 가설계 · 상담 참고용 (실제 인허가는 건축사 검토 필요)', 38, h-22);
@@ -3194,7 +3194,7 @@ input.invalid, input[aria-invalid="true"]{border-color:#dc2626!important;box-sha
     }
 
     cv.toBlob(function(blob){
-      if(blob){ downloadBlob(blob, '필지스튜디오3D_조감도_'+dateStamp()+'.png'); toast('3D 조감도 PNG(1600×1000)를 저장했습니다.'); }
+      if(blob){ downloadBlob(blob, '건축3D_조감도_'+dateStamp()+'.png'); toast('3D 조감도 PNG(1600×1000)를 저장했습니다.'); }
       else toast('이미지 생성에 실패했습니다. 다시 시도해 주세요.');
     }, 'image/png');
   }
@@ -3208,7 +3208,7 @@ input.invalid, input[aria-invalid="true"]{border-color:#dc2626!important;box-sha
 
   function buildSummaryText(M){
     var st = state, L = [];
-    L.push('[필지 스튜디오 3D 가설계 요약]');
+    L.push('[건축 3D 가설계 요약]');
     L.push('· 건축 스타일: '+M.style.name+' ('+M.style.tag+')');
     L.push('· 용도지역: '+M.zone.name+' — 법정 상한 건폐율 '+M.zone.bcr+'% / 용적률 '+M.zone.farMin+'~'+M.zone.farMax+'%');
     L.push('· 지역·지번: '+(((st.jibun||'').trim()) || '미입력')+' · '+regionLabel(st));
@@ -3261,7 +3261,7 @@ input.invalid, input[aria-invalid="true"]{border-color:#dc2626!important;box-sha
       ? '<h2>확인 사항</h2><ul class="warns">'+M.warns.map(function(w){ return '<li class="'+w.level+'">'+esc(w.text)+'</li>'; }).join('')+'</ul>'
       : '<h2>확인 사항</h2><p class="muted">현재 조건에서 한도·일조·배치 제약이 없습니다.</p>';
     return '<!DOCTYPE html>\n<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">' +
-      '<title>필지 스튜디오 3D — 가설계 요약 리포트</title><style>' +
+      '<title>건축 3D — 가설계 요약 리포트</title><style>' +
       '@page{size:A4;margin:13mm}' +
       '*{box-sizing:border-box}body{margin:0;background:#f3f1ec;color:#17222d;font-family:"Pretendard","Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;font-size:10.5pt;line-height:1.55}' +
       '.sheet{max-width:190mm;margin:0 auto;background:#fff;padding:14mm 13mm 12mm;box-shadow:0 12px 40px -22px rgba(15,30,45,.35)}' +
@@ -3282,7 +3282,7 @@ input.invalid, input[aria-invalid="true"]{border-color:#dc2626!important;box-sha
       '.foot{margin-top:11px;padding-top:7px;border-top:1px solid #e1ddd3;font-size:7.5pt;color:#6d7985;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}' +
       '@media print{body{background:#fff}.sheet{box-shadow:none;max-width:none;padding:0}}' +
       '</style></head><body><div class="sheet">' +
-      '<div class="top"><div><h1>필지 스튜디오 <b>3D</b> 가설계 리포트</h1><div class="sub">PILJI STUDIO 3D · 상담·기획용 요약</div></div>' +
+      '<div class="top"><div><h1>건축 <b>3D</b> 가설계 리포트</h1><div class="sub">건축 3D · 상담·기획용 요약</div></div>' +
       '<div class="meta">'+esc(dateKo())+(((st.jibun||'').trim()) ? '<br>'+esc(st.jibun.trim()) : '')+'</div></div>' +
       (img ? '<img class="hero" src="'+img+'" alt="3D 가설계 조감도">' : '') +
       '<div class="kpis">' +
@@ -3303,7 +3303,7 @@ input.invalid, input[aria-invalid="true"]{border-color:#dc2626!important;box-sha
     var M = snap.M, img = '';
     try{ img = snap.canvas.toDataURL('image/jpeg', 0.86); }catch(e){ img = ''; }
     var html = buildReportHtml(M, img);
-    downloadBlob(new Blob([html], { type:'text/html;charset=utf-8' }), '필지스튜디오3D_가설계리포트_'+dateStamp()+'.html');
+    downloadBlob(new Blob([html], { type:'text/html;charset=utf-8' }), '건축3D_가설계리포트_'+dateStamp()+'.html');
     toast('A4 가설계 리포트(.html)를 저장했습니다. 브라우저에서 열어 인쇄하세요.');
   }
 
@@ -3331,7 +3331,7 @@ input.invalid, input[aria-invalid="true"]{border-color:#dc2626!important;box-sha
   function downloadJson(){
     var data = { app:'pilji-studio-3d', v:1, exportedAt:new Date().toISOString(), state:clone(state), scenarios:clone(snaps) };
     var blob = new Blob([JSON.stringify(data, null, 2)], { type:'application/json;charset=utf-8' });
-    downloadBlob(blob, '필지스튜디오3D_저장_'+dateStamp()+'.json');
+    downloadBlob(blob, '건축3D_저장_'+dateStamp()+'.json');
     toast('현재 설계와 시나리오를 JSON 파일로 저장했습니다.');
   }
   function importJsonFile(file){
